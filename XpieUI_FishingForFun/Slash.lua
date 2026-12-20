@@ -16,9 +16,9 @@ local commands = {}
 function commands.help()
 	FFF:Print(L["Version %s. Commands:"]:format(FFF.version))
 	print("  /fff log - " .. L["Show or hide the session log"])
-	print("  /fff mode - " .. L["Turn fishing mode on or off"])
+	print("  /fff mode - " .. L["Start or stop fishing mode"])
 	print("  /fff key SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /fff key clear removes it"])
-	print("  /fff stop - " .. L["End the current session"])
+	print("  /fff distance 100 - " .. L["How far (yards) you can move from your last cast before fishing mode ends"])
 	print("  /fff journal - " .. L["Open the journal"])
 	print("  /fff export - " .. L["Export learned fishing data"])
 end
@@ -54,13 +54,20 @@ function commands.key(arg)
 	end
 end
 
+-- Same as /fff mode off. Kept because it's the obvious word for it.
 function commands.stop()
-	if FFF:GetSession() then
-		FFF:EndSession()
-		FFF:Print(L["Session ended."])
-	else
-		FFF:Print(L["No active session."])
+	FFF:SetFishingMode(false)
+end
+
+function commands.distance(arg)
+	local yards = tonumber(arg)
+	if yards and yards >= 5 then
+		FFF.db.settings.leaveDistance = math.floor(yards)
+	elseif arg ~= "" then
+		FFF:Print(L["Give a number of yards, 5 or more. Example: /fff distance 100"])
+		return
 	end
+	FFF:Print(L["Fishing mode ends when you move %d yards from your last cast."]:format(FFF.db.settings.leaveDistance))
 end
 
 -- Dev-only readout for checking API behavior in game. Not localized on purpose.
@@ -72,6 +79,9 @@ function commands.debug()
 		GetCVar("SoftTargetInteractArc"), FFF.db.settings.savedCVars and "(raised by FFF)" or "(player's own)")
 	print("  ActionButtonUseKeyDown CVar:", GetCVar("ActionButtonUseKeyDown"))
 	print("  key:", FFF.db.settings.oneKey, "mode active:", tostring(FFF:IsFishingModeActive()))
+	local distance = FFF:GetDistanceFromSpot()
+	print("  yards from last cast:", distance and ("%.1f"):format(distance) or "n/a",
+		"/ leave at", FFF.db.settings.leaveDistance)
 end
 
 function commands.journal()

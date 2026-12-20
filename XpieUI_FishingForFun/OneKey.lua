@@ -8,9 +8,8 @@
 --                          see SOFT_TARGET_CVARS below)
 -- ClearOverrideBindings gives the key back when fishing mode ends.
 --
--- Fishing mode is on when turned on (/fff mode, or the key binding), or, with
--- settings.autoMode, while a session is active. Turning it off wins over autoMode
--- until that session ends.
+-- Fishing mode is the same thing as a running session (see Session.lua for how
+-- it starts and ends).
 --
 -- Override bindings can't change in combat. Entering combat releases the key
 -- (fishing isn't possible in combat anyway), and it comes back afterwards.
@@ -74,12 +73,8 @@ local function SetPolling(on)
 	end
 end
 
--- manualMode: true = forced on, false = forced off until the session ends, nil = automatic.
 function FFF:IsFishingModeActive()
-	if self.manualMode ~= nil then
-		return self.manualMode
-	end
-	return self.db.settings.autoMode and self.session ~= nil
+	return self.session ~= nil
 end
 
 -- Soft-target interact is what lets INTERACTTARGET reach the bobber. Retail's
@@ -154,23 +149,24 @@ function FFF:UpdateOneKey()
 	boundKey = want and key or nil
 end
 
--- On stays on until turned off. Off wins over autoMode for the current session;
--- when that session ends, the mode goes back to automatic.
--- Kept in XpieFFF_CharDB.fishingMode so a choice survives /reload mid-session.
-local function SaveManualMode()
-	if FFF.dbWritable then
-		FFF.charDB.fishingMode = FFF.manualMode
-	end
-end
-
+-- Turning it on starts a session; turning it off ends it (with the chat summary).
 function FFF:SetFishingMode(enabled)
-	self.manualMode = enabled and true or false
-	SaveManualMode()
-	if enabled and not self.db.settings.oneKey then
-		self:Print(L["No fishing key set. Use /fff key, for example /fff key BUTTON4."])
+	if enabled then
+		if self.session then
+			return
+		end
+		if not self.db.settings.oneKey then
+			self:Print(L["No fishing key set. Use /fff key, for example /fff key BUTTON4."])
+		end
+		self:Print(L["Fishing mode on."])
+		self:StartSession()
+	else
+		if not self.session then
+			self:Print(L["You aren't fishing."])
+			return
+		end
+		self:EndSession("manual")
 	end
-	self:Print(enabled and L["Fishing mode on."] or L["Fishing mode off."])
-	self:UpdateOneKey()
 end
 
 -- Called by the key binding in Bindings.xml and plain /fff mode.
@@ -232,28 +228,16 @@ FFF:On("DB_READY", function(self)
 	if saved and self.dbWritable then
 		self.db.settings.oneKey = NormalizeKey(saved)
 	end
-	-- Session.lua's DB_READY ran first, so self.session is set if a session resumed.
-	-- A manual on/off choice carries over a /reload during a running session only.
-	-- Otherwise (fresh login, session over) the mode starts automatic, so the key
-	-- is never taken at login.
-	if self.session then
-		self.manualMode = self.charDB.fishingMode
-	else
-		self.manualMode = nil
-		SaveManualMode()
+	-- Left over from an earlier build of this branch.
+	if self.dbWritable then
+		self.charDB.fishingMode = nil
 	end
 	self:UpdateOneKey()
 end)
 FFF:On("FISHING_START", Update)
 FFF:On("FISHING_STOP", Update)
 FFF:On("SESSION_START", Update)
-FFF:On("SESSION_END", function(self)
-	if self.manualMode == false then
-		self.manualMode = nil
-		SaveManualMode()
-	end
-	self:UpdateOneKey()
-end)
+FFF:On("SESSION_END", Update)
 
 -- Re-apply once the world is up, in case bindings loaded after DB_READY.
 function FFF:PLAYER_ENTERING_WORLD()

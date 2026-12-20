@@ -1,22 +1,64 @@
--- Fishing sessions. A session starts on the first fishing cast and ends after
--- settings.sessionTimeout seconds with no cast or catch, or with /fff stop.
+-- Fishing sessions. A session IS fishing mode: while one runs, the fishing key is
+-- active and the log is open. It starts with /fff mode, the key binding, or any
+-- fishing cast (action bar, macro or the fishing key). It ends when:
+--   - the player moves more than settings.leaveDistance yards from the last cast
+--     spot (on foot, swimming, mounted or flying), or changes instance;
+--   - settings.sessionTimeout seconds pass with no cast or catch;
+--   - the player turns it off (/fff mode, /fff stop or the key binding).
 -- The active session lives in XpieFFF_CharDB.sessions, so it survives /reload:
 -- on load it resumes if it is still inside the timeout, otherwise it is closed.
 --
--- session = { start = time(), last = time(), ended = time()|nil, casts = n, catches = { catch, ... } }
+-- session = { start = time(), last = time(), ended = time()|nil, casts = n,
+--             catches = { catch, ... }, anchor = { x, y, instance }|nil }
 --
 -- Fires:
 --   SESSION_START (session)
 --   SESSION_UPDATED (session)   a cast or catch changed the session
---   SESSION_END (session)
+--   SESSION_END (session, reason)   reason: "manual", "left", "timeout"
 local _, ns = ...
 local FFF = ns.FFF
+local L = ns.L
 
-local TICK_SECONDS = 5
+local TICK_SECONDS = 1
 local ticker
 
 local function Timeout()
 	return tonumber(FFF.db.settings.sessionTimeout) or 300
+end
+
+local function LeaveDistance()
+	return tonumber(FFF.db.settings.leaveDistance) or 100
+end
+
+-- World position in yards. UnitPosition works in the open world (seen in game,
+-- 2026-12-20) but returns nothing in instances; then only the timeout applies.
+local function Position()
+	local y, x, _, instance = UnitPosition("player")
+	if type(x) ~= "number" or type(y) ~= "number" or FFF.IsSecret(x) or FFF.IsSecret(y) then
+		return nil
+	end
+	return x, y, instance
+end
+
+local function SetAnchor(s)
+	local x, y, instance = Position()
+	if x then
+		s.anchor = { x = x, y = y, instance = instance }
+	end
+end
+
+-- Yards from the last cast spot, or nil when unknown.
+function FFF:GetDistanceFromSpot()
+	local s = self.session
+	local a = s and s.anchor
+	local x, y, instance = Position()
+	if not (a and x) then
+		return nil
+	end
+	if instance ~= a.instance then
+		return math.huge
+	end
+	return math.sqrt((x - a.x) ^ 2 + (y - a.y) ^ 2)
 end
 
 local function StopTicker()
@@ -26,17 +68,23 @@ local function StopTicker()
 	end
 end
 
-local function CheckTimeout()
+local function Check()
 	local s = FFF.session
-	-- Never time out mid-cast: a long channel is still activity.
-	if s and not FFF.isFishing and time() - s.last > Timeout() then
-		FFF:EndSession()
+	-- Never end mid-cast: a long channel is still activity.
+	if not s or FFF.isFishing then
+		return
+	end
+	local distance = FFF:GetDistanceFromSpot()
+	if distance and distance > LeaveDistance() then
+		FFF:EndSession("left")
+	elseif time() - s.last > Timeout() then
+		FFF:EndSession("timeout")
 	end
 end
 
 local function StartTicker()
 	if not ticker then
-		ticker = C_Timer.NewTicker(TICK_SECONDS, CheckTimeout)
+		ticker = C_Timer.NewTicker(TICK_SECONDS, Check)
 	end
 end
 
@@ -59,6 +107,7 @@ function FFF:StartSession()
 	end
 	local now = time()
 	local s = { start = now, last = now, casts = 0, catches = {} }
+	SetAnchor(s)
 	-- If saved data can't be written (newer schema), keep the session in memory only.
 	if self.dbWritable then
 		table.insert(self.charDB.sessions, s)
@@ -71,18 +120,36 @@ function FFF:StartSession()
 	return s
 end
 
-function FFF:EndSession()
+local function PrintSummary(s)
+	local fish = 0
+	for _, c in ipairs(s.catches) do
+		fish = fish + c.qty
+	end
+	FFF:Print(L["You stopped fishing. This session was %s and you caught %d fish."]:format(
+		FFF.FormatDuration(s.ended - s.start), fish))
+end
+
+function FFF:EndSession(reason)
 	local s = self.session
 	if not s then
 		return
 	end
+	reason = reason or "manual"
 	StopTicker()
-	s.ended = s.last
+	-- A timed-out session ended at its last activity, not when the timer noticed.
+	s.ended = reason == "timeout" and s.last or time()
 	self.session = nil
 	if self.dbWritable then
 		self.charDB.activeSession = nil
+		-- Turning the mode on and off without casting leaves nothing worth keeping.
+		local sessions = self.charDB.sessions
+		if s.casts == 0 and #s.catches == 0 and sessions[#sessions] == s then
+			table.remove(sessions)
+		end
 	end
-	self:Fire("SESSION_END", s)
+	self:Debug("session ended:", reason)
+	PrintSummary(s)
+	self:Fire("SESSION_END", s, reason)
 end
 
 local function Increment(t, key)
@@ -112,16 +179,29 @@ local function Learn(catch)
 	entry.last = catch.t
 end
 
+-- A cast starts fishing mode (settings.autoMode) however it was cast, and moves
+-- the spot that leaveDistance is measured from.
 FFF:On("FISHING_START", function(self)
+	if not self.session and not self.db.settings.autoMode then
+		return
+	end
 	local s = self.session or self:StartSession()
 	s.casts = s.casts + 1
 	s.last = time()
+	SetAnchor(s)
 	self:Fire("SESSION_UPDATED", s)
 end)
 
 FFF:On("CATCH", function(self, catch)
-	-- Loot without a cast this session (e.g. right after a timeout) still counts.
-	local s = self.session or self:StartSession()
+	-- Loot just after fishing ended (e.g. walking off mid-cast) is learned but
+	-- doesn't restart fishing mode.
+	local s = self.session
+	if not s then
+		if self.dbWritable then
+			Learn(catch)
+		end
+		return
+	end
 	table.insert(s.catches, catch)
 	s.last = catch.t
 	if self.dbWritable then

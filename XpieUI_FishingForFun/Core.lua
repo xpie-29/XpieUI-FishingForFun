@@ -64,6 +64,23 @@ function FFF:Fire(message, ...)
 	end
 end
 
+-- 12.0 "secret values": some API results are opaque while restricted (combat).
+function FFF.IsSecret(value)
+	return issecretvalue ~= nil and issecretvalue(value)
+end
+
+-- 75 -> "1:15", 3725 -> "1:02:05"
+function FFF.FormatDuration(seconds)
+	seconds = math.max(0, math.floor(seconds))
+	local h = math.floor(seconds / 3600)
+	local m = math.floor(seconds % 3600 / 60)
+	local s = seconds % 60
+	if h > 0 then
+		return ("%d:%02d:%02d"):format(h, m, s)
+	end
+	return ("%d:%02d"):format(m, s)
+end
+
 -- Dev-only chat output, toggled with /fff debug. Not localized on purpose.
 function FFF:Debug(...)
 	if self.debugMode then

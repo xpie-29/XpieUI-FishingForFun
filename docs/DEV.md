@@ -93,18 +93,22 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 
 - **Internal messages:** each game event has one handler (`FFF:EVENT_NAME`). Modules talk through
   `FFF:On(message, fn)` / `FFF:Fire(message, ...)`. `DB_READY` fires once SavedVariables are set up.
-- **Sessions** start on the first fishing cast, or on fishing loot with no session. They end after
-  `settings.sessionTimeout` seconds (default 300) with no cast or catch, or with `/fff stop`. A session
-  never times out mid-cast. The active one is saved in `XpieFFF_CharDB` and resumes after `/reload`
-  if it is still inside the timeout.
+- **Fishing mode = a session.** While one runs, the fishing key is active and the log is open. It starts
+  with `/fff mode`, the key binding, or any fishing cast (action bar, macro or the key; `settings.autoMode`).
+  It ends, closing the log and printing a one-line summary to chat, when:
+  - the player gets more than `settings.leaveDistance` yards (default 100, `/fff distance N`) from the
+    spot of the **last cast**, on foot, swimming, mounted or flying, or changes instance. Position comes
+    from `UnitPosition` (yards, open world only; in instances only the timeout applies). The spot moves
+    with every cast, so walking along a shore cast by cast keeps fishing going;
+  - `settings.sessionTimeout` seconds (default 300) pass with no cast or catch;
+  - the player turns it off: `/fff mode`, `/fff stop` or the key binding.
+
+  It never ends mid-cast. Checked once a second. The active session is saved in `XpieFFF_CharDB` and
+  resumes after `/reload` if still inside the timeout. Turning it on and off without casting keeps no
+  history entry.
 - **Catches** record item ID, quantity, `uiMapID`, zone, subzone and the loot source's game object ID
   (the bobber, or the pool). No localized names are stored. Money and currency slots are skipped.
-- **Fishing mode** is on when turned on (`/fff mode` or the key binding) or, with `settings.autoMode`
-  (default on), while a session is active. Turning it off wins over `autoMode` until that session ends,
-  then the mode goes back to automatic. A manual on/off choice is kept in `XpieFFF_CharDB.fishingMode`
-  and survives `/reload` during a running session. A fresh login always starts automatic, so the key
-  is never taken at login.
-- While it's on, the key from `/fff key` casts when idle and sends `INTERACTTARGET` during the
+- **One key:** while fishing mode is on, the key from `/fff key` casts when idle and sends `INTERACTTARGET` during the
   channel. Override bindings are never saved and never touch the player's own bindings.
   `SoftTargetInteract` and `SoftTargetInteractRange` are raised so the bobber can be soft-targeted
   (`settings.manageSoftTarget`). The player's values are saved in `settings.savedCVars` and restored
@@ -122,18 +126,18 @@ The reel uses soft-target interact. Retail defaults block it on keyboard and mou
 gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restores your values after.
 `/fff debug` prints the soft target and these CVars 2 seconds into each cast.
 
-1. `/fff key BUTTON4` (or `/fff key SPACE`, any key you don't mind borrowing; no angle brackets needed), then `/fff debug`.
-2. Stand at water and turn fishing mode on with `/fff mode`. Press the key: you cast. Debug prints
-   `channel start, spellID ...`. **Note the ID.**
-3. Press the key when the bobber splashes: you reel in. The log window opens with the catch.
-   Debug prints the item, map ID and loot source GUID.
-4. Fish a few more times, including from a pool. Check casts, fish, fish/hour and spots.
-5. `/reload`. The log comes back with the same session, and the key still casts.
-6. Walk into water and swim up with Space: nothing gets stuck. Back on land the key casts again.
-7. During a session, `/fff mode off`: Space jumps again, even while the session runs. `/reload` keeps it off.
-8. Get into combat: the key goes back to its normal binding, and it returns after combat.
-9. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
-10. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
+1. `/fff key SPACE` (or any key you don't mind borrowing; no angle brackets), then `/fff debug`.
+2. `/fff mode`: the log opens. Press the key to cast, and again on the splash to reel in. Also cast
+   once from the action bar and reel once by right-clicking the bobber: both are logged.
+3. Turn, strafe and step around, and walk along the shore casting as you go: fishing stays on.
+   `/fff debug` shows yards from the last cast.
+4. Walk into water and swim up with Space: nothing gets stuck. Back on land the key casts again.
+5. `/reload` mid-session: the log comes back with the same session, and the key still casts.
+6. Get into combat: the key goes back to its normal binding, and it returns after combat.
+7. Walk, swim, mount or fly more than 100 yards from your last cast: fishing ends, the log closes and
+   chat prints the summary. `/fff debug` then shows `SoftTargetInteract` back to your own value.
+8. Also try ending it with `/fff mode`, and by waiting 5 minutes without casting.
+9. Key Bindings shows the two **XpieUI - Fishing For Fun** bindings (note which section).
 
 **Confirmed in game (2026-12-20, 12.1.7):**
 - The fishing channel reports spell ID 131476. Casting uses 131474.
@@ -142,6 +146,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - `INTERACTTARGET` reels in through soft targeting only with `SoftTargetInteract` 3 and the range raised.
   The defaults (1 and 10 yd) don't reach the bobber. `UnitName("softinteract")` returns "Fishing Bobber",
   but `UnitExists("softinteract")` is false for game objects.
+- `UnitPosition("player")` returns y, x, z, instanceID in yards in the open world.
 
-**Still to check:** that Space can no longer get stuck in water, and whether
+**Still to check:** the leave distance feel (100 yd to start), that Space can no longer get stuck in water, and whether
 `Bindings.xml` entries land under AddOns without a `category` attribute.

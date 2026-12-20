@@ -24,11 +24,9 @@ local fishingSpellName
 
 local LOOT_SLOT_ITEM = Enum.LootSlotType and Enum.LootSlotType.Item or 1
 
--- 12.0 "secret values": spellcast payloads can be secret while casts are restricted
--- (combat). Fishing can't happen in combat, so a secret value is never ours.
-local function IsSecret(value)
-	return issecretvalue ~= nil and issecretvalue(value)
-end
+-- Spellcast payloads can be secret while casts are restricted (combat). Fishing
+-- can't happen in combat, so a secret value is never ours.
+local IsSecret = FFF.IsSecret
 
 local function IsFishingSpell(spellID)
 	if type(spellID) ~= "number" or IsSecret(spellID) then

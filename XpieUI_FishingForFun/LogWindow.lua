@@ -12,16 +12,7 @@ local MAX_SPOT_LINES = 5
 
 local frame, body, ticker
 
-local function FormatDuration(seconds)
-	seconds = math.max(0, math.floor(seconds))
-	local h = math.floor(seconds / 3600)
-	local m = math.floor(seconds % 3600 / 60)
-	local s = seconds % 60
-	if h > 0 then
-		return ("%d:%02d:%02d"):format(h, m, s)
-	end
-	return ("%d:%02d"):format(m, s)
-end
+local FormatDuration = FFF.FormatDuration
 
 local function ItemText(itemID)
 	local name = C_Item.GetItemNameByID(itemID)
@@ -191,7 +182,10 @@ FFF:On("SESSION_START", function(self)
 	end
 end)
 FFF:On("SESSION_UPDATED", Refresh)
-FFF:On("SESSION_END", Refresh)
+-- Fishing mode ending closes the log; /fff log still opens it to see the last session.
+FFF:On("SESSION_END", function(self)
+	self:HideLog()
+end)
 
 function FFF:GET_ITEM_INFO_RECEIVED()
 	Refresh()
