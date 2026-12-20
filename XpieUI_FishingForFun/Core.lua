@@ -35,8 +35,40 @@ function FFF:RegisterEvent(event)
 	eventFrame:RegisterEvent(event)
 end
 
+function FFF:RegisterUnitEvent(event, ...)
+	eventFrame:RegisterUnitEvent(event, ...)
+end
+
 function FFF:UnregisterEvent(event)
 	eventFrame:UnregisterEvent(event)
+end
+
+-- Internal messages between modules. Each game event has exactly one handler
+-- (FFF:EVENT_NAME). The module that owns an event re-broadcasts what others need:
+--   FFF:On("CATCH", function(FFF, catch) ... end)
+--   FFF:Fire("CATCH", catch)
+local callbacks = {}
+
+function FFF:On(message, fn)
+	callbacks[message] = callbacks[message] or {}
+	table.insert(callbacks[message], fn)
+end
+
+function FFF:Fire(message, ...)
+	local list = callbacks[message]
+	if not list then
+		return
+	end
+	for _, fn in ipairs(list) do
+		fn(self, ...)
+	end
+end
+
+-- Dev-only chat output, toggled with /fff debug. Not localized on purpose.
+function FFF:Debug(...)
+	if self.debugMode then
+		print("|cff999999FFF debug:|r", ...)
+	end
 end
 
 function FFF:ADDON_LOADED(name)
@@ -45,6 +77,7 @@ function FFF:ADDON_LOADED(name)
 	end
 	self:UnregisterEvent("ADDON_LOADED")
 	self:InitDatabase()
+	self:Fire("DB_READY")
 end
 
 FFF:RegisterEvent("ADDON_LOADED")

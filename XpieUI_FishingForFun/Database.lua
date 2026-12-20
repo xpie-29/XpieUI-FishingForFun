@@ -9,7 +9,14 @@ local ACCOUNT_SCHEMA = 1
 local CHAR_SCHEMA = 1
 
 local ACCOUNT_DEFAULTS = {
-	settings = {},
+	settings = {
+		-- oneKey: binding string such as "BUTTON4" or "SHIFT-F". Unset until the player picks one.
+		autoMode = true,        -- fishing mode turns on by itself while a session is active
+		sessionTimeout = 300,   -- seconds without casting or catching before a session ends
+		autoShowLog = true,     -- show the session log when a session starts
+		log = {},               -- session log window position
+	},
+	-- zones[itemID][mapID] = times caught; pools[gameObjectID][itemID] = times caught
 	learned = { zones = {}, pools = {} },
 	records = {},
 	collection = {},
