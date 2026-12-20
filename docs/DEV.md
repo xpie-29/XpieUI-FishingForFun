@@ -126,6 +126,13 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 7. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
 8. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
 
-**VERIFY items this test settles:** the channel spell ID, `INTERACTTARGET` reeling in through soft
-targeting, `PLAYER_STARTED_MOVING`/`STOPPED_MOVING` for the Space key, and whether `Bindings.xml` entries
-land under AddOns without a `category` attribute.
+**Confirmed in game (2026-12-20, 12.1.7):**
+- The fishing channel reports spell ID 131476. Casting uses 131474.
+- `IsFishingLoot()`, `GetLootSourceInfo()` and the other loot globals work. The loot source is the bobber,
+  game object 35591.
+- `INTERACTTARGET` reels in through soft targeting only with `SoftTargetInteract` 3 and the range raised.
+  The defaults (1 and 10 yd) don't reach the bobber. `UnitName("softinteract")` returns "Fishing Bobber",
+  but `UnitExists("softinteract")` is false for game objects.
+
+**Still to check:** `PLAYER_STARTED_MOVING`/`STOPPED_MOVING` for the Space key, and whether
+`Bindings.xml` entries land under AddOns without a `category` attribute.

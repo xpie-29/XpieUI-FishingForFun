@@ -67,12 +67,11 @@ end
 function commands.debug()
 	FFF.debugMode = not FFF.debugMode
 	FFF:Print("debug " .. (FFF.debugMode and "on" or "off"))
-	if FFF.debugMode then
-		print("  fishing spell:", FFF.FISHING_SPELL_ID, C_Spell.GetSpellName(FFF.FISHING_SPELL_ID))
-		print("  SoftTargetInteract CVar:", GetCVar("SoftTargetInteract"))
-		print("  ActionButtonUseKeyDown CVar:", GetCVar("ActionButtonUseKeyDown"))
-		print("  key:", FFF.db.settings.oneKey, "mode active:", tostring(FFF:IsFishingModeActive()))
-	end
+	print("  fishing spell:", FFF.FISHING_SPELL_ID, C_Spell.GetSpellName(FFF.FISHING_SPELL_ID))
+	print("  SoftTargetInteract/Range/Arc:", GetCVar("SoftTargetInteract"), GetCVar("SoftTargetInteractRange"),
+		GetCVar("SoftTargetInteractArc"), FFF.db.settings.savedCVars and "(raised by FFF)" or "(player's own)")
+	print("  ActionButtonUseKeyDown CVar:", GetCVar("ActionButtonUseKeyDown"))
+	print("  key:", FFF.db.settings.oneKey, "mode active:", tostring(FFF:IsFishingModeActive()))
 end
 
 function commands.journal()
