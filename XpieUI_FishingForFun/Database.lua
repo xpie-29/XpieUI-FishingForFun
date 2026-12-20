@@ -1,0 +1,83 @@
+-- SavedVariables setup and schema migrations.
+--   XpieFFF_DB      (account):   settings, learned data, records, collection, rank/titles
+--   XpieFFF_CharDB  (character): session history only
+local _, ns = ...
+local FFF = ns.FFF
+local L = ns.L
+
+local ACCOUNT_SCHEMA = 1
+local CHAR_SCHEMA = 1
+
+local ACCOUNT_DEFAULTS = {
+	settings = {},
+	learned = { zones = {}, pools = {} },
+	records = {},
+	collection = {},
+}
+
+local CHAR_DEFAULTS = {
+	sessions = {},
+}
+
+-- Migrations: migrations[n] upgrades a table from schema n-1 to n.
+-- Add a function here whenever a schema constant is bumped.
+local ACCOUNT_MIGRATIONS = {}
+local CHAR_MIGRATIONS = {}
+
+local function ApplyDefaults(db, defaults)
+	for key, value in pairs(defaults) do
+		if db[key] == nil then
+			if type(value) == "table" then
+				db[key] = {}
+				ApplyDefaults(db[key], value)
+			else
+				db[key] = value
+			end
+		elseif type(value) == "table" and type(db[key]) == "table" then
+			ApplyDefaults(db[key], value)
+		end
+	end
+end
+
+-- Returns false if the data is from a newer schema than this build understands.
+local function Migrate(db, target, migrations, label)
+	local current = db.schemaVersion or target
+	if current > target then
+		FFF:Print(L["Saved data (%s) is from a newer version of the addon. It will not be changed."]:format(label))
+		return false
+	end
+	for v = current + 1, target do
+		local migrate = migrations[v]
+		if migrate then
+			migrate(db)
+		end
+		db.schemaVersion = v
+	end
+	db.schemaVersion = target
+	return true
+end
+
+local function Setup(db, defaults, target, migrations, label)
+	local fresh = next(db) == nil
+	if fresh then
+		db.schemaVersion = target
+	end
+	local ok = Migrate(db, target, migrations, label)
+	if ok then
+		ApplyDefaults(db, defaults)
+	end
+	return ok
+end
+
+function FFF:InitDatabase()
+	XpieFFF_DB = type(XpieFFF_DB) == "table" and XpieFFF_DB or {}
+	XpieFFF_CharDB = type(XpieFFF_CharDB) == "table" and XpieFFF_CharDB or {}
+
+	local accountOK = Setup(XpieFFF_DB, ACCOUNT_DEFAULTS, ACCOUNT_SCHEMA, ACCOUNT_MIGRATIONS, "account")
+	local charOK = Setup(XpieFFF_CharDB, CHAR_DEFAULTS, CHAR_SCHEMA, CHAR_MIGRATIONS, "character")
+
+	self.db = XpieFFF_DB
+	self.charDB = XpieFFF_CharDB
+	-- When false, later phases must not write to saved data.
+	self.dbWritable = accountOK and charOK
+end
