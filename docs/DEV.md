@@ -61,8 +61,15 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
 ## Packaging
 
 `.pkgmeta` targets the BigWigs packager. It builds one zip with both addon folders at its root
-(`move-folders`) and leaves out `docs`, `tools`, `references` and `CLAUDE.md`. It hasn't been
-dry-run yet; check the first packaged zip by hand.
+(`move-folders`) and leaves out `docs`, `tools`, `references` and `CLAUDE.md`.
+
+It has **not been dry-run**. It was checked against the packager's `release.sh` source (2026-12-20):
+- The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
+- Moving `XpieUI_FishingForFun/XpieUI_FishingForFun` up into its own parent is guarded:
+  the source isn't deleted before the move.
+
+Both TOCs must keep the same `## Interface` flavor (retail). If they don't, the packager treats the
+build as multi-version and rejects `@version-*@` keywords. Check the first packaged zip by hand.
 
 ## In-game smoke test (Phase 0)
 
