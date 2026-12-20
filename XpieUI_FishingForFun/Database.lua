@@ -12,6 +12,8 @@ local ACCOUNT_DEFAULTS = {
 	settings = {
 		-- oneKey: binding string such as "BUTTON4" or "SHIFT-F". Unset until the player picks one.
 		autoMode = true,        -- fishing mode turns on by itself while a session is active
+		manageSoftTarget = true, -- raise soft-target interact CVars during fishing mode (see OneKey.lua)
+		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
 		sessionTimeout = 300,   -- seconds without casting or catching before a session ends
 		autoShowLog = true,     -- show the session log when a session starts
 		log = {},               -- session log window position

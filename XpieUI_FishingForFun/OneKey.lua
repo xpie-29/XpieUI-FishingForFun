@@ -4,7 +4,8 @@
 -- re-bound with override bindings, which are never saved and leave the player's
 -- own bindings untouched:
 --   idle            key -> click XpieFFF_CastButton (casts Fishing)
---   fishing channel key -> INTERACTTARGET (soft-target interact reels in the bobber)
+--   fishing channel key -> INTERACTTARGET (soft-target interact reels in the bobber;
+--                          see SOFT_TARGET_CVARS below)
 -- ClearOverrideBindings gives the key back when fishing mode ends.
 --
 -- Fishing mode is on when toggled manually (/fff mode, or the key binding), or,
@@ -39,9 +40,47 @@ function FFF:IsFishingModeActive()
 	return self.db.settings.autoMode and self.session ~= nil
 end
 
+-- Soft-target interact is what lets INTERACTTARGET reach the bobber. Retail's
+-- defaults (seen in game, 2026-12-20) don't allow it on keyboard and mouse:
+-- SoftTargetInteract 1 = gamepad only, and the 10 yd range is shorter than a cast.
+-- While fishing mode is on (and settings.manageSoftTarget is on) these are raised.
+-- The player's own values are kept in settings.savedCVars and put back when fishing
+-- mode ends, or on the next load if the game closed mid-session.
+local SOFT_TARGET_CVARS = {
+	SoftTargetInteract = "3",        -- 3 = always (keyboard/mouse and gamepad)
+	SoftTargetInteractRange = "30",  -- yards; a cast lands roughly 15-20 yd out
+}
+
+local function UpdateSoftTarget(active)
+	local settings = FFF.db.settings
+	if not FFF.dbWritable then
+		return
+	end
+	if active and settings.manageSoftTarget then
+		if not settings.savedCVars then
+			local saved = {}
+			for name, value in pairs(SOFT_TARGET_CVARS) do
+				saved[name] = C_CVar.GetCVar(name)
+				C_CVar.SetCVar(name, value)
+			end
+			settings.savedCVars = saved
+			FFF:Debug("soft target CVars raised")
+		end
+	elseif settings.savedCVars then
+		for name, value in pairs(settings.savedCVars) do
+			C_CVar.SetCVar(name, value)
+		end
+		settings.savedCVars = nil
+		FFF:Debug("soft target CVars restored")
+	end
+end
+
 function FFF:UpdateOneKey()
 	if not self.db then
 		return
+	end
+	if not InCombatLockdown() then
+		UpdateSoftTarget(self.db.settings.oneKey ~= nil and self:IsFishingModeActive())
 	end
 	local key = self.db.settings.oneKey
 	local want

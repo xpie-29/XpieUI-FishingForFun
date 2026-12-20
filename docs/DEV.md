@@ -102,15 +102,18 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 - **Fishing mode** is on when toggled (`/fff mode` or the key binding) or, with `settings.autoMode`
   (default on), while a session is active. While it's on, the key from `/fff key` casts when idle and
   sends `INTERACTTARGET` during the channel. Override bindings are never saved and never touch the
-  player's own bindings. The key is released in combat. A key containing `SPACE` is released while moving so
+  player's own bindings. While it's on, `SoftTargetInteract` and `SoftTargetInteractRange` are raised so the
+  bobber can be soft-targeted (`settings.manageSoftTarget`). The player's values are saved in `settings.savedCVars`
+  and restored when the mode ends, or on the next load. The key is released in combat. A key containing `SPACE` is released while moving so
   jumping still works.
 - **Fishing spell:** casts use spell 131474. The channel event reports 131476 (seen in game). Both are accepted, and so is any spell
   whose name matches it (remembered for the session), in case retail reports a variant ID.
 
 ## In-game test (Phase 1)
 
-Turn on soft-target interact so the reel works on the bobber. It is in the game settings, near the Better
-Fishing keybinds (menu path not verified yet). `/fff debug` prints the current `SoftTargetInteract` value.
+The reel uses soft-target interact. Retail defaults block it on keyboard and mouse (`SoftTargetInteract` 1 =
+gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restores your values after.
+`/fff debug` prints the soft target and these CVars 2 seconds into each cast.
 
 1. `/fff key BUTTON4` (or `/fff key SPACE`, any key you don't mind borrowing; no angle brackets needed), then `/fff debug`.
 2. Stand at water and turn fishing mode on with `/fff mode`. Press the key: you cast. Debug prints
