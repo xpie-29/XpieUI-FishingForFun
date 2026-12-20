@@ -74,7 +74,7 @@ end
 function FFF:SetFishingMode(enabled)
 	self.manualMode = enabled and true or nil
 	if enabled and not self.db.settings.oneKey then
-		self:Print(L["No fishing key set. Use /fff key <KEY>, for example /fff key BUTTON4."])
+		self:Print(L["No fishing key set. Use /fff key, for example /fff key BUTTON4."])
 	end
 	self:Print(enabled and L["Fishing mode on."] or L["Fishing mode off."])
 	self:UpdateOneKey()
@@ -85,11 +85,44 @@ function FFF:ToggleFishingMode()
 	self:SetFishingMode(not self.manualMode)
 end
 
--- Normalizes and stores the key. Returns the stored key, or nil when cleared.
-function FFF:SetFishingKey(key)
-	key = key and key:upper():gsub("%s+", "") or ""
-	if key == "" or key == "CLEAR" or key == "NONE" then
-		key = nil
+local MODIFIERS = { ALT = true, CTRL = true, SHIFT = true, META = true }
+
+-- Turns player input like "<shift-f>" or "Shift - Button4" into a binding string
+-- ("SHIFT-F", "SHIFT-BUTTON4"). Returns nil if it isn't a usable key: modifiers
+-- only, or characters that never appear in key names. "-" itself is MINUS.
+local function NormalizeKey(input)
+	local key = (input or ""):upper():gsub("[<>%[%]\"']", ""):gsub("%s+", "")
+	if key == "" or key:find("[^%w%-]") then
+		return nil
+	end
+	local parts = {}
+	for part in key:gmatch("[^%-]+") do
+		parts[#parts + 1] = part
+	end
+	local main = parts[#parts]
+	if not main or MODIFIERS[main] then
+		return nil
+	end
+	for i = 1, #parts - 1 do
+		if not MODIFIERS[parts[i]] then
+			return nil
+		end
+	end
+	return table.concat(parts, "-")
+end
+FFF.NormalizeKey = NormalizeKey
+
+-- Stores the key. Returns the stored key, false when cleared, or nil when invalid.
+function FFF:SetFishingKey(input)
+	local clear = (input or ""):upper():gsub("[<>%s]", "")
+	if clear == "" or clear == "CLEAR" or clear == "NONE" then
+		self.db.settings.oneKey = nil
+		self:UpdateOneKey()
+		return false
+	end
+	local key = NormalizeKey(input)
+	if not key then
+		return nil
 	end
 	self.db.settings.oneKey = key
 	self:UpdateOneKey()
@@ -100,7 +133,14 @@ local function Update()
 	FFF:UpdateOneKey()
 end
 
-FFF:On("DB_READY", Update)
+FFF:On("DB_READY", function(self)
+	-- Repair keys saved before input was normalized (e.g. "<SPACE>").
+	local saved = self.db.settings.oneKey
+	if saved and self.dbWritable then
+		self.db.settings.oneKey = NormalizeKey(saved)
+	end
+	self:UpdateOneKey()
+end)
 FFF:On("FISHING_START", Update)
 FFF:On("FISHING_STOP", Update)
 FFF:On("SESSION_START", Update)

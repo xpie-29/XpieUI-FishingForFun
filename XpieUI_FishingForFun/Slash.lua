@@ -17,7 +17,7 @@ function commands.help()
 	FFF:Print(L["Version %s. Commands:"]:format(FFF.version))
 	print("  /fff log - " .. L["Show or hide the session log"])
 	print("  /fff mode - " .. L["Turn fishing mode on or off"])
-	print("  /fff key <KEY> - " .. L["Set the one-key fishing key (e.g. BUTTON4, SHIFT-F). /fff key clear removes it"])
+	print("  /fff key SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /fff key clear removes it"])
 	print("  /fff stop - " .. L["End the current session"])
 	print("  /fff journal - " .. L["Open the journal"])
 	print("  /fff export - " .. L["Export learned fishing data"])
@@ -45,7 +45,13 @@ function commands.key(arg)
 		return
 	end
 	local key = FFF:SetFishingKey(arg)
-	FFF:Print(key and L["Fishing key: %s"]:format(key) or L["Fishing key cleared."])
+	if key == nil then
+		FFF:Print(L["%s isn't a key name. Examples: SPACE, BUTTON4, SHIFT-F, CTRL-BUTTON5."]:format(arg))
+	elseif key == false then
+		FFF:Print(L["Fishing key cleared."])
+	else
+		FFF:Print(L["Fishing key: %s"]:format(key))
+	end
 end
 
 function commands.stop()

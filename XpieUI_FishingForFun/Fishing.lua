@@ -12,13 +12,14 @@
 local _, ns = ...
 local FFF = ns.FFF
 
--- 131474 is the retail "Fishing" spell (channeled; Wowhead, 2026-12-20).
--- The channel event's spellID is VERIFY-in-game: other IDs whose name matches the
--- Fishing spell's name are accepted and remembered, and /fff debug prints them.
+-- 131474 is the retail "Fishing" spell the cast button uses (Wowhead, 2026-12-20).
+-- The channel event reports 131476 (seen in game, 2026-12-20, 12.1.7).
+-- Other IDs whose name matches the Fishing spell's name are also accepted and
+-- remembered, and /fff debug prints them.
 local FISHING_SPELL_ID = 131474
 FFF.FISHING_SPELL_ID = FISHING_SPELL_ID
 
-local fishingSpellIDs = { [FISHING_SPELL_ID] = true }
+local fishingSpellIDs = { [FISHING_SPELL_ID] = true, [131476] = true }
 local fishingSpellName
 
 local LOOT_SLOT_ITEM = Enum.LootSlotType and Enum.LootSlotType.Item or 1
@@ -90,6 +91,7 @@ function FFF:LOOT_READY()
 	end
 	lootHandled = true
 	if not IsFishingLoot() then
+		self:Debug("loot window is not fishing loot")
 		return
 	end
 

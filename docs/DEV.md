@@ -104,7 +104,7 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
   sends `INTERACTTARGET` during the channel. Override bindings are never saved and never touch the
   player's own bindings. The key is released in combat. A key containing `SPACE` is released while moving so
   jumping still works.
-- **Fishing spell:** casts use spell 131474. The channel event accepts that ID, and also any spell
+- **Fishing spell:** casts use spell 131474. The channel event reports 131476 (seen in game). Both are accepted, and so is any spell
   whose name matches it (remembered for the session), in case retail reports a variant ID.
 
 ## In-game test (Phase 1)
@@ -112,7 +112,7 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 Turn on soft-target interact so the reel works on the bobber. It is in the game settings, near the Better
 Fishing keybinds (menu path not verified yet). `/fff debug` prints the current `SoftTargetInteract` value.
 
-1. `/fff key BUTTON4` (or any key you don't mind borrowing), then `/fff debug`.
+1. `/fff key BUTTON4` (or `/fff key SPACE`, any key you don't mind borrowing; no angle brackets needed), then `/fff debug`.
 2. Stand at water and turn fishing mode on with `/fff mode`. Press the key: you cast. Debug prints
    `channel start, spellID ...`. **Note the ID.**
 3. Press the key when the bobber splashes: you reel in. The log window opens with the catch.
