@@ -13,7 +13,7 @@
 --
 -- Override bindings can't change in combat. Entering combat releases the key
 -- (fishing isn't possible in combat anyway), and it comes back afterwards.
--- If the key is Space, it is released while moving so jumping still works.
+-- The key is also released while moving, swimming, falling or flying (see Poll).
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -29,8 +29,43 @@ castButton:SetAttribute("spell", FFF.FISHING_SPELL_ID)
 local boundState -- nil, "cast" or "reel"
 local boundKey
 
-local function ReleasesWhileMoving(key)
-	return key ~= nil and key:find("SPACE", 1, true) ~= nil
+-- The key only casts while the player is standing still on solid ground. Moving,
+-- swimming, falling or flying gives it back at once. It is taken again only after
+-- SETTLE_SECONDS of standing still, so it's never re-bound while held down: a held
+-- key whose binding changes loses its key-up, which left swim-up (Space in water)
+-- stuck on in game (2026-12-20). Polled, because there's no event for swimming.
+local POLL_SECONDS = 0.2
+local SETTLE_SECONDS = 0.5
+local poller
+local steadySince
+
+local function CanCastHere()
+	return GetUnitSpeed("player") == 0 and not IsSwimming() and not IsFalling() and not IsFlying()
+end
+
+local function Poll()
+	local ready = false
+	if CanCastHere() then
+		steadySince = steadySince or GetTime()
+		ready = GetTime() - steadySince >= SETTLE_SECONDS
+	else
+		steadySince = nil
+	end
+	if ready ~= FFF.readyToCast then
+		FFF.readyToCast = ready
+		FFF:UpdateOneKey()
+	end
+end
+
+local function SetPolling(on)
+	if on and not poller then
+		poller = C_Timer.NewTicker(POLL_SECONDS, Poll)
+	elseif not on and poller then
+		poller:Cancel()
+		poller = nil
+		steadySince = nil
+		FFF.readyToCast = false
+	end
 end
 
 function FFF:IsFishingModeActive()
@@ -83,11 +118,13 @@ function FFF:UpdateOneKey()
 		UpdateSoftTarget(self.db.settings.oneKey ~= nil and self:IsFishingModeActive())
 	end
 	local key = self.db.settings.oneKey
+	local active = key ~= nil and self:IsFishingModeActive()
+	SetPolling(active)
 	local want
-	if key and self:IsFishingModeActive() and not InCombatLockdown() then
+	if active and not InCombatLockdown() then
 		if self.isFishing then
 			want = "reel"
-		elseif not (self.isMoving and ReleasesWhileMoving(key)) then
+		elseif self.readyToCast then
 			want = "cast"
 		end
 	end
@@ -203,22 +240,6 @@ function FFF:PLAYER_REGEN_ENABLED()
 	self:UpdateOneKey()
 end
 
-function FFF:PLAYER_STARTED_MOVING()
-	self.isMoving = true
-	if ReleasesWhileMoving(boundKey) then
-		self:UpdateOneKey()
-	end
-end
-
-function FFF:PLAYER_STOPPED_MOVING()
-	self.isMoving = false
-	if ReleasesWhileMoving(self.db and self.db.settings.oneKey) then
-		self:UpdateOneKey()
-	end
-end
-
 FFF:RegisterEvent("PLAYER_ENTERING_WORLD")
 FFF:RegisterEvent("PLAYER_REGEN_DISABLED")
 FFF:RegisterEvent("PLAYER_REGEN_ENABLED")
-FFF:RegisterEvent("PLAYER_STARTED_MOVING")
-FFF:RegisterEvent("PLAYER_STOPPED_MOVING")

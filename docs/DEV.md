@@ -104,8 +104,11 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
   sends `INTERACTTARGET` during the channel. Override bindings are never saved and never touch the
   player's own bindings. While it's on, `SoftTargetInteract` and `SoftTargetInteractRange` are raised so the
   bobber can be soft-targeted (`settings.manageSoftTarget`). The player's values are saved in `settings.savedCVars`
-  and restored when the mode ends, or on the next load. The key is released in combat. A key containing `SPACE` is released while moving so
-  jumping still works.
+  and restored when the mode ends, or on the next load. The key is released in combat.
+- **Key only while standing still:** the key casts only after the player has stood still on solid ground
+  for 0.5 s (polled every 0.2 s; there is no swimming event). Moving, swimming, falling or flying releases
+  it at once. Re-binding a key while it is held loses its key-up: in game this left swim-up (Space in water)
+  stuck on. The settle delay keeps the key from being taken mid-press.
 - **Fishing spell:** casts use spell 131474. The channel event reports 131476 (seen in game). Both are accepted, and so is any spell
   whose name matches it (remembered for the session), in case retail reports a variant ID.
 
@@ -122,9 +125,10 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
    Debug prints the item, map ID and loot source GUID.
 4. Fish a few more times, including from a pool. Check casts, fish, fish/hour and spots.
 5. `/reload`. The log comes back with the same session, and the key still casts.
-6. Get into combat: the key goes back to its normal binding, and it returns after combat.
-7. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
-8. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
+6. Jump into water and swim with Space: nothing gets stuck, and the key casts again after you stand still on land.
+7. Get into combat: the key goes back to its normal binding, and it returns after combat.
+8. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
+9. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
 
 **Confirmed in game (2026-12-20, 12.1.7):**
 - The fishing channel reports spell ID 131476. Casting uses 131474.
@@ -134,5 +138,5 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   The defaults (1 and 10 yd) don't reach the bobber. `UnitName("softinteract")` returns "Fishing Bobber",
   but `UnitExists("softinteract")` is false for game objects.
 
-**Still to check:** `PLAYER_STARTED_MOVING`/`STOPPED_MOVING` for the Space key, and whether
+**Still to check:** that Space can no longer get stuck in water, and whether
 `Bindings.xml` entries land under AddOns without a `category` attribute.
