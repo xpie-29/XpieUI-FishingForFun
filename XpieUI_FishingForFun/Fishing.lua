@@ -54,6 +54,18 @@ function FFF:UNIT_SPELLCAST_CHANNEL_START(unit, castGUID, spellID)
 	end
 	self.isFishing = true
 	self:Fire("FISHING_START")
+	if self.debugMode then
+		-- Reel-in diagnostics: what the game soft-targets once the bobber has landed.
+		C_Timer.After(2, function()
+			if not self.isFishing then
+				return
+			end
+			self:Debug("softinteract:", tostring(UnitExists("softinteract")), tostring(UnitName("softinteract")),
+				"| target:", tostring(UnitName("target")),
+				"| CVars Interact/Range/Arc:", GetCVar("SoftTargetInteract"), GetCVar("SoftTargetInteractRange"),
+				GetCVar("SoftTargetInteractArc"))
+		end)
+	end
 end
 
 function FFF:UNIT_SPELLCAST_CHANNEL_STOP(unit, castGUID, spellID)
