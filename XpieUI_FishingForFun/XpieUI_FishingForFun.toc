@@ -12,4 +12,8 @@ Locales\enUS.lua
 Core.lua
 Database.lua
 API.lua
+Fishing.lua
+Session.lua
+OneKey.lua
+LogWindow.lua
 Slash.lua

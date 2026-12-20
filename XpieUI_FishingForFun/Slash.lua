@@ -2,6 +2,11 @@ local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
 
+-- Key Bindings UI labels for Bindings.xml.
+BINDING_HEADER_XPIEFFF = FFF.DISPLAY_NAME
+BINDING_NAME_XPIEFFF_TOGGLE_MODE = L["Toggle fishing mode"]
+BINDING_NAME_XPIEFFF_TOGGLE_LOG = L["Show or hide the session log"]
+
 local function NotBuiltYet(feature)
 	FFF:Print(L["%s isn't built yet."]:format(feature))
 end
@@ -11,12 +16,57 @@ local commands = {}
 function commands.help()
 	FFF:Print(L["Version %s. Commands:"]:format(FFF.version))
 	print("  /fff log - " .. L["Show or hide the session log"])
+	print("  /fff mode - " .. L["Turn fishing mode on or off"])
+	print("  /fff key <KEY> - " .. L["Set the one-key fishing key (e.g. BUTTON4, SHIFT-F). /fff key clear removes it"])
+	print("  /fff stop - " .. L["End the current session"])
 	print("  /fff journal - " .. L["Open the journal"])
 	print("  /fff export - " .. L["Export learned fishing data"])
 end
 
 function commands.log()
-	NotBuiltYet(L["The session log"])
+	FFF:ToggleLog()
+end
+
+function commands.mode(arg)
+	arg = arg:lower()
+	if arg == "on" then
+		FFF:SetFishingMode(true)
+	elseif arg == "off" then
+		FFF:SetFishingMode(false)
+	else
+		FFF:ToggleFishingMode()
+	end
+end
+
+function commands.key(arg)
+	if arg == "" then
+		local key = FFF.db.settings.oneKey
+		FFF:Print(key and L["Fishing key: %s"]:format(key) or L["No fishing key set."])
+		return
+	end
+	local key = FFF:SetFishingKey(arg)
+	FFF:Print(key and L["Fishing key: %s"]:format(key) or L["Fishing key cleared."])
+end
+
+function commands.stop()
+	if FFF:GetSession() then
+		FFF:EndSession()
+		FFF:Print(L["Session ended."])
+	else
+		FFF:Print(L["No active session."])
+	end
+end
+
+-- Dev-only readout for checking API behavior in game. Not localized on purpose.
+function commands.debug()
+	FFF.debugMode = not FFF.debugMode
+	FFF:Print("debug " .. (FFF.debugMode and "on" or "off"))
+	if FFF.debugMode then
+		print("  fishing spell:", FFF.FISHING_SPELL_ID, C_Spell.GetSpellName(FFF.FISHING_SPELL_ID))
+		print("  SoftTargetInteract CVar:", GetCVar("SoftTargetInteract"))
+		print("  ActionButtonUseKeyDown CVar:", GetCVar("ActionButtonUseKeyDown"))
+		print("  key:", FFF.db.settings.oneKey, "mode active:", tostring(FFF:IsFishingModeActive()))
+	end
 end
 
 function commands.journal()
@@ -29,7 +79,7 @@ end
 
 SLASH_XPIEFFF1 = "/fff"
 SlashCmdList.XPIEFFF = function(msg)
-	local cmd = (msg or ""):match("^%s*(%S*)"):lower()
-	local handler = commands[cmd] or commands.help
-	handler()
+	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	local handler = commands[cmd:lower()] or commands.help
+	handler(arg)
 end
