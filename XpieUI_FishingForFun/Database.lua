@@ -1,6 +1,7 @@
 -- SavedVariables setup and schema migrations.
 --   XpieFFF_DB      (account):   settings, learned data, records, collection, rank/titles
---   XpieFFF_CharDB  (character): session history only
+--   XpieFFF_CharDB  (character): session history, plus the active session index and
+--                                fishing mode choice so both survive /reload
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L

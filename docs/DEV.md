@@ -99,16 +99,20 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
   if it is still inside the timeout.
 - **Catches** record item ID, quantity, `uiMapID`, zone, subzone and the loot source's game object ID
   (the bobber, or the pool). No localized names are stored. Money and currency slots are skipped.
-- **Fishing mode** is on when toggled (`/fff mode` or the key binding) or, with `settings.autoMode`
-  (default on), while a session is active. While it's on, the key from `/fff key` casts when idle and
-  sends `INTERACTTARGET` during the channel. Override bindings are never saved and never touch the
-  player's own bindings. While it's on, `SoftTargetInteract` and `SoftTargetInteractRange` are raised so the
-  bobber can be soft-targeted (`settings.manageSoftTarget`). The player's values are saved in `settings.savedCVars`
-  and restored when the mode ends, or on the next load. The key is released in combat.
-- **Key only while standing still:** the key casts only after the player has stood still on solid ground
-  for 0.5 s (polled every 0.2 s; there is no swimming event). Moving, swimming, falling or flying releases
-  it at once. Re-binding a key while it is held loses its key-up: in game this left swim-up (Space in water)
-  stuck on. The settle delay keeps the key from being taken mid-press.
+- **Fishing mode** is on when turned on (`/fff mode` or the key binding) or, with `settings.autoMode`
+  (default on), while a session is active. Turning it off wins over `autoMode` until that session ends,
+  then the mode goes back to automatic. A manual on/off choice is kept in `XpieFFF_CharDB.fishingMode`
+  and survives `/reload` during a running session. A fresh login always starts automatic, so the key
+  is never taken at login.
+- While it's on, the key from `/fff key` casts when idle and sends `INTERACTTARGET` during the
+  channel. Override bindings are never saved and never touch the player's own bindings.
+  `SoftTargetInteract` and `SoftTargetInteractRange` are raised so the bobber can be soft-targeted
+  (`settings.manageSoftTarget`). The player's values are saved in `settings.savedCVars` and restored
+  when the mode ends, or on the next load. The key is released in combat.
+- **The key is the fishing key:** with fishing mode on, Space casts instead of jumping on land. It is
+  released only where fishing is impossible: swimming or flying (polled every 0.2 s; there is no
+  swimming event). There Space works as swim/fly up again. Coming out of water, the key is taken back
+  after 0.5 s: re-binding a key while it is held loses its key-up, which in game left swim-up stuck on.
 - **Fishing spell:** casts use spell 131474. The channel event reports 131476 (seen in game). Both are accepted, and so is any spell
   whose name matches it (remembered for the session), in case retail reports a variant ID.
 
@@ -125,10 +129,11 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
    Debug prints the item, map ID and loot source GUID.
 4. Fish a few more times, including from a pool. Check casts, fish, fish/hour and spots.
 5. `/reload`. The log comes back with the same session, and the key still casts.
-6. Jump into water and swim with Space: nothing gets stuck, and the key casts again after you stand still on land.
-7. Get into combat: the key goes back to its normal binding, and it returns after combat.
-8. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
-9. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
+6. Walk into water and swim up with Space: nothing gets stuck. Back on land the key casts again.
+7. During a session, `/fff mode off`: Space jumps again, even while the session runs. `/reload` keeps it off.
+8. Get into combat: the key goes back to its normal binding, and it returns after combat.
+9. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
+10. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
 
 **Confirmed in game (2026-12-20, 12.1.7):**
 - The fishing channel reports spell ID 131476. Casting uses 131474.

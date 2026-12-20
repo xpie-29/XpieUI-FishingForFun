@@ -8,12 +8,13 @@
 --                          see SOFT_TARGET_CVARS below)
 -- ClearOverrideBindings gives the key back when fishing mode ends.
 --
--- Fishing mode is on when toggled manually (/fff mode, or the key binding), or,
--- with settings.autoMode, while a session is active.
+-- Fishing mode is on when turned on (/fff mode, or the key binding), or, with
+-- settings.autoMode, while a session is active. Turning it off wins over autoMode
+-- until that session ends.
 --
 -- Override bindings can't change in combat. Entering combat releases the key
 -- (fishing isn't possible in combat anyway), and it comes back afterwards.
--- The key is also released while moving, swimming, falling or flying (see Poll).
+-- The key is also released while swimming or flying (see Poll).
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -29,27 +30,28 @@ castButton:SetAttribute("spell", FFF.FISHING_SPELL_ID)
 local boundState -- nil, "cast" or "reel"
 local boundKey
 
--- The key only casts while the player is standing still on solid ground. Moving,
--- swimming, falling or flying gives it back at once. It is taken again only after
--- SETTLE_SECONDS of standing still, so it's never re-bound while held down: a held
--- key whose binding changes loses its key-up, which left swim-up (Space in water)
--- stuck on in game (2026-12-20). Polled, because there's no event for swimming.
+-- With fishing mode on, the key is the fishing key: on land it casts, not jumps.
+-- The exception is where fishing is impossible: swimming or flying. There the key
+-- goes back to its normal action (Space = swim/fly up). Coming out of water or
+-- landing, it is taken again only after SETTLE_SECONDS, so it's never re-bound
+-- while held down: a held key whose binding changes loses its key-up, which left
+-- swim-up stuck on in game (2026-12-20). Polled, because there's no swimming event.
 local POLL_SECONDS = 0.2
 local SETTLE_SECONDS = 0.5
 local poller
-local steadySince
+local allowedSince
 
 local function CanCastHere()
-	return GetUnitSpeed("player") == 0 and not IsSwimming() and not IsFalling() and not IsFlying()
+	return not IsSwimming() and not IsFlying()
 end
 
 local function Poll()
 	local ready = false
 	if CanCastHere() then
-		steadySince = steadySince or GetTime()
-		ready = GetTime() - steadySince >= SETTLE_SECONDS
+		allowedSince = allowedSince or GetTime()
+		ready = GetTime() - allowedSince >= SETTLE_SECONDS
 	else
-		steadySince = nil
+		allowedSince = nil
 	end
 	if ready ~= FFF.readyToCast then
 		FFF.readyToCast = ready
@@ -59,18 +61,23 @@ end
 
 local function SetPolling(on)
 	if on and not poller then
+		-- Turning the mode on (a command or the first cast) isn't a held key, so on
+		-- solid ground the key is ready at once; the settle delay is for leaving water.
+		FFF.readyToCast = CanCastHere()
+		allowedSince = FFF.readyToCast and GetTime() - SETTLE_SECONDS or nil
 		poller = C_Timer.NewTicker(POLL_SECONDS, Poll)
 	elseif not on and poller then
 		poller:Cancel()
 		poller = nil
-		steadySince = nil
+		allowedSince = nil
 		FFF.readyToCast = false
 	end
 end
 
+-- manualMode: true = forced on, false = forced off until the session ends, nil = automatic.
 function FFF:IsFishingModeActive()
-	if self.manualMode then
-		return true
+	if self.manualMode ~= nil then
+		return self.manualMode
 	end
 	return self.db.settings.autoMode and self.session ~= nil
 end
@@ -147,8 +154,18 @@ function FFF:UpdateOneKey()
 	boundKey = want and key or nil
 end
 
+-- On stays on until turned off. Off wins over autoMode for the current session;
+-- when that session ends, the mode goes back to automatic.
+-- Kept in XpieFFF_CharDB.fishingMode so a choice survives /reload mid-session.
+local function SaveManualMode()
+	if FFF.dbWritable then
+		FFF.charDB.fishingMode = FFF.manualMode
+	end
+end
+
 function FFF:SetFishingMode(enabled)
-	self.manualMode = enabled and true or nil
+	self.manualMode = enabled and true or false
+	SaveManualMode()
 	if enabled and not self.db.settings.oneKey then
 		self:Print(L["No fishing key set. Use /fff key, for example /fff key BUTTON4."])
 	end
@@ -156,9 +173,9 @@ function FFF:SetFishingMode(enabled)
 	self:UpdateOneKey()
 end
 
--- Called by the key binding in Bindings.xml.
+-- Called by the key binding in Bindings.xml and plain /fff mode.
 function FFF:ToggleFishingMode()
-	self:SetFishingMode(not self.manualMode)
+	self:SetFishingMode(not self:IsFishingModeActive())
 end
 
 local MODIFIERS = { ALT = true, CTRL = true, SHIFT = true, META = true }
@@ -215,12 +232,28 @@ FFF:On("DB_READY", function(self)
 	if saved and self.dbWritable then
 		self.db.settings.oneKey = NormalizeKey(saved)
 	end
+	-- Session.lua's DB_READY ran first, so self.session is set if a session resumed.
+	-- A manual on/off choice carries over a /reload during a running session only.
+	-- Otherwise (fresh login, session over) the mode starts automatic, so the key
+	-- is never taken at login.
+	if self.session then
+		self.manualMode = self.charDB.fishingMode
+	else
+		self.manualMode = nil
+		SaveManualMode()
+	end
 	self:UpdateOneKey()
 end)
 FFF:On("FISHING_START", Update)
 FFF:On("FISHING_STOP", Update)
 FFF:On("SESSION_START", Update)
-FFF:On("SESSION_END", Update)
+FFF:On("SESSION_END", function(self)
+	if self.manualMode == false then
+		self.manualMode = nil
+		SaveManualMode()
+	end
+	self:UpdateOneKey()
+end)
 
 -- Re-apply once the world is up, in case bindings loaded after DB_READY.
 function FFF:PLAYER_ENTERING_WORLD()
