@@ -1,0 +1,12 @@
+# Dev-only reference material (never shipped)
+references/
+
+# Packaging output
+.release/
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

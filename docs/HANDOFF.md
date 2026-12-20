@@ -1,0 +1,256 @@
+# XpieUI – Fishing For Fun: Build Handoff
+
+Planning handoff for Claude Code. Written 2026-12-20 from a planning session with Jeremy.
+Read this whole file before writing code. Anything marked **VERIFY** must be checked in-game or
+against current docs before you build on it. Don't guess.
+
+---
+
+## 1. What we're building
+
+A **retail WoW fishing addon**, for Jeremy's own use first and probably published on CurseForge later.
+It turns fishing into a personal collection-and-records game, plus one-key fishing.
+
+- Inspired by *The Fishing Log* (WoW: Forever) and the one-key flow in *Forever Fishing* (WoW: Forever).
+- It is **not** a port or clone of either. Both are "All Rights Reserved": use them only as behavior
+  references. Never copy their code, art, names or formulas into this repo.
+- Look and feel follow **Jeremy's own vision**. Build clean, skinnable placeholder UI and leave the final
+  aesthetics to him. Don't commit to a visual style on your own.
+- **Solo only.** No competitions, tournaments, leaderboards, realm sharing or addon messaging.
+
+Because it will probably be published, build to a publishable standard from the start: clean structure,
+no hardcoded personal paths, an options panel, and localization-ready strings (`L["..."]`).
+
+---
+
+## 2. Scope
+
+### Must (v1)
+1. **Session log** (compact window shown while fishing): catches, weights, fish/hour, session time,
+   haul total, spots ranked for this session. Starts on the first cast and ends after inactivity or manually.
+2. **Journal** (full window): a collection of every fish, organized by expansion data pack.
+   Caught/uncaught, where to find each fish, your stats per fish.
+3. **Personal records**: heaviest fish per species and per spot/zone, with date.
+4. **Tooltips** on fish items: your personal best, the species weight range, times caught, and best specimen tier.
+5. **One-key cast and reel**: one keybind casts and then reels in (see §5).
+
+### Should
+6. **Specimens**: each catch rolls a tier using WoW's quality ladder and colors:
+   Common → Uncommon → Rare → Epic → Legendary. This is the addon's own roll, separate from the fish
+   item's real quality. Legendary is only possible in the species' native waters.
+7. **Ranks and titles**: real-world-style angler ranks and Legendary-based titles. Full spec in §10.
+   Keep names and thresholds in a single editable data table.
+
+### Could
+8. **Upcoming fishing events** reminder, **in the journal only** (never in the session log).
+   Surface existing retail events with countdowns: Stranglethorn Fishing Extravaganza, Kalu'ak Fishing
+   Derby, Hallowfall Fishing Derby, Midnight's Abyss Anglers, and others you find.
+   **VERIFY** each event's schedule and whether `C_Calendar` exposes it. Prefer calendar data over
+   hardcoded schedules.
+9. **Catch value** through Auctionator (optional; see D1). Gold per hour in the session log, value per fish.
+   Without Auctionator, these elements are hidden and layouts reflow.
+
+### Out of scope
+Daily bounties, made-up "feeding frenzies", and anything social or multiplayer.
+
+---
+
+## 3. Architecture: core plus data packs (BtWQuests-style)
+
+One repo, several addon folders:
+
+```
+XpieUI-FishingForFun/            (repo root)
+├─ XpieUI_FishingForFun/         core addon: logic, UI, SavedVariables, public API
+├─ XpieUI_FishingForFun_Classic/ data pack: Vanilla + Cataclysm (old world as it exists on retail)
+├─ XpieUI_FishingForFun_<Exp>/   later: Outland, Northrend, Pandaria, ... Midnight
+├─ docs/                         this handoff, data notes, decisions
+├─ tools/                        scripts that build data tables from wago.tools exports
+├─ references/                   gitignored: dev-only notes, screenshots, exports
+└─ .pkgmeta                      packager config (multiple folders)
+```
+
+- The **core** knows nothing about specific fish. It exposes a registration API, for example
+  `FFF.RegisterPack(packInfo)` and `FFF.RegisterFish(packId, fishTable)`, and handles unknown fish
+  gracefully: it still logs them, with a default size class.
+- **Data packs** are pure data plus one registration call, and depend on the core. Mark them
+  `LoadOnDemand` with `LoadWith` the core, or load them all if that's simpler at first. Pick one approach and document it.
+- The old world is post-Cataclysm on retail, so **Vanilla + Cata = one pack**. The first pack covers the
+  Eastern Kingdoms and Kalimdor zones plus the Cataclysm zones.
+- **TOC interface number:** **VERIFY** the current retail build (`/dump select(4, GetBuildInfo())`) and use it.
+
+### Fish data shape (draft — refine it)
+```lua
+[itemID] = {
+  sizeClass = "small" | "medium" | "large" | "huge",
+  weight    = { min = 0.4, max = 3.2 },   -- lb, addon-invented
+  native    = { [mapID]=true, ... },      -- where Legendary specimens can appear
+  zones     = { [mapID]=true, ... },      -- where it's known to be caught (seeded, then learned)
+  pools     = { "Oily Blackmouth School", ... }, -- optional
+  junk      = false,
+}
+```
+Names and icons come from the client (`C_Item`) at runtime. Don't store localized names.
+
+---
+
+## 4. Data sourcing
+
+- **Item lists, IDs and zones:** Blizzard client tables from **wago.tools** (DB2 exports), processed by a
+  script in `tools/` into Lua tables. Save the raw exports in `references/`.
+- **Wowhead:** fine for looking things up by hand. **Do not bulk-scrape it.** Its terms restrict automated
+  harvesting, and its drop rates are its own crowd-sourced data.
+- **Our own logging:** the core records every catch (item, mapID, subzone, pool name if any). Over time
+  this produces real zone and pool data and observed catch rates. Provide a `/fff export` dump so
+  learned data can go back into the packs.
+- **Weights are invented.** Set them by size class with sensible real-world-ish ranges. Use a skewed
+  distribution so heavy fish are rare. Document the formula in `docs/` so it stays consistent across packs.
+
+---
+
+## 5. One-key cast and reel
+
+Target behavior (modeled on Forever Fishing): press the key to cast; when the bobber splashes, press the
+same key to reel in. Normal bindings come back when fishing ends.
+
+- Retail already has native bindings for this: **Settings → Keybindings → Better Fishing → Cast /
+  Interact**. Reeling in uses soft-target Interact on the bobber. **VERIFY** the current native options
+  and build on them instead of fighting them.
+- Expected approach: an owner frame plus a `SecureActionButtonTemplate` that casts Fishing.
+  - Idle: `SetOverrideBindingClick(owner, true, KEY, button)` → cast.
+  - While the fishing channel is active: `SetOverrideBinding(owner, true, KEY, "INTERACTTARGET")` → reel in.
+  - Clear with `ClearOverrideBindings(owner)` when fishing mode ends.
+  - Bindings can't change in combat: check `InCombatLockdown()` and defer or disable.
+- A "fishing mode" toggle (manual, or automatic when a fishing pole is equipped) controls when the override is active.
+- Optional, later: a pre-cast step that equips fishing gear and applies a lure.
+- Must work with a mouse button or modifier combination, not just Space. Provide a fallback jump binding if the key is Space.
+
+---
+
+## 6. Catch detection (VERIFY all against the current API)
+
+- Fishing cast: `UNIT_SPELLCAST_CHANNEL_START/STOP` for `player`, filtered to fishing spell IDs.
+  Retail has several; build the list carefully.
+- Loot: `LOOT_READY`/`LOOT_OPENED` with `IsFishingLoot()`, then read the slots (`GetLootSlotLink`, quantity).
+  `GetLootSourceInfo` may help identify pool objects.
+- Location: `C_Map.GetBestMapForUnit("player")` + `GetSubZoneText()`.
+- Midnight's combat "secret values" restrictions shouldn't affect any of this, but confirm.
+
+---
+
+## 7. SavedVariables (draft)
+
+- `XpieFFF_DB` (account): settings, learned zone and pool data, records, journal collection.
+- `XpieFFF_CharDB` (character): per-character session history only. Rank, titles, citations and records are account-wide in `XpieFFF_DB`.
+- Include a `schemaVersion` and a migration function from the start.
+
+---
+
+## 8. Build order
+
+**Phase 0 – Scaffolding**
+- Repo layout above, TOCs, `.pkgmeta`, `.gitignore` (already ignores `references/`).
+- Dev loop: directory junctions from the repo addon folders into `_retail_/Interface/AddOns`
+  (e.g. `mklink /J`). Document it in `docs/DEV.md`. Don't hardcode Jeremy's install path in code.
+- Slash commands: `/fff` (help), `/fff log`, `/fff journal`, `/fff export`.
+
+**Phase 1 – The core loop**
+- Catch detection → session model → SavedVariables.
+- One-key cast and reel.
+- A rough session log window.
+- ✅ Done when Jeremy can fish with one key and see a live log that survives `/reload`.
+
+**Phase 2 – First data pack and journal**
+- `tools/` script plus Classic (Vanilla + Cata) pack.
+- Journal window, personal records, item tooltips.
+
+**Phase 3 – The game layer**
+- Weight formula, specimen tiers (with native-water Legendary), ranks and titles (placeholder names).
+
+**Phase 4 – Extras**
+- Events reminder in the journal, Auctionator value (per D1).
+
+**Phase 5 – More packs**
+- One expansion at a time. Midnight is a strong second pack (see D2).
+
+**Phase 6 – Publish polish**
+- Options panel, localization, edge cases, CurseForge page. Check the name (see D4).
+
+Work on a branch per phase and open a PR for Jeremy to review. Keep commits small.
+
+---
+
+## 9. Open decisions for Jeremy
+
+- **D1 – Auctionator: DECIDED.** Optional dependency (`## OptionalDeps: Auctionator`). Auctionator is required
+  only for features that show current fish monetary value (catch value, gold/hour, value columns). The addon must
+  stay **fully functional without it**: money lines and columns are hidden, and layouts **reflow** to close the gap,
+  with no blank spaces, zeros or "N/A". Price lookups go through `Auctionator.API.v1.GetAuctionPriceByItemID`
+  behind a single helper (e.g. `FFF.Price:Get(itemID)` returning nil when unavailable). Every money UI element
+  checks that helper. Build layouts so value rows are optional from the start, not retrofitted.
+- **D2 – Native systems: DECIDED.** Our systems run **beside** Blizzard's, never over them. Never override,
+  replace, hide, restyle or compete with a built-in system: Midnight's Anglin' Score and fishing journal, the native
+  Fishing Journal, achievements, or titles. Our weights, specimens and ranks are our own layer. Don't reuse names of
+  existing in-game fishing titles or achievements. Showing a native value read-only (e.g. in a tooltip) is fine,
+  as long as it's clearly labeled as Blizzard's.
+- **D3 – Ranks and titles: DECIDED.** See §10. Rank and titles are **account-wide** (one angler career across all characters, Warband-style).
+- **D4 – Public name: DECIDED.** Display name **"XpieUI - Fishing For Fun"** (TOC `## Title`); folder and
+  SavedVariables prefix `XpieUI_FishingForFun` / `XpieFFF_`. Note: a WoW: Forever-only addon called
+  "Fishing's Fun" exists. The XpieUI prefix and retail flavor keep them distinct. Always show the full name, never just "Fishing For Fun".
+
+---
+
+## 10. Progression spec: ranks and titles (Phase 3)
+
+Modeled on real-world US state **angler recognition programs** (e.g. Virginia's: trophy citations, Master Angler
+levels for breadth, Expert Angler for depth). Design goal: **earned by actively hunting trophy fish, not passive
+catch counts.** Challenging, more so than The Fishing Log, but reachable.
+
+**No slams or set-collection titles.** They overlap too much with Blizzard's achievement system (see D2).
+Titles are shown **only inside this addon** (journal, tooltips, session log). Never touch the native title system.
+
+### Citations
+A **citation** = a catch whose specimen roll is **Rare or better**. Only citations count toward ranks.
+Track citations per species, plus the best tier per species.
+
+### Rank ladder (breadth = cited *different* species)
+| Rank | Requirement |
+|---|---|
+| Greenhorn | Starting rank (first catch logged) |
+| Deckhand | First citation |
+| Angler | Citations in 5 different species |
+| Seasoned Angler | 10 species cited, including 1 Epic |
+| Master Angler I | 15 species cited, 3 species at Epic |
+| Master Angler II | 20 species cited, 5 species at Epic |
+| Master Angler III | 25 species cited, 8 species at Epic, 1 Legendary |
+| Grand Angler | 30 species cited, 12 species at Epic, 3 Legendaries of different species |
+
+- Thresholds are **starting values**: tune them in playtesting. Keep them in one data table.
+- Junk items never count.
+- The journal shows progress toward the next rank ("12 / 15 species, 2 / 3 Epic").
+
+### Titles
+**Depth: "[Fish] Specialist"**: 10 citations of the same species. One title per species.
+
+**Capstones: all tied to Legendary specimens**
+| Title | Requirement |
+|---|---|
+| Leviathan Hunter | Catch your first Legendary specimen |
+| Teller of Tall Tales | Legendaries in 5 different native waters |
+| the Unsinkable | Every Legendary in one data pack |
+
+More capstones can be added later, but they must always be Legendary-based. Run every name against existing in-game
+titles and achievements (D2) and rename on any collision.
+
+### Specimen pacing targets (tune in Phase 3)
+Approximate odds per catch of a non-junk fish: Rare about 1 in 10, Epic about 1 in 40.
+Legendary is **only possible in native waters**, around 1 in 300+ there.
+Goal: Master Angler I in a few weeks of regular fishing; Grand Angler is a long-term pursuit (months).
+Add a dev-only `/fff debug odds` readout to validate pacing.
+
+---
+
+## 11. References (gitignored `references/`)
+
+Put dev-only material here: notes on The Fishing Log and Forever Fishing behavior (in our own words, no
+copied code), screenshots, wago.tools exports, API notes. Nothing in `references/` ships.
