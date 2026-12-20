@@ -1,0 +1,14 @@
+# BigWigs packager config. One zip, several addon folders at its root.
+# Source paths in move-folders are prefixed with the package-as name (see packager wiki).
+package-as: XpieUI_FishingForFun
+
+move-folders:
+  XpieUI_FishingForFun/XpieUI_FishingForFun: XpieUI_FishingForFun
+  XpieUI_FishingForFun/XpieUI_FishingForFun_Classic: XpieUI_FishingForFun_Classic
+
+# Paths are working-copy paths from the repo root. Dotfiles are always excluded.
+ignore:
+  - docs
+  - tools
+  - references
+  - CLAUDE.md

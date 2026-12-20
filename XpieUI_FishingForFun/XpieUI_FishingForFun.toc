@@ -1,0 +1,15 @@
+## Interface: 120107
+## Title: XpieUI - Fishing For Fun
+## Notes: Fishing session log, journal, personal records and one-key fishing.
+## Author: XpieUI
+## Version: @project-version@
+## SavedVariables: XpieFFF_DB
+## SavedVariablesPerCharacter: XpieFFF_CharDB
+## OptionalDeps: Auctionator
+
+Locales\Locales.lua
+Locales\enUS.lua
+Core.lua
+Database.lua
+API.lua
+Slash.lua
