@@ -80,3 +80,49 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 3. `/dump XpieFFF.packs.classic` shows the Classic pack.
 4. `/reload`, then `/dump XpieFFF_DB.schemaVersion` shows `1`.
 5. BugSack shows no errors from either addon.
+
+## Core loop (Phase 1)
+
+| File | What |
+|---|---|
+| `Fishing.lua` | Detects the fishing channel and fishing loot. Fires `FISHING_START`, `FISHING_STOP`, `CATCH`. |
+| `Session.lua` | Session model, inactivity timeout, learned zone/pool data and collection counts. |
+| `OneKey.lua` | One-key cast and reel through override bindings, and fishing mode. |
+| `LogWindow.lua` | Rough session log window. Placeholder look. |
+| `Bindings.xml` | Key Bindings entries: toggle fishing mode, show/hide the log. |
+
+- **Internal messages:** each game event has one handler (`FFF:EVENT_NAME`). Modules talk through
+  `FFF:On(message, fn)` / `FFF:Fire(message, ...)`. `DB_READY` fires once SavedVariables are set up.
+- **Sessions** start on the first fishing cast, or on fishing loot with no session. They end after
+  `settings.sessionTimeout` seconds (default 300) with no cast or catch, or with `/fff stop`. A session
+  never times out mid-cast. The active one is saved in `XpieFFF_CharDB` and resumes after `/reload`
+  if it is still inside the timeout.
+- **Catches** record item ID, quantity, `uiMapID`, zone, subzone and the loot source's game object ID
+  (the bobber, or the pool). No localized names are stored. Money and currency slots are skipped.
+- **Fishing mode** is on when toggled (`/fff mode` or the key binding) or, with `settings.autoMode`
+  (default on), while a session is active. While it's on, the key from `/fff key` casts when idle and
+  sends `INTERACTTARGET` during the channel. Override bindings are never saved and never touch the
+  player's own bindings. The key is released in combat. A key containing `SPACE` is released while moving so
+  jumping still works.
+- **Fishing spell:** casts use spell 131474. The channel event accepts that ID, and also any spell
+  whose name matches it (remembered for the session), in case retail reports a variant ID.
+
+## In-game test (Phase 1)
+
+Turn on soft-target interact so the reel works on the bobber. It is in the game settings, near the Better
+Fishing keybinds (menu path not verified yet). `/fff debug` prints the current `SoftTargetInteract` value.
+
+1. `/fff key BUTTON4` (or any key you don't mind borrowing), then `/fff debug`.
+2. Stand at water and turn fishing mode on with `/fff mode`. Press the key: you cast. Debug prints
+   `channel start, spellID ...`. **Note the ID.**
+3. Press the key when the bobber splashes: you reel in. The log window opens with the catch.
+   Debug prints the item, map ID and loot source GUID.
+4. Fish a few more times, including from a pool. Check casts, fish, fish/hour and spots.
+5. `/reload`. The log comes back with the same session, and the key still casts.
+6. Get into combat: the key goes back to its normal binding, and it returns after combat.
+7. `/fff stop`, or wait 5 minutes: the session ends and the key goes back to normal.
+8. Key Bindings → AddOns shows the two **XpieUI - Fishing For Fun** bindings.
+
+**VERIFY items this test settles:** the channel spell ID, `INTERACTTARGET` reeling in through soft
+targeting, `PLAYER_STARTED_MOVING`/`STOPPED_MOVING` for the Space key, and whether `Bindings.xml` entries
+land under AddOns without a `category` attribute.
