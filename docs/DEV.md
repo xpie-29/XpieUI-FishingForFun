@@ -360,4 +360,7 @@ parts that moved:
 6. **Debug.** `/xui debug`, then cast: chat shows `fff debug:` lines. `/xui debug` again stops them.
 7. **Fresh client start** (full restart, not `/reload`): steps 20 and 21 of the Phase 2 test again (skill
    bar, Collection names with no redraw). Item names now arrive through the core.
+   The skill bar must fill in **without opening the journal first**. If it doesn't, `/fff debug`: the "zone
+   line" line names the zone's line, e.g. `2592 (Classic Fishing)`, and "spellbook Fishing" should show the
+   same name.
 8. BugSack shows no errors from XpieUI: Core or either Fishing For Fun addon.

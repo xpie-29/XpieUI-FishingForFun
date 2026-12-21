@@ -416,12 +416,20 @@ check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
 -- Fresh client start: the line answers 0/0; the spellbook's Fishing fills in only for the same line.
 H.skills[2592] = { professionName = "", skillLevel = 0, maxSkillLevel = 0, skillModifier = 0 }
 _G.GetProfessions = function() return nil, nil, nil, 4, nil end
-local bookLine = 356
+local bookLine, bookLineName = 2591, "Outland Fishing"
 _G.GetProfessionInfo = function(index)
 	assert(index == 4)
-	return "Fishing", 136245, 119, 300, 0, 0, bookLine, 13, nil, nil, "Classic Fishing"
+	return "Fishing", 136245, 119, 300, 0, 0, bookLine, 13, nil, nil, bookLineName
+end
+C_TradeSkillUI.GetTradeSkillDisplayName = function(line)
+	return ({ [356] = "Fishing", [2591] = "Outland Fishing", [2592] = "Classic Fishing", [2876] = "Khaz Algar Fishing" })[line]
 end
 check(FFF:GetSkillBarText() == "Fishing", "spellbook data for another line isn't used")
+-- Before any profession window opens, the spellbook says the base line (356) and names the tier.
+bookLine, bookLineName = 356, "Khaz Algar Fishing"
+check(FFF:GetSkillBarText() == "Fishing", "base line named for another expansion isn't used")
+bookLine, bookLineName = 356, "Classic Fishing"
+check(FFF:GetSkillBarText() == "Classic Fishing 119/300", "base line named Classic Fishing fills the Classic bar (fresh start)")
 bookLine = 2592
 check(FFF:GetSkillBarText() == "Classic Fishing 119/300", "0/0 line falls back to the spellbook's Fishing")
 local function DebugPrints()
@@ -432,7 +440,12 @@ local function DebugPrints()
 	end
 end
 check((DebugPrints() or ""):find("line 2592 (Classic Fishing) 119/300 +13", 1, true), "/fff debug prints the spellbook's Fishing")
-_G.GetProfessions, _G.GetProfessionInfo = nil, nil
+local zoneDebug
+for i = #H.chat, 1, -1 do
+	if H.chat[i]:find("zone line", 1, true) then zoneDebug = H.chat[i] break end
+end
+check(zoneDebug and zoneDebug:find("2592 (Classic Fishing)", 1, true), "/fff debug names the zone's line: " .. tostring(zoneDebug))
+_G.GetProfessions, _G.GetProfessionInfo, C_TradeSkillUI.GetTradeSkillDisplayName = nil, nil, nil
 check((DebugPrints() or ""):find("none", 1, true), "/fff debug without Fishing in the spellbook")
 H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 46, maxSkillLevel = 300, skillModifier = 14 }
 

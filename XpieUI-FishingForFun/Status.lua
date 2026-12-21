@@ -92,13 +92,26 @@ end
 -- Blizzard's Professions book handles the same case (ProfessionsBookFrameMixin:UpdateRankBar,
 -- Blizzard_ProfessionsBook) by taking rank, maxRank and rankModifier from GetProfessionInfo instead.
 -- That fallback is used here only when it's about this same skill line.
+-- Until a profession window has opened in the session, the spellbook names the base Fishing line (356)
+-- and only its 11th return names the tier (seen in game 2026-12-21: "line 356 (Classic Fishing)
+-- 120/300", where a /reload later says line 2592). So the base line counts when its name is this
+-- line's name, from GetTradeSkillDisplayName: client data, there before any window opens (Blizzard's
+-- guild roster uses it for other players' professions), and localized like the spellbook's.
+local function IsSameLine(book, line)
+	if book.skillLine == line then
+		return true
+	end
+	return book.skillLine == FISHING and book.lineName ~= nil and C_TradeSkillUI.GetTradeSkillDisplayName ~= nil
+		and book.lineName == C_TradeSkillUI.GetTradeSkillDisplayName(line)
+end
+
 function FFF.GetSkillLineInfo(line)
 	local info = C_TradeSkillUI.GetProfessionInfoBySkillLineID(line)
 	if info and info.maxSkillLevel and info.maxSkillLevel > 0 then
 		return info
 	end
 	local book = FFF.GetSpellbookFishing()
-	if book and book.skillLine == line and book.maxRank and book.maxRank > 0 then
+	if book and IsSameLine(book, line) and book.maxRank and book.maxRank > 0 then
 		return { professionName = book.lineName or book.name or "", skillLevel = book.rank or 0,
 			maxSkillLevel = book.maxRank, skillModifier = book.modifier or 0 }
 	end

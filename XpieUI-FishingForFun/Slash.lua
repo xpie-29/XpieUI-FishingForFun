@@ -102,8 +102,9 @@ function commands.debug()
 	local expansion = map and FFF.ZONE_EXPANSION[FFF.GetZoneMapID(map)]
 	local zoneLine = expansion and FFF.FISHING_SKILL_LINES[expansion]
 	local direct = zoneLine and C_TradeSkillUI.GetProfessionInfoBySkillLineID(zoneLine)
-	print("  zone line", tostring(zoneLine), "direct lookup:", direct and ("%s/%s"):format(tostring(direct.skillLevel),
-		tostring(direct.maxSkillLevel)) or "nil")
+	print("  zone line", tostring(zoneLine), "(" .. tostring(zoneLine and C_TradeSkillUI.GetTradeSkillDisplayName
+		and C_TradeSkillUI.GetTradeSkillDisplayName(zoneLine)) .. ")", "direct lookup:", direct
+		and ("%s/%s"):format(tostring(direct.skillLevel), tostring(direct.maxSkillLevel)) or "nil")
 	local book = FFF.GetSpellbookFishing()
 	print("  spellbook Fishing:", book and ("%s line %s (%s) %s/%s +%s"):format(tostring(book.name), tostring(book.skillLine),
 		tostring(book.lineName), tostring(book.rank), tostring(book.maxRank), tostring(book.modifier)) or "none")
