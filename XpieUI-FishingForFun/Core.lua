@@ -89,11 +89,17 @@ function FFF:Debug(...)
 end
 
 -- Item names and icons arrive from the server after a request. Windows that show items
--- listen for ITEM_INFO_RECEIVED.
+-- listen for ITEM_INFO_RECEIVED. C_Item.RequestLoadItemDataByID answers with ITEM_DATA_LOAD_RESULT
+-- (Blizzard's AsyncCallbackSystem pairs the two, Blizzard_ObjectAPI 12.1.7); GET_ITEM_INFO_RECEIVED
+-- comes from other lookups. Only a fresh client start has names to wait for: after /reload they're cached.
 function FFF:GET_ITEM_INFO_RECEIVED(itemID, success)
 	self:Fire("ITEM_INFO_RECEIVED", itemID, success)
 end
 FFF:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+function FFF:ITEM_DATA_LOAD_RESULT(itemID, success)
+	self:Fire("ITEM_INFO_RECEIVED", itemID, success)
+end
+FFF:RegisterEvent("ITEM_DATA_LOAD_RESULT")
 
 -- Our own load sets up the database; other addons loading (e.g. Blizzard_Professions, which
 -- the game loads on demand) go out as the ADDON_LOADED message.

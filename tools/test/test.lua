@@ -940,6 +940,27 @@ H.professionID = nil
 ProfessionsFrame:UpdateTabs() -- now it's Fishing
 check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID and FFF:IsJournalShown(), "Opens to Collection: any way you open Fishing")
 FFF:HideJournal()
+-- Fresh client: the window is mid tab change when it learns it's Fishing, so Blizzard drops our switch.
+ProfessionsFrame:SetTab(ProfessionsFrame.recipesTabID)
+ProfessionsFrame.changingTabs = true
+C_TradeSkillUI.OpenTradeSkill(356)
+check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "switch dropped mid tab change")
+ProfessionsFrame.changingTabs = nil
+H.RunTimers()
+check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID, "a dropped switch to Collection is tried again next frame")
+FFF:HideJournal()
+-- Closed while retrying: the next open follows the setting, not the leftover switch.
+ProfessionsFrame:SetTab(ProfessionsFrame.recipesTabID)
+ProfessionsFrame.changingTabs = true
+C_TradeSkillUI.OpenTradeSkill(356)
+FFF:HideJournal()
+ProfessionsFrame.changingTabs = nil
+H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
+C_TradeSkillUI.OpenTradeSkill(356)
+H.RunTimers()
+check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "closing forgets a switch still being retried")
+FFF:HideJournal()
+ProfessionsFrame:SetTab(2) -- leave our page selected, as the checks above did, for the checks below
 H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
 local rows = {}
 for _, r in ipairs(H.listRows) do rows[#rows + 1] = r.data.id end
@@ -1010,6 +1031,13 @@ H.settingsButtons["Window position and size"]()
 check(log.point == nil and log.width == nil and log.height == nil and log.locked == true, "reset clears position and size, keeps lock")
 FFF = H.Load(root)
 check(XpieFFF_DB.settings.log.textSize == 99 and H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "sizes survive reload")
+
+-- Item names requested with C_Item.RequestLoadItemDataByID arrive as ITEM_DATA_LOAD_RESULT (fresh client).
+local namesArrived = {}
+FFF:On("ITEM_INFO_RECEIVED", function(_, itemID) namesArrived[#namesArrived + 1] = itemID end)
+H.Event("ITEM_DATA_LOAD_RESULT", 6291, true)
+H.Event("GET_ITEM_INFO_RECEIVED", 6303, true)
+check(H.ef.events.ITEM_DATA_LOAD_RESULT and namesArrived[1] == 6291 and namesArrived[2] == 6303, "both item-data events refresh windows that show items")
 
 -- TOC metadata: the core addon and its Classic pack ship together, so their versions match.
 local function TocField(path, field)

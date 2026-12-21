@@ -62,6 +62,7 @@ local function NewFrame(_, name, parent, template)
 		self.shown = false
 		if name == "XpieFFF_LogFrame" then H.logShown = false end
 		if self.scripts.OnHide then self.scripts.OnHide(self) end
+		if self.hooks.OnHide then self.hooks.OnHide(self) end
 	end
 	function f:IsShown() return self.shown end
 	function f:IsVisible() return self.shown end
@@ -286,6 +287,8 @@ function H.MakeProfessionsFrame()
 	end
 	function pf:GetTab() return self.tab or nil end
 	function pf:SetTab(id)
+		-- Blizzard's SetTab returns early mid tab change (ProfessionsMixin:SetTab, 12.1.7).
+		if rawget(self, "changingTabs") then return end
 		self.tab = id
 		for tabID, page in pairs(self.elements) do
 			if tabID + 1 == id then page:Show() else page:Hide() end

@@ -56,6 +56,10 @@ local GRID_COLUMNS = 3
 local CELL_WIDTH, CELL_HEIGHT = 206, 50
 local CELL_SPACING = 4
 local ICON_SIZE = 40
+-- A slot's name: from the icon's right edge (6 + 40 + 8) to 2 short of the slot's. A fixed width, not
+-- anchored to the slot's right edge: a recycled slot can be filled in before it has its size, and a
+-- long name measured then lost its second line (seen in game 2026-12-21, fresh client start).
+local NAME_WIDTH = CELL_WIDTH - 6 - ICON_SIZE - 8 - 2
 local DROPDOWN_PADDING = 40 -- the dropdown's text inset and arrow
 -- The skill bar: the native page's spot (crafting.xml RankBar, TOPLEFT 280, -40; 18 tall).
 local RANK_BAR_X, RANK_BAR_Y = 280, -40
@@ -664,7 +668,7 @@ local function InitCell(cell, data)
 	else
 		cell.Name:SetPoint("LEFT", cell.Icon, "RIGHT", 8, 0)
 	end
-	cell.Name:SetPoint("RIGHT", -2, 0)
+	cell.Name:SetWidth(NAME_WIDTH)
 	cell.Sub:SetText(sub or "")
 	cell.Sub:SetShown(sub ~= nil)
 	cell.Icon:SetTexture(C_Item.GetItemIconByID(itemID))
@@ -675,8 +679,8 @@ local function InitCell(cell, data)
 		cell.Border:SetAtlas("collections-itemborder-collected")
 		cell.Border:SetSize(ICON_SIZE * 56 / 42, ICON_SIZE * 56 / 42)
 		cell.Glow:Hide()
-		cell.Name:SetText(ItemName(itemID) or "")
 		cell.Name:SetFontObject("GameFontNormalSmall2")
+		cell.Name:SetText(ItemName(itemID) or "")
 	else
 		-- Hidden: a faded question mark and no name. Revealed: its own icon and name, faded.
 		local shown = Revealed()
@@ -686,8 +690,8 @@ local function InitCell(cell, data)
 		cell.Border:SetAtlas("collections-itemborder-uncollected")
 		cell.Border:SetSize(ICON_SIZE * 50 / 42, ICON_SIZE * 50 / 42)
 		cell.Glow:Show()
-		cell.Name:SetText(shown and (ItemName(itemID) or "") or "")
 		cell.Name:SetFontObject("GameFontDisableSmall2")
+		cell.Name:SetText(shown and (ItemName(itemID) or "") or "")
 	end
 end
 
@@ -1023,8 +1027,24 @@ local function AfterUpdateTabs(professionsFrame)
 		return
 	end
 	if host.pending then
-		host.pending = false
+		-- Blizzard's SetTab does nothing while the window is mid tab change (ProfessionsMixin:SetTab,
+		-- self.changingTabs), which can happen while a fresh client fills in the window: our switch
+		-- was dropped and the window stayed on Journal. So check it took, and try again next frame.
 		professionsFrame:SetTab(host.tabID)
+		if professionsFrame:GetTab() == host.tabID then
+			host.pending, host.retries = false, nil
+		else
+			host.retries = (host.retries or 0) + 1
+			if host.retries > 30 then
+				host.pending, host.retries = false, nil
+				return
+			end
+			C_Timer.After(0, function()
+				if host.pending and professionsFrame:IsVisible() then
+					AfterUpdateTabs(professionsFrame)
+				end
+			end)
+		end
 	end
 end
 
@@ -1045,6 +1065,9 @@ local function AttachToFishingWindow()
 	-- OnShow may come before or after the window's own UpdateTabs, so check once more next frame.
 	ProfessionsFrame:HookScript("OnHide", function()
 		host.justOpened = false
+		if host.retries then -- closed while a dropped switch was being retried: forget it
+			host.pending, host.retries = false, nil
+		end
 	end)
 	ProfessionsFrame:HookScript("OnShow", function(professionsFrame)
 		host.justOpened = true
