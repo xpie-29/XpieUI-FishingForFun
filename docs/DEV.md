@@ -325,3 +325,8 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     with the usual chat summary.
 19. **No announcements.** Catch a new fish and beat a personal best: no chat line for either (the collection
     and tooltips still update). Settings > Fishing Journal has no announce option; `/fff announce` is gone.
+20. **Skill bar after a full client restart** (not `/reload`). Log in, open nothing, start fishing: the bar
+    should read e.g. "Classic Fishing 120/300". If it reads just "Fishing", run `/fff debug` and send the
+    "zone line" and "spellbook Fishing" lines, then see whether opening the Fishing window fixes the bar.
+21. **Collection on first open.** After a `/reload`, open the Collection before catching anything: all three
+    pages have their slots in rows and their names showing, right away.
