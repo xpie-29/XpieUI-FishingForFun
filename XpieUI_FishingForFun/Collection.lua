@@ -979,7 +979,9 @@ local function AfterUpdateTabs(professionsFrame)
 	if host.kind ~= "tab" or not (professionsFrame.TabSystem and professionsFrame:IsVisible()) then
 		return
 	end
-	if host.justOpened then
+	-- On the very first open the window shows before it knows its profession: wait for that.
+	local info = professionsFrame.GetProfessionInfo and professionsFrame:GetProfessionInfo()
+	if host.justOpened and info and info.professionID then
 		host.justOpened = false
 		if IsFishingShown(professionsFrame) and DefaultPage() == "collection" then
 			host.pending = true

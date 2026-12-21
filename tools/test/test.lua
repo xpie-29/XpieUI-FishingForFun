@@ -907,7 +907,12 @@ FFF:ShowJournal()
 check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "the journal key opens Blizzard's Journal")
 FFF:HideJournal()
 H.settings.XPIEFFF_JOURNAL_PAGE.set("collection")
+H.professionUnknown = true -- like the first open: shown before the profession is set
 C_TradeSkillUI.OpenTradeSkill(356) -- opened some other way (spellbook, profession button)
+H.RunTimers()
+check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "waits while the window doesn't know its profession yet")
+H.professionUnknown = nil
+ProfessionsFrame:UpdateTabs() -- the window learns it's Fishing
 check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID and FFF:IsJournalShown(), "Opens to Collection: any way you open Fishing")
 FFF:HideJournal()
 H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")

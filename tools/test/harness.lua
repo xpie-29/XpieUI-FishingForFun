@@ -293,7 +293,9 @@ function H.MakeProfessionsFrame()
 		local page = self.elements[id - 1]
 		self.width = page and page:GetDesiredPageWidth() or self.CraftingPage:GetDesiredPageWidth()
 	end
+	-- H.professionUnknown: the first moments of the first open, before the window has its profession.
 	function pf:GetProfessionInfo()
+		if H.professionUnknown then return nil end
 		return { professionID = H.professionID or 2592, parentProfessionID = (H.professionID or 2592) == 2592 and 356 or nil }
 	end
 	function pf:UpdateTabs()
