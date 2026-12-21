@@ -328,5 +328,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 20. **Skill bar after a full client restart** (not `/reload`). Log in, open nothing, start fishing: the bar
     should read e.g. "Classic Fishing 120/300". If it reads just "Fishing", run `/fff debug` and send the
     "zone line" and "spellbook Fishing" lines, then see whether opening the Fishing window fixes the bar.
-21. **Collection on first open.** After a `/reload`, open the Collection before catching anything: all three
-    pages have their slots in rows and their names showing, right away.
+21. **Collection on a fresh client start** (full restart, not `/reload`: after a reload item names are
+    already cached and none of this shows). With Settings > Fishing Journal > Opens to: Collection:
+    - The very first open (journal key, spellbook or action bar) lands on Collection, not Journal.
+    - Fish, then Equipment, then Recipes, without clicking anything else: each page sorted by name with
+      every name showing within a second of switching to it.
+    - Click a few groups on the left, back and forth: long names (Nat's ... FC-5000) keep both lines.
