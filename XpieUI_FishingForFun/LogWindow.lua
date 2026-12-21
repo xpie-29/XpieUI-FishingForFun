@@ -593,6 +593,14 @@ local function Create()
 	ButtonFrameTemplate_HideButtonBar(frame)
 
 	-- Left of the close button: keep the session running while you travel between spots.
+	-- Closing the log by hand ends fishing mode (the log closing itself when a session ends doesn't
+	-- come through here).
+	frame.CloseButton:HookScript("OnClick", function()
+		if FFF:IsFishingModeActive() then
+			FFF:SetFishingMode(false)
+		end
+	end)
+
 	-- Same parent and layer as the close button: the window's border is drawn above its other children.
 	local travel = CreateFrame("CheckButton", nil, frame.CloseButton:GetParent() or frame, "UICheckButtonTemplate")
 	travel:SetFrameLevel(frame.CloseButton:GetFrameLevel())

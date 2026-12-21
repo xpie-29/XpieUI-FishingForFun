@@ -378,6 +378,21 @@ _G.date = os.date
 _G.UISpecialFrames = {}
 _G.InCombatLockdown = function() return H.combat == true end
 _G.ClearOverrideBindings = function() H.bindings = {} end
+-- The player's own bindings and action bars: H.actionButtons = { { action = slot, bindingAction = cmd } },
+-- H.actions[slot] = { type, id }, H.macroSpells[index] = spellID, H.keyBindings[cmd] = { key1, key2 }.
+H.actionButtons, H.actions, H.macroSpells, H.keyBindings = {}, {}, {}, {}
+_G.ActionBarButtonEventsFrame = { ForEachFrame = function(_, fn) for _, b in ipairs(H.actionButtons) do fn(b) end end }
+_G.GetActionInfo = function(slot) local a = H.actions[slot]; if a then return a[1], a[2] end end
+_G.GetMacroSpell = function(index) return H.macroSpells[index] end
+_G.GetBindingKey = function(cmd) local k = H.keyBindings[cmd]; if k then return k[1], k[2] end end
+_G.GetNumBindings = function() local n = 0; for _ in pairs(H.keyBindings) do n = n + 1 end; return n end
+_G.GetBinding = function(i)
+	local n = 0
+	for cmd, k in pairs(H.keyBindings) do
+		n = n + 1
+		if n == i then return cmd, "CAT", k[1], k[2] end
+	end
+end
 _G.SetOverrideBindingClick = function(_, _, key, btn) H.bindings[key] = "CLICK " .. btn end
 _G.SetOverrideBinding = function(_, _, key, cmd) H.bindings[key] = cmd end
 H.subzone = "Lakeshire"

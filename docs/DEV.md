@@ -310,3 +310,10 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     log running while you travel." Checked: walk well past 100 yd; the session stays open and Status reads
     "Traveling" (idle still ends it after the timeout). It stays checked through /reload until you uncheck it;
     unchecked, moving away ends the session again. New species print "New fish added to your collection".
+17. **Every fishing key applies lures.** In fishing mode, with no lure on: press a key bound to the Fishing
+    button on an action bar (or to a Fishing macro on a bar, or bound straight to Fishing). It applies the
+    lure like the Fishing For Fun key, then casts. While the bobber is out those keys do what they do
+    natively. Clicking the bar button with the mouse can't be covered (only keys). Also check nothing else
+    on those keys breaks after fishing mode ends.
+18. **Closing the log ends fishing mode.** Click the log's close button while fishing: fishing mode ends
+    with the usual chat summary.

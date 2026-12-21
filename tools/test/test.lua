@@ -33,10 +33,26 @@ H.Reel()
 check(#FFF.session.catches == 1 and FFF.session.casts == 1, "catch logged")
 check(bound("SPACE") == "CLICK XpieFFF_CastButton", "back to cast")
 
+-- 2b. Other keys that cast Fishing (a bar slot with the spell, a bar macro, a key bound to the spell)
+-- press our button while ready to cast, so they apply lures too; they go back while the bobber is out.
+H.actionButtons = { { action = 5, bindingAction = "ACTIONBUTTON5" }, { action = 61, bindingAction = "MULTIACTIONBAR1BUTTON1" },
+	{ action = 7, bindingAction = "ACTIONBUTTON7" } }
+H.actions = { [5] = { "spell", 131474 }, [61] = { "macro", 3 }, [7] = { "spell", 12345 } }
+H.macroSpells = { [3] = 131474 }
+H.keyBindings = { ACTIONBUTTON5 = { "F" }, MULTIACTIONBAR1BUTTON1 = { "SHIFT-G" }, ACTIONBUTTON7 = { "7" },
+	["SPELL Fishing"] = { "CTRL-F" } }
+FFF:PLAYER_REGEN_DISABLED(); FFF:PLAYER_REGEN_ENABLED() -- any rebind picks them up
+check(bound("F") == "CLICK XpieFFF_CastButton" and bound("SHIFT-G") == "CLICK XpieFFF_CastButton"
+	and bound("CTRL-F") == "CLICK XpieFFF_CastButton", "the bar's Fishing button, a Fishing macro and a Fishing key all cast (and lure) through us")
+check(bound("7") == nil, "other keys are left alone")
+
 -- 3. Repositioning (< 100 yd) keeps fishing mode, and each cast moves the spot
 H.pos.x = 40; H.Wait(2)
 check(FFF:IsFishingModeActive(), "40 yd reposition keeps mode")
-H.Cast(); H.Reel()
+H.Cast()
+check(bound("F") == nil and bound("SPACE") == "INTERACTTARGET", "while the bobber is out the other fishing keys are native again")
+H.Reel()
+H.actionButtons, H.actions, H.macroSpells, H.keyBindings = {}, {}, {}, {}
 H.pos.x = 130; H.Wait(2)
 check(FFF:IsFishingModeActive(), "walking the shore: 90 yd from the new spot keeps mode")
 H.Cast(); H.Reel()
@@ -786,6 +802,11 @@ H.Cast(); H.Reel()
 XpieFFF_LogFrame.travel.checked = false
 XpieFFF_LogFrame.travel.scripts.OnClick(XpieFFF_LogFrame.travel)
 check(XpieFFF_DB.settings.log.travel == nil, "unchecked: saved")
+-- Closing the log by hand ends fishing mode
+check(FFF:IsFishingModeActive(), "still fishing")
+local closeButton = XpieFFF_LogFrame.CloseButton
+closeButton.hooks.OnClick(closeButton)
+check(not FFF:IsFishingModeActive(), "the log's close button ends fishing mode")
 H.pos.x = 300; H.Wait(2)
 check(not FFF.session or FFF.session.ended, "unchecked: moving away ends it again")
 H.pos.x = 0

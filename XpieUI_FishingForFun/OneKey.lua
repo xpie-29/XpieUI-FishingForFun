@@ -169,6 +169,52 @@ local function UpdateSoftTarget(active)
 	end
 end
 
+-- Keys that cast Fishing some other way, so they apply lures too while fishing mode is ready to cast:
+--   - a key bound to an action bar slot holding the Fishing spell or a macro that casts it. Blizzard's
+--     action buttons (ActionButton.lua, 12.1.7): ActionBarButtonEventsFrame:ForEachFrame visits them,
+--     button.action is the slot, button.bindingAction its key command (ACTIONBUTTON1,
+--     MULTIACTIONBAR1BUTTON1, ...). GetActionInfo(slot) -> "spell", spellID | "macro", macroIndex;
+--     GetMacroSpell(macroIndex) -> the spell the macro casts.
+--   - a key bound straight to the spell ("SPELL Fishing" in GetBinding(i) -> action, category, keys).
+-- A mouse click on the bar button itself can't be redirected: only keys.
+function FFF:GetFishingKeys()
+	local keys, seen = {}, {}
+	local function Add(...)
+		for i = 1, select("#", ...) do
+			local k = select(i, ...)
+			if k and k ~= "" and not seen[k] then
+				seen[k] = true
+				keys[#keys + 1] = k
+			end
+		end
+	end
+	local function CastsFishing(actionType, id)
+		if actionType == "spell" then
+			return id ~= nil and FFF.IsFishingSpell(id)
+		elseif actionType == "macro" then
+			local spell = id and GetMacroSpell(id)
+			return spell ~= nil and FFF.IsFishingSpell(spell)
+		end
+		return false
+	end
+	local buttons = _G.ActionBarButtonEventsFrame
+	if buttons and buttons.ForEachFrame then
+		buttons:ForEachFrame(function(button)
+			if button.action and button.bindingAction and CastsFishing(GetActionInfo(button.action)) then
+				Add(GetBindingKey(button.bindingAction))
+			end
+		end)
+	end
+	local spellName = C_Spell.GetSpellName(FFF.FISHING_SPELL_ID)
+	for i = 1, GetNumBindings() do
+		local action, _, key1, key2 = GetBinding(i)
+		if spellName and action == "SPELL " .. spellName then
+			Add(key1, key2)
+		end
+	end
+	return keys
+end
+
 function FFF:UpdateOneKey()
 	if not self.db then
 		return
@@ -177,7 +223,8 @@ function FFF:UpdateOneKey()
 		UpdateSoftTarget(self.db.settings.oneKey ~= nil and self:IsFishingModeActive())
 	end
 	local key = self.db.settings.oneKey
-	local active = key ~= nil and self:IsFishingModeActive()
+	-- Fishing mode covers our key and every other key that casts Fishing (GetFishingKeys).
+	local active = self:IsFishingModeActive()
 	SetPolling(active)
 	UpdateCastAction()
 	local want
@@ -198,8 +245,18 @@ function FFF:UpdateOneKey()
 
 	ClearOverrideBindings(owner)
 	if want == "cast" then
-		SetOverrideBindingClick(owner, true, key, castButton:GetName(), "LeftButton")
-	elseif want == "reel" then
+		if key then
+			SetOverrideBindingClick(owner, true, key, castButton:GetName(), "LeftButton")
+		end
+		-- Read with our own overrides cleared, so the keys are the player's own bindings. Picked up
+		-- again on every cast, so a binding changed mid-session counts from the next cast.
+		for _, other in ipairs(self:GetFishingKeys()) do
+			if other ~= key then
+				SetOverrideBindingClick(owner, true, other, castButton:GetName(), "LeftButton")
+			end
+		end
+	elseif want == "reel" and key then
+		-- The other keys go back to what they do natively while the bobber is out.
 		SetOverrideBinding(owner, true, key, "INTERACTTARGET")
 	end
 	self:Debug("one-key", key or "<none>", "->", want or "released")
