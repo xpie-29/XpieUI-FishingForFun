@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `e2f064a` (core PR #2 merged: step 1 foundation plus the fixes below, all adopted)
+Last reviewed core commit: `9d8eeca` (core PR #3 merged: step 2a, StatsList and Window, adopted)
 
 ## How to catch up
 
@@ -20,3 +20,5 @@ Last reviewed core commit: `e2f064a` (core PR #2 merged: step 1 foundation plus 
   `ITEM_DATA_LOAD_RESULT`, Style v2 `GetBaseSize`, two harness fakes): `XpieUI:NewAddon`, DB, Settings (pages
   under XpieUI), Slash (`/xui`), Locale, Format, ItemCache, Keys.NormalizeKey, Style (log fonts), the test
   harness, the link script, the wago fetch and the CSV reader. Fishing For Fun's copies are gone.
+- Step 2a (core PR #3, `9d8eeca`): `Window` and `StatsList`. The fishing log's window chrome and sections list are
+  the core's.

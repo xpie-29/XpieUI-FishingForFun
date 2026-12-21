@@ -379,3 +379,23 @@ client restart** (new core files). The log should look and behave exactly as bef
    Fishing Log: the grip goes and it won't drag. Reset (Window position and size): back to the default place.
 5. Text font size and Line spacing still change the row heights; the XpieUI Text size too (step 1, step 4).
 6. BugSack: no errors.
+
+## In-game test (XpieUI: Core, step 2b)
+
+The journal's list column, slot grid, skill bar, Fishing window tab and own window are now XpieUI: Core's
+(`CollectionGrid`, `RankBar`, `ProfessionTab`, `Window`). Needs a **full client restart** (new core files). The
+journal should look and behave exactly as before:
+
+1. **Fresh start, Opens to Journal** (the default): the journal key opens Blizzard's Journal page. Click the
+   Collection tab: the page, with the skill bar filled for the pack and no window resize.
+2. List column: search box and filter at its top, waters with x/y counts, every other row striped, the picked
+   water gold. Pick one: the grid narrows. Type in search: only caught fish match. Filter: Caught / Not caught yet.
+3. Grid: three columns of slots, caught fish with their border, gold name and "Best ..." line; uncaught a faded
+   question mark with no name. Long names wrap to two lines. Hover: tooltip; click: the card opens beside the window.
+4. Equipment and Recipes buttons: their lists and slots; names arrive without a visible redraw.
+5. Open Cooking: no Collection tab. Back to Fishing: it's there.
+6. Settings > Fishing Journal > Opens to **Collection**, then close and open Fishing any way (key, spellbook):
+   it opens on Collection. Set it back to Journal.
+7. Settings > Fishing Journal > **Open in its own window** on, `/reload`: the journal key opens its own window (no resize grip),
+   drag it, `/reload`: same place. Esc closes it. Turn it off and `/reload`.
+8. BugSack: no errors.

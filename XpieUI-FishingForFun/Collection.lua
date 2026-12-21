@@ -9,13 +9,12 @@
 --              while the Cooking window has its recipes loaded (TRADE_SKILL_LIST_UPDATE, NEW_RECIPE_LEARNED).
 --
 -- Layout copies the native Fishing "Journal" page (ProfessionsCraftingPageTemplate,
--- Blizzard_Professions 12.1.7): the left column at (5, -72), 274 wide, with the search box and filter
--- inside its top (ProfessionsRecipeListTemplate: Professions-background-summarylist in an inset); the
--- skill bar at (280, -40) is Blizzard's own ProfessionsRankBarTemplate, fed the chosen pack's
--- skill line with C_TradeSkillUI.GetProfessionInfoBySkillLineID and told not to follow the native
--- page (ownerManagesEvents; its own expansion arrow hidden). The expansion dropdown sits left of the
--- bar, the Fish / Equipment / Recipes buttons right of it. Rows alternate the stats-pane stripe
--- (UI-Character-Info-Line-Bounce), like the fishing log.
+-- Blizzard_Professions 12.1.7): the left column at (5, -72), 274 wide, and the skill bar at (280, -40),
+-- showing the chosen pack's skill line. The expansion dropdown sits left of the bar, the Fish /
+-- Equipment / Recipes buttons right of it.
+-- The pieces are XpieUI: Core's: CollectionGrid (the list column with its search box and filter, and
+-- the Toy Box slot grid), RankBar (Blizzard's profession skill bar), ProfessionTab (our tab on the
+-- Fishing window) and Window (the journal's own window). Their files say which Blizzard art they use.
 --
 -- Uncollected items of all three kinds are a faded question mark with no name, unless
 -- Settings > Fishing Journal > "Reveal all uncollected items" (settings.journal.reveal) is on. Search
@@ -27,41 +26,28 @@
 -- (settings.journal.standalone).
 --
 -- Other Blizzard pieces (checked against the 12.1.7 UI source, Gethe/wow-ui-source):
---   ProfessionsFrame: a TabSystemOwner. AddNamedTab(name, page) adds a tab and its page; SetTab(tabID)
---     shows it and sizes the window to page:GetDesiredPageWidth(). UpdateTabs() runs on every
---     profession change; it's hooked (hooksecurefunc) to show our tab only for Fishing.
---     GetProfessionInfo(): professionID / parentProfessionID (356 = Fishing).
---   The page reports the native Journal page's width (CraftingPage:GetDesiredPageWidth()), so the
---     window never resizes when switching tabs.
---   C_TradeSkillUI.OpenTradeSkill(skillLineID) / CloseTradeSkill() open and close the window.
---   Toy Box slot art: collections-itemborder-collected / -uncollected / -uncollected-innerglow,
---     collections-background-tile in an InsetFrameTemplate. List rows: Options_List_Active / _Hover.
---   WowStyle1DropdownTemplate / WowStyle1FilterDropdownTemplate (DropdownButton) with SetupMenu,
---     rootDescription:CreateRadio / CreateCheckbox.
---   WowScrollBoxList + MinimalScrollBar; CreateScrollBoxListGridView (stride = columns, SetElementSize).
---   ProfessionsRankBarTemplate is frameStrata="BACKGROUND"; the native page lifts its bar to HIGH
---   (crafting.xml), and ours does the same or the window's art covers it.
+--   WowStyle1DropdownTemplate (DropdownButton) with SetupMenu, rootDescription:CreateRadio /
+--   CreateCheckbox.
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
+local CollectionGrid = XpieUI:Lib("CollectionGrid", 1)
+local RankBar = XpieUI:Lib("RankBar", 1)
+local ProfessionTab = XpieUI:Lib("ProfessionTab", 1)
+local Window = XpieUI:Lib("Window", 2)
 
 local FISHING_SKILL_LINE = 356
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
 local STANDALONE_WIDTH, STANDALONE_HEIGHT = 942, 658 -- the Fishing window's own size
 local LIST_WIDTH = 274
-local LIST_ROW_HEIGHT = 24
 -- Three columns fill the grid: the page is the native Journal width (942), the grid area 626 wide
 -- inside its inset and scroll bar, so (626 - 2 * 4) / 3 = 206.
 local GRID_COLUMNS = 3
 local CELL_WIDTH, CELL_HEIGHT = 206, 50
 local CELL_SPACING = 4
 local ICON_SIZE = 40
--- A slot's name: from the icon's right edge (6 + 40 + 8) to 2 short of the slot's. A fixed width, not
--- anchored to the slot's right edge: a recycled slot can be filled in before it has its size, and a
--- long name measured then lost its second line (seen in game 2026-12-21, fresh client start).
-local NAME_WIDTH = CELL_WIDTH - 6 - ICON_SIZE - 8 - 2
 local DROPDOWN_PADDING = 40 -- the dropdown's text inset and arrow
 -- The skill bar: the native page's spot (crafting.xml RankBar, TOPLEFT 280, -40; 18 tall).
 local RANK_BAR_X, RANK_BAR_Y = 280, -40
@@ -75,7 +61,6 @@ local PORTRAIT_X, PORTRAIT_Y, PORTRAIT_RADIUS = 26, -24, 31
 -- (crafting.xml: ProfessionsGearSlotTemplate item buttons, 37 square, TOPRIGHT -26, -31, 5 apart).
 local CATEGORY_SIZE, CATEGORY_RIGHT, CATEGORY_TOP, CATEGORY_GAP = 37, -26, -31, 5
 local CARD_WIDTH = 320
-local STRIPE_ATLAS = "UI-Character-Info-Line-Bounce"
 local GRAY = "|cff999999"
 local MYSTERY = "???"
 
@@ -486,31 +471,40 @@ end
 -- Page
 ---------------------------------------------------------------------------
 
-local page, card, listView, gridView, rankBar, expansionDropdown
+local page, card, groupList, grid, rankBar, expansionDropdown
 local categoryButtons = {}
-local host = { kind = nil, frame = nil, tabID = nil, pending = false }
+-- Where the page lives: journalTab (a tab on the Fishing window, XpieUI: Core's ProfessionTab) or
+-- journalWindow (a window of its own, the core's Window).
+local journalTab, journalWindow
 
 local function UpdateRankBar()
-	local pack
+	local skillLine
 	for _, p in ipairs(FFF:GetCollectionPacks()) do
 		if p.id == CurrentPack() then
-			pack = p
+			skillLine = p.skillLine
 		end
 	end
-	local info = pack and pack.skillLine and C_TradeSkillUI.GetProfessionInfoBySkillLineID(pack.skillLine)
-	if not info then
-		rankBar:Hide()
-		return
+	rankBar:ShowSkillLine(skillLine)
+end
+
+-- What a grid slot shows, added to the item ({ item, caught, tackle, recipe }).
+local function SlotData(data)
+	local itemID = data.item
+	-- Only a caught fish has a second line (its best weight); tackle and recipes aren't secrets.
+	local sub
+	if data.caught and not (data.tackle or data.recipe) then
+		local record = FFF.db.records[itemID]
+		local entry = FFF.db.collection[itemID]
+		sub = record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
+			or L["Caught %d"]:format(entry.count)
 	end
-	rankBar:Show()
-	if rankBar.Update then
-		rankBar:Update(info)
-	else
-		-- Standalone without Blizzard's profession templates: a plain bar with the same text.
-		rankBar.Bar:SetMinMaxValues(0, math.max(1, info.maxSkillLevel))
-		rankBar.Bar:SetValue(info.skillLevel)
-		rankBar.Text:SetText(("%s %d/%d"):format(info.professionName, info.skillLevel, info.maxSkillLevel))
-	end
+	data.icon = C_Item.GetItemIconByID(itemID)
+	data.name = ItemName(itemID)
+	data.sub = sub
+	data.collected = data.caught == true
+	data.revealed = Revealed()
+	data.selected = state.card == itemID
+	return data
 end
 
 local function Refresh()
@@ -551,62 +545,30 @@ local function Refresh()
 	elseif packId and state.category == "recipes" then
 		items = FFF:GetRecipeItems(packId, state.group, state.showCaught, state.showMissing, state.search)
 	end
-	for i, group in ipairs(groups) do
-		group.stripe = i % 2 == 0
+	for _, data in ipairs(items) do
+		SlotData(data)
 	end
-	listView:SetDataProvider(CreateDataProvider(groups), ScrollBoxConstants.RetainScrollPosition)
-	gridView:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
+	groupList:SetGroups(groups)
+	grid:SetItems(items)
 end
 FFF.RefreshJournal = Refresh
 
-local function InitGroup(row, group)
-	if not row.Name then
-		row.Stripe = row:CreateTexture(nil, "BACKGROUND")
-		row.Stripe:SetAllPoints()
-		row.Stripe:SetAtlas(STRIPE_ATLAS)
-		row.Stripe:SetAlpha(0.3)
-		row.Background = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-		row.Background:SetAllPoints()
-		row.Background:SetAtlas("Options_List_Active")
-		row.Hover = row:CreateTexture(nil, "HIGHLIGHT")
-		row.Hover:SetAllPoints()
-		row.Hover:SetAtlas("Options_List_Hover")
-		row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		row.Name:SetPoint("LEFT", 10, 0)
-		row.Name:SetJustifyH("LEFT")
-		row.Count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		row.Count:SetPoint("RIGHT", -8, 0)
-		row.Name:SetPoint("RIGHT", row.Count, "LEFT", -6, 0)
-		row:SetScript("OnClick", function(self)
-			state.group = self.groupID
-			Refresh()
-		end)
-	end
-	row.groupID = group.id
-	local selected = group.id == state.group
-	row.Stripe:SetShown(group.stripe == true)
-	row.Background:SetShown(selected)
-	row.Name:SetText(group.name)
-	row.Name:SetFontObject(selected and "GameFontNormal" or "GameFontHighlight")
-	row.Count:SetText(("%d/%d"):format(group.caught, group.total))
-end
-
 local ShowCard -- defined with the card, below
 
-local function CellOnEnter(cell)
+local function SlotOnEnter(cell, data)
 	GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-	if cell.caught or Revealed() then
-		GameTooltip:SetItemByID(cell.itemID)
-		if cell.tackle and not cell.caught then
+	if data.caught or Revealed() then
+		GameTooltip:SetItemByID(data.item)
+		if data.tackle and not data.caught then
 			GameTooltip:AddLine(L["Not collected yet"], 1, 0.82, 0)
-		elseif cell.recipe and not cell.caught then
+		elseif data.recipe and not data.caught then
 			GameTooltip:AddLine(L["Not known yet"], 1, 0.82, 0)
-		elseif not cell.caught then
+		elseif not data.caught then
 			GameTooltip:AddLine(L["Not caught yet"], 1, 0.82, 0)
 		end
 		GameTooltip:AddLine(L["Click for its card"], 0.4, 0.73, 1)
 	else
-		local lines = FFF:GetMysteryTooltip(cell.itemID, cell.tackle and "tackle" or cell.recipe and "recipe" or "fish")
+		local lines = FFF:GetMysteryTooltip(data.item, data.tackle and "tackle" or data.recipe and "recipe" or "fish")
 		GameTooltip:SetText(lines[1], 1, 1, 1)
 		for i = 2, #lines - 1 do
 			GameTooltip:AddLine(lines[i], 1, 1, 1)
@@ -616,115 +578,16 @@ local function CellOnEnter(cell)
 	GameTooltip:Show()
 end
 
-local function InitCell(cell, data)
-	if not cell.Icon then
-		cell.Icon = cell:CreateTexture(nil, "ARTWORK")
-		cell.Icon:SetSize(ICON_SIZE, ICON_SIZE)
-		cell.Icon:SetPoint("LEFT", 6, 0)
-		cell.Border = cell:CreateTexture(nil, "OVERLAY")
-		cell.Border:SetPoint("CENTER", cell.Icon)
-		cell.Glow = cell:CreateTexture(nil, "OVERLAY", nil, 1)
-		cell.Glow:SetAtlas("collections-itemborder-uncollected-innerglow", true)
-		cell.Glow:SetPoint("CENTER", cell.Icon)
-		cell.Glow:SetAlpha(0.18)
-		cell.Highlight = cell:CreateTexture(nil, "HIGHLIGHT")
-		cell.Highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-		cell.Highlight:SetBlendMode("ADD")
-		cell.Highlight:SetAllPoints(cell.Icon)
-		cell.Selected = cell:CreateTexture(nil, "OVERLAY", nil, 2)
-		cell.Selected:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-		cell.Selected:SetBlendMode("ADD")
-		cell.Selected:SetAllPoints(cell.Icon)
-		cell.Name = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall2")
-		cell.Name:SetJustifyH("LEFT")
-		cell.Name:SetMaxLines(2)
-		cell.Sub = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		cell.Sub:SetPoint("TOPLEFT", cell.Name, "BOTTOMLEFT", 0, -6)
-		cell.Sub:SetPoint("RIGHT", -2, 0)
-		cell.Sub:SetJustifyH("LEFT")
-		cell:SetScript("OnEnter", CellOnEnter)
-		cell:SetScript("OnLeave", GameTooltip_Hide)
-		cell:SetScript("OnClick", function(self)
-			ShowCard(self.itemID, self.recipe)
-		end)
-	end
-	local itemID = data.item
-	cell.itemID, cell.caught, cell.tackle = itemID, data.caught == true, data.tackle == true
-	cell.recipe = data.recipe or false
-	local named = data.tackle or data.recipe -- tackle and recipes aren't secrets
-	-- Only a caught fish has a second line (its best weight); names get two lines, centered on the
-	-- icon when there's nothing under them.
-	local sub
-	if data.caught and not named then
-		local record = FFF.db.records[itemID]
-		local entry = FFF.db.collection[itemID]
-		sub = record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
-			or L["Caught %d"]:format(entry.count)
-	end
-	cell.Name:ClearAllPoints()
-	if sub then
-		cell.Name:SetPoint("TOPLEFT", cell.Icon, "TOPRIGHT", 8, -3)
-	else
-		cell.Name:SetPoint("LEFT", cell.Icon, "RIGHT", 8, 0)
-	end
-	cell.Name:SetWidth(NAME_WIDTH)
-	cell.Sub:SetText(sub or "")
-	cell.Sub:SetShown(sub ~= nil)
-	cell.Icon:SetTexture(C_Item.GetItemIconByID(itemID))
-	cell.Selected:SetShown(state.card == itemID)
-	if data.caught then
-		cell.Icon:SetDesaturated(false)
-		cell.Icon:SetAlpha(1)
-		cell.Border:SetAtlas("collections-itemborder-collected")
-		cell.Border:SetSize(ICON_SIZE * 56 / 42, ICON_SIZE * 56 / 42)
-		cell.Glow:Hide()
-		cell.Name:SetFontObject("GameFontNormalSmall2")
-		cell.Name:SetText(ItemName(itemID) or "")
-	else
-		-- Hidden: a faded question mark and no name. Revealed: its own icon and name, faded.
-		local shown = Revealed()
-		cell.Icon:SetTexture(shown and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON)
-		cell.Icon:SetDesaturated(true)
-		cell.Icon:SetAlpha(shown and 0.5 or 0.35)
-		cell.Border:SetAtlas("collections-itemborder-uncollected")
-		cell.Border:SetSize(ICON_SIZE * 50 / 42, ICON_SIZE * 50 / 42)
-		cell.Glow:Show()
-		cell.Name:SetFontObject("GameFontDisableSmall2")
-		cell.Name:SetText(shown and (ItemName(itemID) or "") or "")
-	end
-end
-
--- An inset with the Toy Box's tiled background.
-local function CollectionsInset(parent)
-	local inset = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-	local tile = inset:CreateTexture(nil, "BACKGROUND", nil, 1)
-	tile:SetAtlas("collections-background-tile", true)
-	tile:SetHorizTile(true)
-	tile:SetVertTile(true)
-	tile:SetPoint("TOPLEFT", 3, -3)
-	tile:SetPoint("BOTTOMRIGHT", -3, 3)
-	return inset
-end
-
-local function SetupFilter(dropdown)
-	dropdown:SetupMenu(function(_, rootDescription)
-		local tackle, recipes = state.category == "tackle", state.category == "recipes"
-		rootDescription:CreateCheckbox(recipes and L["Known"] or tackle and L["Collected"] or L["Caught"], function() return state.showCaught end, function()
-			state.showCaught = not state.showCaught
-			Refresh()
-		end)
-		rootDescription:CreateCheckbox(recipes and L["Not known yet"] or tackle and L["Not collected yet"] or L["Not caught yet"], function() return state.showMissing end, function()
-			state.showMissing = not state.showMissing
-			Refresh()
-		end)
+local function FilterMenu(_, rootDescription)
+	local tackle, recipes = state.category == "tackle", state.category == "recipes"
+	rootDescription:CreateCheckbox(recipes and L["Known"] or tackle and L["Collected"] or L["Caught"], function() return state.showCaught end, function()
+		state.showCaught = not state.showCaught
+		Refresh()
 	end)
-	if dropdown.SetIsDefaultCallback then
-		dropdown:SetIsDefaultCallback(function() return state.showCaught and state.showMissing end)
-		dropdown:SetDefaultCallback(function()
-			state.showCaught, state.showMissing = true, true
-			Refresh()
-		end)
-	end
+	rootDescription:CreateCheckbox(recipes and L["Not known yet"] or tackle and L["Not collected yet"] or L["Not caught yet"], function() return state.showMissing end, function()
+		state.showMissing = not state.showMissing
+		Refresh()
+	end)
 end
 
 function FFF:SetCollectionPack(packId)
@@ -782,28 +645,6 @@ local function SetupExpansionDropdown(dropdown)
 	end)
 end
 
--- The native skill bar, or (standalone, without Blizzard's profession templates) a plain one.
-local function CreateRankBar(parent)
-	if ProfessionsRankBarMixin then
-		local bar = CreateFrame("Frame", nil, parent, "ProfessionsRankBarTemplate")
-		bar.ownerManagesEvents = true -- it shows our pack's skill, not the native page's
-		bar:SetFrameStrata(parent:GetFrameStrata())
-		bar:SetFrameLevel(parent:GetFrameLevel() + 10)
-		if bar.ExpansionDropdownButton then
-			bar.ExpansionDropdownButton:Hide()
-		end
-		return bar
-	end
-	local bar = CreateFrame("Frame", nil, parent)
-	bar:SetSize(453, 18)
-	bar.Bar = CreateFrame("StatusBar", nil, bar)
-	bar.Bar:SetAllPoints()
-	bar.Bar:SetStatusBarTexture("ui-castingbar-filling-applyingcrafting")
-	bar.Text = bar.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	bar.Text:SetPoint("CENTER")
-	return bar
-end
-
 local function CreateCategoryButton(parent, category)
 	local button = CreateFrame("CheckButton", nil, parent)
 	button:SetSize(CATEGORY_SIZE, CATEGORY_SIZE)
@@ -831,7 +672,7 @@ local function CreatePage(parent)
 	page:SetAllPoints(parent)
 	page:Hide()
 
-	rankBar = CreateRankBar(page)
+	rankBar = RankBar:Create(page)
 	rankBar:SetPoint("TOPLEFT", RANK_BAR_X, RANK_BAR_Y)
 
 	expansionDropdown = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate")
@@ -851,84 +692,45 @@ local function CreatePage(parent)
 	end
 
 	-- Left column, as the native recipe list.
-	local list = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-	list:SetPoint("TOPLEFT", 5, -72)
-	list:SetPoint("BOTTOMLEFT", 5, 5)
-	list:SetWidth(LIST_WIDTH)
-	local listBackground = list:CreateTexture(nil, "BACKGROUND", nil, -1)
-	listBackground:SetAtlas("Professions-background-summarylist")
-	listBackground:SetAllPoints()
-
-	local filter = CreateFrame("DropdownButton", nil, list, "WowStyle1FilterDropdownTemplate")
-	filter:SetPoint("TOPRIGHT", -8, -9)
-	SetupFilter(filter)
-
-	local searchBox = CreateFrame("EditBox", nil, list, "SearchBoxTemplate")
-	searchBox:SetHeight(20)
-	searchBox:SetAutoFocus(false)
-	searchBox:SetPoint("TOPLEFT", 13, -8)
-	searchBox:SetPoint("RIGHT", filter, "LEFT", -4, 0)
-	-- The template has its own OnTextChanged (clear button, instructions): hook, don't replace.
-	searchBox:HookScript("OnTextChanged", function(box)
-		state.search = box:GetText() or ""
-		Refresh()
-	end)
-
-	local listBox = CreateFrame("Frame", nil, list, "WowScrollBoxList")
-	listBox:SetPoint("TOPLEFT", 8, -35)
-	listBox:SetPoint("BOTTOMRIGHT", -20, 5)
-	local listBar = CreateFrame("EventFrame", nil, list, "MinimalScrollBar")
-	listBar:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 0, 0)
-	listBar:SetPoint("BOTTOMLEFT", listBox, "BOTTOMRIGHT", 0, 0)
-	listBar:SetHideIfUnscrollable(true)
-	listView = CreateScrollBoxListLinearView()
-	listView:SetElementExtent(LIST_ROW_HEIGHT)
-	listView:SetElementInitializer("Button", InitGroup)
-	ScrollUtil.InitScrollBoxListWithScrollBar(listBox, listBar, listView)
+	groupList = CollectionGrid:CreateList(page, {
+		width = LIST_WIDTH,
+		selected = function() return state.group end,
+		onSelect = function(id)
+			state.group = id
+			Refresh()
+		end,
+		onSearch = function(text)
+			state.search = text
+			Refresh()
+		end,
+		filterMenu = FilterMenu,
+		filterIsDefault = function() return state.showCaught and state.showMissing end,
+		filterReset = function()
+			state.showCaught, state.showMissing = true, true
+			Refresh()
+		end,
+	})
+	groupList.frame:SetPoint("TOPLEFT", 5, -72)
+	groupList.frame:SetPoint("BOTTOMLEFT", 5, 5)
 
 	-- The collection itself.
-	local grid = CollectionsInset(page)
-	grid:SetPoint("TOPLEFT", list, "TOPRIGHT", 2, 0)
-	grid:SetPoint("BOTTOMRIGHT", -5, 5)
-	local gridBox = CreateFrame("Frame", nil, grid, "WowScrollBoxList")
-	gridBox:SetPoint("TOPLEFT", 10, -10)
-	gridBox:SetPoint("BOTTOMRIGHT", -20, 10)
-	local gridBar = CreateFrame("EventFrame", nil, grid, "MinimalScrollBar")
-	gridBar:SetPoint("TOPLEFT", gridBox, "TOPRIGHT", 4, 0)
-	gridBar:SetPoint("BOTTOMLEFT", gridBox, "BOTTOMRIGHT", 4, 0)
-	gridBar:SetHideIfUnscrollable(true)
-	gridView = CreateScrollBoxListGridView(GRID_COLUMNS, 0, 0, 0, 0, CELL_SPACING, CELL_SPACING)
-	gridView:SetElementSize(CELL_WIDTH, CELL_HEIGHT)
-	gridView:SetElementInitializer("Button", InitCell)
-	ScrollUtil.InitScrollBoxListWithScrollBar(gridBox, gridBar, gridView)
+	grid = CollectionGrid:CreateGrid(page, {
+		columns = GRID_COLUMNS, cellWidth = CELL_WIDTH, cellHeight = CELL_HEIGHT, spacing = CELL_SPACING, iconSize = ICON_SIZE,
+		onEnter = SlotOnEnter,
+		onClick = function(_, data)
+			ShowCard(data.item, data.recipe)
+		end,
+	})
+	grid.frame:SetPoint("TOPLEFT", groupList.frame, "TOPRIGHT", 2, 0)
+	grid.frame:SetPoint("BOTTOMRIGHT", -5, 5)
 
-	-- The first time the page shows, the window (and so both scroll boxes) gets its size only after
-	-- OnShow: lists filled at that moment are laid out at zero size (slots piled up, no names) until the
-	-- next refresh. So the page lays itself out again on the next frame and whenever a box is resized.
-	local relayoutQueued = false
-	local function Relayout()
-		if relayoutQueued then
-			return
-		end
-		relayoutQueued = true
-		C_Timer.After(0, function()
-			relayoutQueued = false
-			Refresh()
-		end)
-	end
-	local function OnBoxSizeChanged(_, width, height)
-		if width and width > 0 and height and height > 0 then
-			Relayout()
-		end
-	end
-	listBox:HookScript("OnSizeChanged", OnBoxSizeChanged)
-	gridBox:HookScript("OnSizeChanged", OnBoxSizeChanged)
-
+	-- The first time the page shows, the window gets its size only after OnShow. The list and grid lay
+	-- themselves out again once they have one; the page also refreshes once more next frame.
 	page:SetScript("OnShow", function()
 		FFF:ScanTackle()
 		FFF:ScanRecipes()
 		Refresh()
-		Relayout()
+		C_Timer.After(0, Refresh)
 	end)
 	page:SetScript("OnHide", function()
 		if card then
@@ -967,6 +769,11 @@ local function CreateCard()
 	end)
 end
 
+-- The window the page is in: the Fishing window or the journal's own.
+local function HostFrame()
+	return journalWindow or (journalTab and journalTab.frame) or page
+end
+
 function ShowCard(itemID, recipe)
 	if not card then
 		CreateCard()
@@ -978,8 +785,8 @@ function ShowCard(itemID, recipe)
 	card.Status:SetText(info.status and (GRAY .. info.status .. "|r") or "")
 	card.Text:SetText(table.concat(info.lines, "\n"))
 	card:ClearAllPoints()
-	card:SetPoint("TOPLEFT", host.frame or page, "TOPRIGHT", 4, 0)
-	card:SetHeight((host.frame or page):GetHeight())
+	card:SetPoint("TOPLEFT", HostFrame(), "TOPRIGHT", 4, 0)
+	card:SetHeight(HostFrame():GetHeight())
 	card:Show()
 	Refresh()
 end
@@ -989,148 +796,41 @@ FFF.ShowFishCard = ShowCard
 -- Hosts: a tab on the Fishing window, or a window of its own
 ---------------------------------------------------------------------------
 
-local function IsFishingShown(professionsFrame)
-	local info = professionsFrame.GetProfessionInfo and professionsFrame:GetProfessionInfo()
-	return info ~= nil and (info.professionID == FISHING_SKILL_LINE or info.parentProfessionID == FISHING_SKILL_LINE)
-end
-
 -- The page the Fishing window opens to: "journal" (Blizzard's) or "collection".
 local function DefaultPage()
 	return FFF.db.settings.journal.page == "collection" and "collection" or "journal"
-end
-
--- After each UpdateTabs: our tab only for Fishing, and open it if the journal key asked for it, or
--- if the window just opened and the Collection is the page it opens to.
-local function AfterUpdateTabs(professionsFrame)
-	if host.kind ~= "tab" or not (professionsFrame.TabSystem and professionsFrame:IsVisible()) then
-		return
-	end
-	-- Wait until the window shows Fishing: on the first open it shows before its data arrives
-	-- (GetProfessionInfo gives professionID 0 then, which Blizzard's own Refresh treats as not ready),
-	-- and it can still name the profession opened before. Closing the window stops the wait.
-	if host.justOpened and IsFishingShown(professionsFrame) then
-		host.justOpened = false
-		if DefaultPage() == "collection" then
-			host.pending = true
-		elseif not host.pending and professionsFrame:GetTab() == host.tabID then
-			-- It remembered our tab from last time; the setting says Journal.
-			professionsFrame:SetTab(professionsFrame.recipesTabID)
-		end
-	end
-	if not IsFishingShown(professionsFrame) then
-		professionsFrame.TabSystem:SetTabShown(host.tabID, false)
-		professionsFrame.TabSystem:Layout()
-		if professionsFrame:GetTab() == host.tabID then
-			professionsFrame:SetTab(professionsFrame.recipesTabID)
-		end
-		return
-	end
-	if host.pending then
-		-- Blizzard's SetTab does nothing while the window is mid tab change (ProfessionsMixin:SetTab,
-		-- self.changingTabs), which can happen while a fresh client fills in the window: our switch
-		-- was dropped and the window stayed on Journal. So check it took, and try again next frame.
-		professionsFrame:SetTab(host.tabID)
-		if professionsFrame:GetTab() == host.tabID then
-			host.pending, host.retries = false, nil
-		else
-			host.retries = (host.retries or 0) + 1
-			if host.retries > 30 then
-				host.pending, host.retries = false, nil
-				return
-			end
-			C_Timer.After(0, function()
-				if host.pending and professionsFrame:IsVisible() then
-					AfterUpdateTabs(professionsFrame)
-				end
-			end)
-		end
-	end
-end
-
-local function AttachToFishingWindow()
-	if host.kind or not (ProfessionsFrame and ProfessionsFrame.AddNamedTab and ProfessionsFrame.CraftingPage) then
-		return
-	end
-	CreatePage(ProfessionsFrame)
-	page:SetFrameLevel(ProfessionsFrame.CraftingPage:GetFrameLevel())
-	-- Same width as the native Journal page: switching tabs never resizes the window.
-	function page:GetDesiredPageWidth()
-		return ProfessionsFrame.CraftingPage:GetDesiredPageWidth()
-	end
-	host.kind, host.frame = "tab", ProfessionsFrame
-	host.tabID = ProfessionsFrame:AddNamedTab(L["Collection"], page)
-	hooksecurefunc(ProfessionsFrame, "UpdateTabs", AfterUpdateTabs)
-	-- Opened any way (spellbook, profession button, our key): the next UpdateTabs picks the page.
-	-- OnShow may come before or after the window's own UpdateTabs, so check once more next frame.
-	ProfessionsFrame:HookScript("OnHide", function()
-		host.justOpened = false
-		if host.retries then -- closed while a dropped switch was being retried: forget it
-			host.pending, host.retries = false, nil
-		end
-	end)
-	ProfessionsFrame:HookScript("OnShow", function(professionsFrame)
-		host.justOpened = true
-		C_Timer.After(0, function()
-			if host.justOpened then
-				AfterUpdateTabs(professionsFrame)
-			end
-		end)
-	end)
-	if ProfessionsFrame:IsVisible() then
-		ProfessionsFrame:UpdateTabs()
-	end
-end
-
-local function SavePosition(window)
-	local point, _, relativePoint, x, y = window:GetPoint(1)
-	local pos = FFF.db.settings.journal
-	pos.point, pos.relativePoint, pos.x, pos.y = point, relativePoint, x, y
-end
-
-local function CreateStandalone()
-	local window = CreateFrame("Frame", "XpieFFF_JournalFrame", UIParent, "ButtonFrameTemplate")
-	window:SetSize(STANDALONE_WIDTH, STANDALONE_HEIGHT)
-	window:SetFrameStrata("HIGH")
-	window:SetToplevel(true)
-	window:SetClampedToScreen(true)
-	window:SetMovable(true)
-	window:EnableMouse(true)
-	window:RegisterForDrag("LeftButton")
-	window:SetScript("OnDragStart", window.StartMoving)
-	window:SetScript("OnDragStop", function(f)
-		f:StopMovingOrSizing()
-		SavePosition(f)
-	end)
-	ButtonFrameTemplate_HideButtonBar(window)
-	window.Inset:Hide()
-	window:SetTitle(L["Fishing Journal"])
-	window:SetPortraitToAsset(FFF.FISHING_ICON or 4620674)
-	table.insert(UISpecialFrames, "XpieFFF_JournalFrame")
-	CreatePage(window)
-	page:Show()
-	local pos = FFF.db.settings.journal
-	window:ClearAllPoints()
-	if pos.point then
-		window:SetPoint(pos.point, UIParent, pos.relativePoint, pos.x, pos.y)
-	else
-		window:SetPoint("CENTER")
-	end
-	window:Hide()
-	host.kind, host.frame = "window", window
 end
 
 local function UseStandalone()
 	return FFF.db.settings.journal.standalone == true
 end
 
+local function CreateStandalone()
+	journalWindow = Window:Create("XpieFFF_JournalFrame", {
+		title = L["Fishing Journal"], portrait = FFF.FISHING_ICON or 4620674,
+		width = STANDALONE_WIDTH, height = STANDALONE_HEIGHT, resizable = false,
+		strata = "HIGH", toplevel = true, escapeCloses = true,
+		saved = function() return FFF.db.settings.journal end, -- point, relativePoint, x, y
+	})
+	journalWindow.Inset:Hide()
+	CreatePage(journalWindow)
+	page:Show()
+end
+
+-- Settings > Fishing Journal picks the host at login; changing it takes a /reload.
 local function EnsureHost()
-	if host.kind then
+	if journalWindow or journalTab then
 		return
 	end
 	if UseStandalone() then
 		CreateStandalone()
 	else
-		AttachToFishingWindow()
+		journalTab = ProfessionTab:New({
+			profession = FISHING_SKILL_LINE,
+			name = L["Collection"],
+			createPage = CreatePage,
+			opensTo = function() return DefaultPage() == "collection" and "ours" or "native" end,
+		})
 	end
 end
 
@@ -1140,24 +840,18 @@ end
 
 function FFF:ShowJournal(itemID)
 	EnsureHost()
-	if host.kind == "window" then
-		host.frame:Show()
+	if journalWindow then
+		journalWindow:Show()
 		Refresh()
-	elseif host.kind ~= "window" and not itemID and DefaultPage() == "journal" then
-		-- Blizzard's Journal page: the window opens to it on its own.
-		if ProfessionsFrame and ProfessionsFrame:IsShown() and IsFishingShown(ProfessionsFrame) then
-			ProfessionsFrame:SetTab(ProfessionsFrame.recipesTabID)
-		elseif not C_TradeSkillUI.OpenTradeSkill(FISHING_SKILL_LINE) then
-			self:Print(L["The Fishing window didn't open. Do you know Fishing?"])
-		end
-	elseif host.kind == "tab" and ProfessionsFrame:IsShown() and IsFishingShown(ProfessionsFrame) then
-		ProfessionsFrame:SetTab(host.tabID)
 	else
-		-- Open the Fishing window; the tab opens when it's ready (AfterUpdateTabs). The window
-		-- code may not be loaded yet: it attaches on ADDON_LOADED.
-		host.pending = true
-		if not C_TradeSkillUI.OpenTradeSkill(FISHING_SKILL_LINE) then
-			host.pending = false
+		-- Without a fish to show, the Fishing window opens to the page Settings picks.
+		local opened
+		if not itemID and DefaultPage() == "journal" then
+			opened = journalTab:OpenNative()
+		else
+			opened = journalTab:Open()
+		end
+		if not opened then
 			self:Print(L["The Fishing window didn't open. Do you know Fishing?"])
 		end
 	end
@@ -1167,10 +861,10 @@ function FFF:ShowJournal(itemID)
 end
 
 function FFF:HideJournal()
-	if host.kind == "window" then
-		host.frame:Hide()
-	elseif host.kind == "tab" and ProfessionsFrame:IsShown() then
-		C_TradeSkillUI.CloseTradeSkill()
+	if journalWindow then
+		journalWindow:Hide()
+	elseif journalTab then
+		journalTab:Close()
 	end
 end
 
@@ -1182,18 +876,10 @@ function FFF:ToggleJournal()
 	end
 end
 
+-- The tab goes on the Fishing window as soon as its code is loaded (now, or when it loads).
 FFF:On("DB_READY", function()
-	if not UseStandalone() and C_AddOns.IsAddOnLoaded("Blizzard_Professions") then
-		AttachToFishingWindow()
-	end
-end)
-
-FFF:On("ADDON_LOADED", function(self, name)
-	if name == "Blizzard_Professions" and self.db and not UseStandalone() then
-		AttachToFishingWindow()
-		if host.pending and ProfessionsFrame:IsVisible() then
-			AfterUpdateTabs(ProfessionsFrame)
-		end
+	if not UseStandalone() then
+		EnsureHost()
 	end
 end)
 

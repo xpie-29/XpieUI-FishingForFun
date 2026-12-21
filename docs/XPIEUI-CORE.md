@@ -87,8 +87,11 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
 2. UI pieces: stats-pane rows and window chrome, then the collection grid and the Blizzard-tab host.
    **2a built** (branch `core-step2a-log-ui`, with the core's `xpie-29/fff-step2a-ui`): the fishing log's window is
    the core's `Window` and its sections list the core's `StatsList`. The log keeps its content, skill bar, spot
-   title, travel checkbox and font settings. **2b** is next: the collection grid and list column, the rank bar
-   and the Blizzard-tab host.
+   title, travel checkbox and font settings.
+   **2b built** (branch `core-step2b-journal-ui`, with the core's `xpie-29/fff-step2b-journal-ui`): the journal's list
+   column and slot grid are the core's `CollectionGrid`, its skill bar `RankBar`, its tab on the Fishing window
+   `ProfessionTab` and its own window `Window` (v2: strata, Esc, fixed size). The journal keeps its data, card,
+   expansion dropdown and category buttons. Step 2 is done.
 3. Data: zones and expansions, generalized skill lines.
 
 Each step is a branch and PR in each repo, with `/reload` vs restart noted (adding the core is a restart).
