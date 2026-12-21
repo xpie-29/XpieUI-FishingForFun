@@ -1,6 +1,7 @@
 -- SavedVariables setup and schema migrations.
 --   XpieFFF_DB      (account):   settings, learned data, records, collection, rank/titles
---   XpieFFF_CharDB  (character): session history only
+--   XpieFFF_CharDB  (character): session history, plus the active session index
+--                                so it survives /reload
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -9,7 +10,17 @@ local ACCOUNT_SCHEMA = 1
 local CHAR_SCHEMA = 1
 
 local ACCOUNT_DEFAULTS = {
-	settings = {},
+	settings = {
+		-- oneKey: binding string such as "BUTTON4" or "SHIFT-F". Unset until the player picks one.
+		autoMode = true,        -- any fishing cast turns fishing mode on
+		leaveDistance = 100,    -- yards from the last cast spot before fishing mode ends
+		manageSoftTarget = true, -- raise soft-target interact CVars during fishing mode (see OneKey.lua)
+		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
+		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
+		autoShowLog = true,     -- show the session log when a session starts
+		log = {},               -- session log window position
+	},
+	-- zones[itemID][mapID] = times caught; pools[gameObjectID][itemID] = times caught
 	learned = { zones = {}, pools = {} },
 	records = {},
 	collection = {},

@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="XPIEFFF_TOGGLE_MODE" header="XPIEFFF">
+		XpieFFF:ToggleFishingMode()
+	</Binding>
+	<Binding name="XPIEFFF_TOGGLE_LOG">
+		XpieFFF:ToggleLog()
+	</Binding>
+</Bindings>

@@ -35,8 +35,57 @@ function FFF:RegisterEvent(event)
 	eventFrame:RegisterEvent(event)
 end
 
+function FFF:RegisterUnitEvent(event, ...)
+	eventFrame:RegisterUnitEvent(event, ...)
+end
+
 function FFF:UnregisterEvent(event)
 	eventFrame:UnregisterEvent(event)
+end
+
+-- Internal messages between modules. Each game event has exactly one handler
+-- (FFF:EVENT_NAME). The module that owns an event re-broadcasts what others need:
+--   FFF:On("CATCH", function(FFF, catch) ... end)
+--   FFF:Fire("CATCH", catch)
+local callbacks = {}
+
+function FFF:On(message, fn)
+	callbacks[message] = callbacks[message] or {}
+	table.insert(callbacks[message], fn)
+end
+
+function FFF:Fire(message, ...)
+	local list = callbacks[message]
+	if not list then
+		return
+	end
+	for _, fn in ipairs(list) do
+		fn(self, ...)
+	end
+end
+
+-- 12.0 "secret values": some API results are opaque while restricted (combat).
+function FFF.IsSecret(value)
+	return issecretvalue ~= nil and issecretvalue(value)
+end
+
+-- 75 -> "1:15", 3725 -> "1:02:05"
+function FFF.FormatDuration(seconds)
+	seconds = math.max(0, math.floor(seconds))
+	local h = math.floor(seconds / 3600)
+	local m = math.floor(seconds % 3600 / 60)
+	local s = seconds % 60
+	if h > 0 then
+		return ("%d:%02d:%02d"):format(h, m, s)
+	end
+	return ("%d:%02d"):format(m, s)
+end
+
+-- Dev-only chat output, toggled with /fff debug. Not localized on purpose.
+function FFF:Debug(...)
+	if self.debugMode then
+		print("|cff999999FFF debug:|r", ...)
+	end
 end
 
 function FFF:ADDON_LOADED(name)
@@ -45,6 +94,7 @@ function FFF:ADDON_LOADED(name)
 	end
 	self:UnregisterEvent("ADDON_LOADED")
 	self:InitDatabase()
+	self:Fire("DB_READY")
 end
 
 FFF:RegisterEvent("ADDON_LOADED")
