@@ -3,6 +3,8 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Format = XpieUI:Lib("Format", 1)
+local ItemCache = XpieUI:Lib("ItemCache", 1)
 
 local POOL_BOBBER = 35591 -- the Fishing Bobber: loot from it is open water, not a pool
 
@@ -28,12 +30,9 @@ local FILTER_LABELS = {
 	uncaught = L["Not caught yet"],
 }
 
+-- The name, or nil while the server sends it (core.ITEMS_LOADED follows).
 local function ItemName(itemID)
-	local name = C_Item.GetItemNameByID(itemID)
-	if not name then
-		C_Item.RequestLoadItemDataByID(itemID)
-	end
-	return name
+	return ItemCache:Name(itemID)
 end
 
 local function IsCaught(itemID)
@@ -161,7 +160,7 @@ function FFF:GetJournalDetail(itemID)
 	end
 
 	if entry and entry.count > 0 then
-		Add(L["Caught %d times. First caught %s."]:format(entry.count, self.FormatDate(entry.first)))
+		Add(L["Caught %d times. First caught %s."]:format(entry.count, Format.Date(entry.first)))
 	else
 		Add("|cff999999" .. L["Not caught yet."] .. "|r")
 	end
@@ -175,8 +174,8 @@ function FFF:GetJournalDetail(itemID)
 		local best = record.best
 		Heading(L["Personal best"])
 		local place = self.GetMapName(best.map)
-		Add(place and L["%s in %s on %s"]:format(self.FormatWeight(best.w), place, self.FormatDate(best.t))
-			or L["%s on %s"]:format(self.FormatWeight(best.w), self.FormatDate(best.t)))
+		Add(place and L["%s in %s on %s"]:format(self.FormatWeight(best.w), place, Format.Date(best.t))
+			or L["%s on %s"]:format(self.FormatWeight(best.w), Format.Date(best.t)))
 		if best.char then
 			Add("|cff999999" .. L["Caught by %s"]:format(best.char) .. "|r")
 		end

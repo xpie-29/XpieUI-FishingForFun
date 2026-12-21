@@ -80,6 +80,10 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
 1. Core ships the slash router, addon object and message bus, saved-data helper, settings helpers, and the
    test harness. Fishing For Fun switches to them and deletes its copies. Behavior stays the same; the tests
    prove it (they'd load the core first).
+   **Built** (branch `core-step1-foundation`, with the core's `xpie-29/fff-step1-fixes`): Fishing For Fun runs
+   on `XpieUI:NewAddon` and the core's DB, Settings, Slash, Locale, Format, ItemCache, Keys (key names) and
+   Style (the log's fonts) libs; its settings sit under XpieUI; the tests run on the core's harness. The one-key
+   binding logic stays here (it's tuned for fishing: cast/reel states, extra fishing keys, soft-target CVars).
 2. UI pieces: stats-pane rows and window chrome, then the collection grid and the Blizzard-tab host.
 3. Data: zones and expansions, generalized skill lines.
 

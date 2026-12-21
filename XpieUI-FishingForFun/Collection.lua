@@ -44,6 +44,8 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Format = XpieUI:Lib("Format", 1)
+local ItemCache = XpieUI:Lib("ItemCache", 1)
 
 local FISHING_SKILL_LINE = 356
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
@@ -101,12 +103,9 @@ local function Revealed()
 	return FFF.db.settings.journal.reveal == true
 end
 
+-- The name, or nil while the server sends it (core.ITEMS_LOADED follows).
 local function ItemName(itemID)
-	local name = C_Item.GetItemNameByID(itemID)
-	if not name then
-		C_Item.RequestLoadItemDataByID(itemID)
-	end
-	return name
+	return ItemCache:Name(itemID)
 end
 
 local function IsCaught(itemID)
@@ -434,7 +433,7 @@ function FFF:GetCollectionCard(itemID, recipe)
 			title = shown and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
 			icon = shown and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 			caught = known ~= nil,
-			status = known and L["Known since %s"]:format(self.FormatDate(known))
+			status = known and L["Known since %s"]:format(Format.Date(known))
 				or L["Not known yet. It counts once one of your characters learns it."],
 			lines = lines,
 		}
@@ -463,7 +462,7 @@ function FFF:GetCollectionCard(itemID, recipe)
 			title = shown and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
 			icon = shown and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 			caught = have ~= nil,
-			status = have and L["Collected %s"]:format(self.FormatDate(have))
+			status = have and L["Collected %s"]:format(Format.Date(have))
 				or L["Not collected yet. It counts once it's in your bags, worn, or in your bank."],
 			lines = shown and lines or {}, -- its bonus would give it away
 		}
@@ -1212,7 +1211,7 @@ local function QueueRefresh()
 	end)
 end
 FFF:On("CATCH", QueueRefresh)
-FFF:On("ITEM_INFO_RECEIVED", QueueRefresh)
+FFF:On("core.ITEMS_LOADED", QueueRefresh) -- XpieUI: Core's ItemCache, batched
 FFF:On("TACKLE_CHANGED", QueueRefresh)
 
 -- Tackle you have: scanned when bags or worn gear change, at login, and when the bank opens.
@@ -1256,9 +1255,7 @@ local function PreloadItemNames()
 	local function Batch()
 		local last = math.min(#ids, i + PRELOAD_BATCH - 1)
 		for n = i, last do
-			if not C_Item.GetItemNameByID(ids[n]) then
-				C_Item.RequestLoadItemDataByID(ids[n])
-			end
+			ItemCache:Name(ids[n]) -- asks the server when it isn't cached
 		end
 		i = last + 1
 		if i <= #ids then

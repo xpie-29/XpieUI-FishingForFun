@@ -10,9 +10,8 @@
 
 Locales\Locales.lua
 Locales\enUS.lua
-Libs\XpieUI_Slash.lua
-Core.lua
 Database.lua
+Core.lua
 API.lua
 Data\Lures.lua
 Data\Zones.lua

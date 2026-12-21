@@ -55,7 +55,7 @@ function FFF:UNIT_SPELLCAST_CHANNEL_START(unit, castGUID, spellID)
 	end
 	self.isFishing = true
 	self:Fire("FISHING_START")
-	if self.debugMode then
+	if self.debugMode or XpieUI.IsDebug() then
 		-- Reel-in diagnostics: what the game soft-targets once the bobber has landed.
 		C_Timer.After(2, function()
 			if not self.isFishing then

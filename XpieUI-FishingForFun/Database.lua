@@ -1,13 +1,10 @@
--- SavedVariables setup and schema migrations.
+-- Saved data: defaults and schema migrations, handed to XpieUI:NewAddon in Core.lua (XpieUI: Core's
+-- DB lib applies them at this addon's ADDON_LOADED, before DB_READY).
 --   XpieFFF_DB      (account):   settings, learned data, records, collection, rank/titles
 --   XpieFFF_CharDB  (character): session history, plus the active session index
 --                                so it survives /reload
+-- To change a schema: bump its number and add migrations[n] (upgrades schema n-1 to n).
 local _, ns = ...
-local FFF = ns.FFF
-local L = ns.L
-
-local ACCOUNT_SCHEMA = 2
-local CHAR_SCHEMA = 2
 
 local ACCOUNT_DEFAULTS = {
 	settings = {
@@ -40,8 +37,6 @@ local CHAR_DEFAULTS = {
 	sessions = {},
 }
 
--- Migrations: migrations[n] upgrades a table from schema n-1 to n.
--- Add a function here whenever a schema constant is bumped.
 local ACCOUNT_MIGRATIONS = {
 	-- 2: chat announcements for new fish and personal bests are gone.
 	[2] = function(db)
@@ -52,7 +47,9 @@ local ACCOUNT_MIGRATIONS = {
 }
 local CHAR_MIGRATIONS = {
 	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
+	-- The account table is set up first, so XpieFFF_DB is ready here.
 	[2] = function(charDB)
+		local FFF = ns.FFF
 		XpieFFF_DB.spots = XpieFFF_DB.spots or {}
 		for _, session in ipairs(charDB.sessions or {}) do
 			for _, catch in ipairs(session.catches or {}) do
@@ -63,60 +60,14 @@ local CHAR_MIGRATIONS = {
 	end,
 }
 
-local function ApplyDefaults(db, defaults)
-	for key, value in pairs(defaults) do
-		if db[key] == nil then
-			if type(value) == "table" then
-				db[key] = {}
-				ApplyDefaults(db[key], value)
-			else
-				db[key] = value
-			end
-		elseif type(value) == "table" and type(db[key]) == "table" then
-			ApplyDefaults(db[key], value)
-		end
-	end
-end
-
--- Returns false if the data is from a newer schema than this build understands.
-local function Migrate(db, target, migrations, label)
-	local current = db.schemaVersion or target
-	if current > target then
-		FFF:Print(L["Saved data (%s) is from a newer version of the addon. It will not be changed."]:format(label))
-		return false
-	end
-	for v = current + 1, target do
-		local migrate = migrations[v]
-		if migrate then
-			migrate(db)
-		end
-		db.schemaVersion = v
-	end
-	db.schemaVersion = target
-	return true
-end
-
-local function Setup(db, defaults, target, migrations, label)
-	local fresh = next(db) == nil
-	if fresh then
-		db.schemaVersion = target
-	end
-	local ok = Migrate(db, target, migrations, label)
-	if ok then
-		ApplyDefaults(db, defaults)
-	end
-	return ok
-end
-
-function FFF:InitDatabase()
-	XpieFFF_DB = type(XpieFFF_DB) == "table" and XpieFFF_DB or {}
-	XpieFFF_CharDB = type(XpieFFF_CharDB) == "table" and XpieFFF_CharDB or {}
-
-	local accountOK = Setup(XpieFFF_DB, ACCOUNT_DEFAULTS, ACCOUNT_SCHEMA, ACCOUNT_MIGRATIONS, "account")
-	local charOK = Setup(XpieFFF_CharDB, CHAR_DEFAULTS, CHAR_SCHEMA, CHAR_MIGRATIONS, "character")
-
-	self.db = XpieFFF_DB
-	self.charDB = XpieFFF_CharDB
-	-- When false, later phases must not write to saved data.
-	self.dbWritable = accountOK and charOK
-end
+-- The saved-data part of NewAddon's options (Core.lua).
+ns.SAVED_DATA = {
+	savedVariables = "XpieFFF_DB",
+	defaults = ACCOUNT_DEFAULTS,
+	schema = 2,
+	migrations = ACCOUNT_MIGRATIONS,
+	charVariables = "XpieFFF_CharDB",
+	charDefaults = CHAR_DEFAULTS,
+	charSchema = 2,
+	charMigrations = CHAR_MIGRATIONS,
+}

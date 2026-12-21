@@ -30,7 +30,7 @@ end
 function FFF:BuildExport()
 	local db = self.db
 	local lines = {
-		("-- %s export, %s, version %s"):format(self.DISPLAY_NAME, date("%Y-%m-%d %H:%M"), self.version),
+		("-- %s export, %s, version %s"):format(self.title, date("%Y-%m-%d %H:%M"), self.version),
 		"-- fish[itemID] = { pack, count, zones = { [uiMapID] = times }, pools = { [gameObjectID] = times } }",
 		"-- zones are the maps where you caught it; pools leave out the plain bobber (35591).",
 		"return {",

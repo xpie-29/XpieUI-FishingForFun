@@ -1,8 +1,38 @@
--- Behavior tests against a fake WoW API (tools/test/harness.lua): Phase 1 core loop, Phase 2 records and journal.
+-- Behavior tests on the XpieUI family's fake WoW API (XpieUI-Core's tools/test/harness.lua), which
+-- loads XpieUI-Core first, then this addon and its Classic pack, like the game.
 -- From the repo root: luajit tools/test/test.lua XpieUI-FishingForFun
-local root = arg[1]
-local here = arg[0]:match("^(.*)[/\\]") or "."
-local H = dofile(here .. "/harness.lua")
+-- The core is found next to this repo (..\XpieUI-Core), or at XPIEUI_CORE (a core worktree, say).
+local root = arg[1] or "XpieUI-FishingForFun"
+local coreEnv = os.getenv("XPIEUI_CORE")
+local corePath = coreEnv and coreEnv ~= "" and (coreEnv:gsub("\\", "/") .. "/tools/core-path.lua") or "../XpieUI-Core/tools/core-path.lua"
+local core = dofile(corePath)(".")
+local H = dofile(core .. "/tools/test/harness.lua")
+local MAIN = { dir = root }
+local PACK = { dir = root .. "/../XpieUI-FishingForFun-Classic" }
+
+-- Fishing For Fun's own helpers on the family harness.
+-- Load(): a login or /reload (saved variables kept); H.noPacks leaves the Classic pack out.
+local function Load()
+	H.logShown = false
+	local ns = H.Load(H.noPacks and { MAIN } or { MAIN, PACK })
+	H.FFF = ns["XpieUI-FishingForFun"].FFF
+	return H.FFF
+end
+-- H.logShown: whether the fishing log is open.
+H.frameHooks.XpieFFF_LogFrame = function(_, shown) H.logShown = shown end
+function H.Slash(msg) SlashCmdList.XPIEFFF(msg) end
+function H.CastButton() return H.FindFrame("XpieFFF_CastButton") end
+-- A press of the fishing key (the secure action itself isn't simulated; tests send the spell events).
+function H.PressKey() H.Press(H.CastButton()) end
+function H.Cast(id)
+	H.Event("UNIT_SPELLCAST_CHANNEL_START", "player", "guid", id or 131476)
+end
+function H.Reel()
+	H.Event("UNIT_SPELLCAST_CHANNEL_STOP", "player", "guid", 131476)
+	H.Event("LOOT_READY", true)
+	H.Event("LOOT_CLOSED")
+end
+
 local passed = 0
 local function check(cond, msg)
 	if not cond then error("FAIL: " .. msg, 2) end
@@ -12,7 +42,7 @@ local function bound(key) return H.bindings[key] end
 local function none() return next(H.bindings) == nil end
 
 -- Fresh login: nothing taken
-local FFF = H.Load(root)
+local FFF = Load()
 check(XpieFFF_DB.settings.leaveDistance == 100, "default leave distance 100")
 H.Slash("key <space>")
 check(XpieFFF_DB.settings.oneKey == "SPACE", "key normalized")
@@ -124,7 +154,7 @@ H.pos.x = 0
 -- 12. /reload mid-session resumes with key and log; leaving after reload still works
 H.Cast(); H.Reel()
 local count = #XpieFFF_CharDB.sessions
-FFF = H.Load(root)
+FFF = Load()
 H.Step(1)
 check(FFF:IsFishingModeActive() and H.logShown, "resumes after reload")
 check(bound("SPACE") == "CLICK XpieFFF_CastButton", "key after reload")
@@ -163,7 +193,7 @@ H.Slash("mode off")
 H.Slash("mode on")
 check(H.cvars.SoftTargetInteract == "3", "raised")
 H.clock = H.clock + 3600
-FFF = H.Load(root)
+FFF = Load()
 check(not FFF:IsFishingModeActive(), "stale session not resumed")
 check(H.cvars.SoftTargetInteract == "1" and XpieFFF_DB.settings.savedCVars == nil, "CVars restored after crash")
 
@@ -173,9 +203,12 @@ H.Cast(); H.Reel()
 check(not FFF:IsFishingModeActive(), "autoMode off respected")
 XpieFFF_DB.settings.autoMode = true
 
--- 18. Key parsing
-check(FFF.NormalizeKey("Shift - Button4") == "SHIFT-BUTTON4", "key parse")
-check(FFF.NormalizeKey("shift") == nil, "modifier-only rejected")
+-- 18. Key parsing is XpieUI: Core's (Keys.NormalizeKey, tested there)
+H.Slash("key Shift - Button4")
+check(XpieFFF_DB.settings.oneKey == "SHIFT-BUTTON4", "key parse")
+H.Slash("key shift")
+check(XpieFFF_DB.settings.oneKey == "SHIFT-BUTTON4" and H.LastChat():find("isn't a key name", 1, true), "modifier-only rejected")
+H.Slash("key SPACE")
 
 
 ---------------------------------------------------------------------------
@@ -183,7 +216,7 @@ check(FFF.NormalizeKey("shift") == nil, "modifier-only rejected")
 ---------------------------------------------------------------------------
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.lootItem, H.lootQty = 37, 6303, 1
-FFF = H.Load(root)
+FFF = Load()
 local realRandom = math.random
 local function CatchWith(item, roll, qty)
 	H.lootItem, H.lootQty = item, qty or 1
@@ -297,11 +330,11 @@ check(data[41812] and data[41812].pack == nil and data[45198] == nil, "export: u
 
 -- 31. Records survive /reload
 H.Slash("stop")
-FFF = H.Load(root)
+FFF = Load()
 check(FFF:GetRecord(6303).best.w == 1.94, "records persist")
 -- Saved data from before announcements were removed loses those settings
 XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
-FFF = H.Load(root)
+FFF = Load()
 check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 2,
 	"old announce settings cleared")
 check(FFF:GetRecord(6303).best.w == 1.94, "and nothing else touched")
@@ -318,7 +351,7 @@ check(math.abs(low / n - 0.5) < 0.02, "skew: " .. low / n)
 -- 34. No packs loaded: the core still logs fish with the default class and shows them as other catches
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.noPacks = true
-FFF = H.Load(root)
+FFF = Load()
 c = CatchWith(6303, 0.5)
 check(c.weight == 2.18 and #FFF:GetJournalEntries("all") == 1, "no packs: default class, other catches")
 H.noPacks = nil
@@ -330,7 +363,7 @@ H.Slash("stop")
 ---------------------------------------------------------------------------
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills = 37, {}, {}
-FFF = H.Load(root)
+FFF = Load()
 local function Row(text)
 	for _, row in ipairs(FFF:GetLogLines()) do
 		if row.left:find(text, 1, true) then return row end
@@ -383,12 +416,20 @@ check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
 -- Fresh client start: the line answers 0/0; the spellbook's Fishing fills in only for the same line.
 H.skills[2592] = { professionName = "", skillLevel = 0, maxSkillLevel = 0, skillModifier = 0 }
 _G.GetProfessions = function() return nil, nil, nil, 4, nil end
-local bookLine = 356
+local bookLine, bookLineName = 2591, "Outland Fishing"
 _G.GetProfessionInfo = function(index)
 	assert(index == 4)
-	return "Fishing", 136245, 119, 300, 0, 0, bookLine, 13, nil, nil, "Classic Fishing"
+	return "Fishing", 136245, 119, 300, 0, 0, bookLine, 13, nil, nil, bookLineName
+end
+C_TradeSkillUI.GetTradeSkillDisplayName = function(line)
+	return ({ [356] = "Fishing", [2591] = "Outland Fishing", [2592] = "Classic Fishing", [2876] = "Khaz Algar Fishing" })[line]
 end
 check(FFF:GetSkillBarText() == "Fishing", "spellbook data for another line isn't used")
+-- Before any profession window opens, the spellbook says the base line (356) and names the tier.
+bookLine, bookLineName = 356, "Khaz Algar Fishing"
+check(FFF:GetSkillBarText() == "Fishing", "base line named for another expansion isn't used")
+bookLine, bookLineName = 356, "Classic Fishing"
+check(FFF:GetSkillBarText() == "Classic Fishing 119/300", "base line named Classic Fishing fills the Classic bar (fresh start)")
 bookLine = 2592
 check(FFF:GetSkillBarText() == "Classic Fishing 119/300", "0/0 line falls back to the spellbook's Fishing")
 local function DebugPrints()
@@ -399,7 +440,12 @@ local function DebugPrints()
 	end
 end
 check((DebugPrints() or ""):find("line 2592 (Classic Fishing) 119/300 +13", 1, true), "/fff debug prints the spellbook's Fishing")
-_G.GetProfessions, _G.GetProfessionInfo = nil, nil
+local zoneDebug
+for i = #H.chat, 1, -1 do
+	if H.chat[i]:find("zone line", 1, true) then zoneDebug = H.chat[i] break end
+end
+check(zoneDebug and zoneDebug:find("2592 (Classic Fishing)", 1, true), "/fff debug names the zone's line: " .. tostring(zoneDebug))
+_G.GetProfessions, _G.GetProfessionInfo, C_TradeSkillUI.GetTradeSkillDisplayName = nil, nil, nil
 check((DebugPrints() or ""):find("none", 1, true), "/fff debug without Fishing in the spellbook")
 H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 46, maxSkillLevel = 300, skillModifier = 14 }
 
@@ -451,7 +497,7 @@ H.Slash("stop")
 H.subzone = "Somewhere Else"
 check(FFF:GetLogTitle() == "Lakeshire", "ended session keeps its last catch's spot as the title")
 H.subzone = "Lakeshire"
-FFF = H.Load(root)
+FFF = Load()
 CatchWith(6303, 0.5)
 check(XpieFFF_DB.spots["37\tLakeshire"].count == 4, "spot totals carry across sessions and reloads")
 local top = FFF:GetTopSpots(6303)
@@ -468,18 +514,18 @@ XpieFFF_CharDB = { schemaVersion = 1, sessions = { { start = 1, last = 2, ended 
 	{ t = 1, item = 6291, qty = 1, map = 469, zone = "Dun Morogh", subzone = "New Tinkertown" },
 	{ t = 2, item = 45198, qty = 2, map = 469, zone = "Dun Morogh", subzone = "New Tinkertown" },
 } } } }
-FFF = H.Load(root)
+FFF = Load()
 local old = XpieFFF_DB.spots["27\tNew Tinkertown"]
 check(old and old.count == 3 and old.fish[6291] == 1 and old.map == 27, "old sessions backfilled into spots")
 check(XpieFFF_CharDB.schemaVersion == 2, "char schema 2")
-FFF = H.Load(root)
+FFF = Load()
 check(XpieFFF_DB.spots["27\tNew Tinkertown"].count == 3, "backfill runs once")
 
 -- 41. Status line, two-column session rows, pole row
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
 H.pos = { x = 0, y = 0, instance = 0 }
-FFF = H.Load(root)
+FFF = Load()
 H.Slash("mode on")
 local function Status() return Row("Status").right end
 check(Status():find("No fishing key set", 1, true), "no key: says so: " .. Status())
@@ -534,7 +580,7 @@ H.equipped, H.skills = {}, {}
 -- 40. Auto-lure: with no lure on the pole, the fishing key applies the best bag lure for the zone, then casts
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped = 37, {}, {}, {}, {}
-FFF = H.Load(root)
+FFF = Load()
 H.Slash("key SPACE")
 H.Slash("mode on")
 local button = H.CastButton()
@@ -585,10 +631,10 @@ H.itemClass[6256] = { 2, 20 }
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs["target-slot"] == 16, "an old pole in the main hand gets the lure")
 H.Slash("options")
-H.settings.XPIEFFF_AUTO_LURE.set(false)
+H.settings.XPIEUI_FFF_AUTO_LURE.set(false)
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.type == "spell", "auto-lure off in settings")
-H.settings.XPIEFFF_AUTO_LURE.set(true)
+H.settings.XPIEUI_FFF_AUTO_LURE.set(true)
 H.Slash("mode off")
 check(button.attrs.type == "spell", "fishing mode off: back to a plain cast")
 H.bags, H.equipped, H.itemClass[6256] = {}, {}, nil
@@ -599,7 +645,7 @@ XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.mv, H.timers = 37, {}, {}, {}
 H.skills = { [2592] = { professionName = "Classic Fishing", skillLevel = 82, maxSkillLevel = 300, skillModifier = 0 } }
 H.bags, H.equipped = { [6530] = 3 }, { [H.FISHING_TOOL_SLOT] = 6256 } -- Nightcrawlers, plain pole
-FFF = H.Load(root)
+FFF = Load()
 H.Slash("key SPACE")
 H.Slash("mode on")
 local button = H.CastButton()
@@ -633,7 +679,7 @@ H.bags, H.equipped, H.skills = {}, {}, {}
 -- 43. Catch list: top N (default 5), rarest first, then most valuable, whatever the counts
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
-FFF = H.Load(root)
+FFF = Load()
 H.Slash("key SPACE")
 H.quality = { [8000] = 0, [8001] = 0, [8002] = 1, [8003] = 1, [8004] = 2, [8005] = 3, [8006] = 1 }
 H.sellPrice = { [8000] = 50, [8001] = 5, [8002] = 10, [8003] = 40, [8004] = 1, [8005] = 1, [8006] = 25 }
@@ -651,9 +697,9 @@ local function CatchOrder()
 end
 check(CatchOrder() == "8005,8004,8003,8006,8002", "top 5: rarest, then most valuable, counts ignored: " .. CatchOrder())
 H.Slash("options")
-H.settings.XPIEFFF_LOG_CATCH_LINES.set(7)
+H.settings.XPIEUI_FFF_LOG_CATCH_LINES.set(7)
 check(CatchOrder() == "8005,8004,8003,8006,8002,8000,8001", "catches shown is a setting; junk last: " .. CatchOrder())
-H.settings.XPIEFFF_LOG_CATCH_LINES.set(5)
+H.settings.XPIEUI_FFF_LOG_CATCH_LINES.set(5)
 -- Stat rows keep their labels whole: their rows say so.
 check(FFF:GetLogSections()[1].rows[1].stat, "stat rows are marked to keep their labels")
 -- Spot title color
@@ -669,53 +715,56 @@ check(XpieFFF_DB.settings.log.spotColor == nil, "reset goes back to gold")
 H.Slash("mode off")
 H.quality, H.sellPrice = {}, {}
 
--- 44. XpieUI family slash command: /xui fff opens settings, /xui fffJournal etc., shared by addons
+-- 44. XpieUI family slash command (XpieUI: Core's Slash lib): /xui fff opens the settings (our page
+--     under XpieUI), /xui fffJournal and so on; /xui alone is the core's XpieUI page
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
-FFF = H.Load(root)
+FFF = Load()
+local FFF_PAGE, LOG_PAGE, JOURNAL_PAGE, XPIEUI_PAGE = 101, 102, 103, 77
 H.openedCategory = nil
 H.Xui("fff")
-check(H.openedCategory == 77, "/xui fff opens the settings")
+check(H.openedCategory == FFF_PAGE, "/xui fff opens our settings page")
 H.Xui("fffOptions journal")
-check(H.openedCategory == 102, "/xui fffOptions journal opens the Fishing Journal page")
+check(H.openedCategory == JOURNAL_PAGE, "/xui fffOptions journal opens the Fishing Journal page")
 H.Xui("FFFOPTIONS Log")
-check(H.openedCategory == 101, "names and commands ignore case")
-local shown = FFF.journalShown
+check(H.openedCategory == LOG_PAGE, "names and commands ignore case")
 FFF.ToggleJournal = function() H.journalToggled = (H.journalToggled or 0) + 1 end
 H.Xui("fffJournal")
 H.Xui("fff journal")
 check(H.journalToggled == 2, "/xui fffJournal and /xui fff journal both run the journal command")
 H.Xui("fffKey SPACE")
-check(XpieFFF_CharDB.oneKey == "SPACE" or (XpieFFF_DB.settings.oneKey == "SPACE") or H.bindings.SPACE ~= nil, "arguments pass through: /xui fffKey SPACE")
+check(XpieFFF_DB.settings.oneKey == "SPACE", "arguments pass through: /xui fffKey SPACE")
 H.Xui("")
-check(H.LastChat():find("/xui fff - ", 1, true), "bare /xui lists the XpieUI addons: " .. H.LastChat())
+check(H.openedCategory == XPIEUI_PAGE, "bare /xui opens the XpieUI page")
+H.Xui("list")
+check(ChatHas("/xui fff - XpieUI: Fishing For Fun"), "/xui list lists the XpieUI addons")
+H.chat = {}
 H.Xui("nosuchaddon")
-check(H.LastChat():find("/xui fff - ", 1, true), "an unknown name lists them too")
--- Another XpieUI addon shipping the same file: an older copy doesn't replace a newer one, and both
--- addons keep their names.
-local libSource = root .. "/Libs/XpieUI_Slash.lua"
-XpieUI_Slash.version = 99
-local newerRun = XpieUI_Slash.Run
-assert(loadfile(libSource))()
-check(XpieUI_Slash.Run == newerRun and XpieUI_Slash.version == 99, "an older copy loading later changes nothing")
-XpieUI_Slash.version = 0
-assert(loadfile(libSource))()
-check(XpieUI_Slash.version == 1 and XpieUI_Slash.modules.fff, "a newer copy upgrades and keeps registered addons")
+check(ChatHas("/xui fff - "), "an unknown name lists them too")
 local other
-XpieUI_Slash:Register("ffx", "Other addon", function(msg) other = msg end)
+XpieUI:Lib("Slash", 1):Register("ffx", "Other addon", function(msg) other = msg end)
 H.Xui("ffxBars 3")
 check(other == "bars 3", "each addon gets its own commands: " .. tostring(other))
 H.openedCategory = nil
 H.Xui("fff")
-check(H.openedCategory == 77, "and fff still works beside it")
+check(H.openedCategory == FFF_PAGE, "and fff still works beside it")
 H.Slash("")
 check(table.concat(H.chat, "\n"):find("/xui fffJournal", 1, true), "/fff on its own lists the commands, /xui form")
+-- The family debug switch (/xui debug, or the XpieUI page) turns on our debug output too.
+H.chat = {}
+FFF:Debug("probe")
+check(not ChatHas("probe"), "debug output off by default")
+H.Xui("debug")
+FFF:Debug("probe")
+check(ChatHas("fff debug:") and ChatHas("probe"), "the family debug switch reaches Fishing For Fun")
+H.Xui("debug")
+check(not XpieUI.IsDebug(), "and goes off again")
 
 -- 45. Journal Collection page: waters, grid, mystery slots, card; a tab on the Fishing window
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 48, {}, {}, {}, {}, {}
 H.professionID, H.noFishing = nil, nil
-FFF = H.Load(root)
+FFF = Load()
 H.Slash("key SPACE")
 local waters = FFF:GetCollectionWaters("classic")
 check(waters[1].id == "all" and waters[1].total == 44 and waters[1].caught == 0, "All waters first: 0 / 44")
@@ -780,13 +829,13 @@ FFF:ToggleJournal()
 check(not ProfessionsFrame:IsShown(), "the journal key closes it again")
 -- Own window instead (setting), after a reload
 XpieFFF_DB.settings.journal.standalone = true
-FFF = H.Load(root)
+FFF = Load()
 FFF:ShowJournal()
 check(XpieFFF_JournalFrame and XpieFFF_JournalFrame:IsShown() and ProfessionsFrame == nil, "own window when set; Fishing window untouched")
 check(H.gridCells and #H.gridCells == 44, "with the same page")
 XpieFFF_DB.settings.journal.standalone = nil
 H.noFishing = true
-FFF = H.Load(root)
+FFF = Load()
 FFF:ShowJournal()
 check(H.LastChat():find("didn't open", 1, true), "no Fishing: says so")
 H.noFishing = nil
@@ -796,7 +845,7 @@ H.Slash("mode off")
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
 H.pos = { x = 0, y = 0, instance = 0 }
-FFF = H.Load(root)
+FFF = Load()
 H.Slash("key SPACE")
 H.Slash("mode on")
 H.Cast(); H.Reel()
@@ -812,7 +861,7 @@ check(XpieFFF_DB.settings.log.travel == true, "checked: saved")
 H.pos.x = 300; H.Wait(2)
 check(FFF.session and not FFF.session.ended, "traveling: moving 300 yd keeps the session")
 check(Row("Status").right:find("Traveling", 1, true), "status says Traveling: " .. Row("Status").right)
-FFF = H.Load(root)
+FFF = Load()
 check(XpieFFF_LogFrame.travel:GetChecked(), "stays checked after a reload (only the player unchecks it)")
 H.Slash("mode on")
 H.pos.x = 0
@@ -835,7 +884,7 @@ XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.mv = 48, {}, {}
 H.skills = { [2592] = { professionName = "Classic Fishing", professionID = 2592, skillLevel = 88, maxSkillLevel = 300, skillModifier = 0 } }
 H.bags, H.equipped = { [6530] = 2 }, { [H.FISHING_TOOL_SLOT] = 6365 } -- Nightcrawlers in bags, Strong Fishing Pole worn
-FFF = H.Load(root)
+FFF = Load()
 local packs = FFF:GetCollectionPacks()
 check(#packs == 1 and packs[1].id == "classic" and packs[1].skillLine == 2592, "one pack (Classic + Cataclysm), Classic Fishing's bar")
 local groups = FFF:GetTackleGroups("classic")
@@ -911,20 +960,20 @@ local function MissingNamed()
 	return named
 end
 check(not MissingNamed(), "uncollected tackle: a question mark, no name")
-H.settings.XPIEFFF_JOURNAL_REVEAL.set(true)
+H.settings.XPIEUI_FFF_JOURNAL_REVEAL.set(true)
 check(MissingNamed(), "Reveal all uncollected items: names show (the page refreshes)")
-H.settings.XPIEFFF_JOURNAL_REVEAL.set(false)
+H.settings.XPIEUI_FFF_JOURNAL_REVEAL.set(false)
 check(not MissingNamed(), "and hide again")
 -- The page the Fishing window opens to
-local pageChoices = H.settingsOptions.XPIEFFF_JOURNAL_PAGE
+local pageChoices = H.settingsOptions.XPIEUI_FFF_JOURNAL_PAGE
 check(#pageChoices == 2 and pageChoices[1].value == "journal" and pageChoices[2].value == "collection", "Opens to: Journal, Collection")
 XpieFFF_DB.settings.journal.page = nil
-check(H.settings.XPIEFFF_JOURNAL_PAGE.get() == "journal", "Blizzard's Journal by default")
+check(H.settings.XPIEUI_FFF_JOURNAL_PAGE.get() == "journal", "Blizzard's Journal by default")
 FFF:HideJournal()
 FFF:ShowJournal()
 check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "the journal key opens Blizzard's Journal")
 FFF:HideJournal()
-H.settings.XPIEFFF_JOURNAL_PAGE.set("collection")
+H.settings.XPIEUI_FFF_JOURNAL_PAGE.set("collection")
 H.professionUnknown = true -- like the first open: shown before the profession is set
 C_TradeSkillUI.OpenTradeSkill(356) -- opened some other way (spellbook, profession button)
 H.RunTimers()
@@ -955,13 +1004,13 @@ ProfessionsFrame.changingTabs = true
 C_TradeSkillUI.OpenTradeSkill(356)
 FFF:HideJournal()
 ProfessionsFrame.changingTabs = nil
-H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
+H.settings.XPIEUI_FFF_JOURNAL_PAGE.set("journal")
 C_TradeSkillUI.OpenTradeSkill(356)
 H.RunTimers()
 check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "closing forgets a switch still being retried")
 FFF:HideJournal()
 ProfessionsFrame:SetTab(2) -- leave our page selected, as the checks above did, for the checks below
-H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
+H.settings.XPIEUI_FFF_JOURNAL_PAGE.set("journal")
 local rows = {}
 for _, r in ipairs(H.listRows) do rows[#rows + 1] = r.data.id end
 check(table.concat(rows, ",") == "all,pole,gear,lure", "left column: equipment groups")
@@ -994,19 +1043,22 @@ FFF:SetCollectionCategory("fish")
 check(#H.gridCells == 44, "back to fish")
 H.bags, H.equipped, H.skills = {}, {}, {}
 
--- 39. Settings page: registered in Options > AddOns, values reach the log
-H.settingsPages = {}
-FFF = H.Load(root)
-check(H.settingsCategory and H.settingsCategory.name == FFF.DISPLAY_NAME, "settings category registered")
-check(table.concat(H.settingsPages, ",") == "Fishing Log,Fishing Journal,Other", "pages under the main category: " .. table.concat(H.settingsPages, ","))
+-- 39. Settings pages: under XpieUI: Core's XpieUI page in Options > AddOns, values reach the log
+FFF = Load()
+check(H.settingsCategory and H.settingsCategory.name == "XpieUI" and #H.addOnCategories == 1,
+	"the core registers the one XpieUI page with the AddOns list")
+check(table.concat(H.settingsPages, ",") == "Fishing For Fun,Fishing Log,Fishing Journal,Other",
+	"our page, then its pages: " .. table.concat(H.settingsPages, ","))
+check(H.categoriesByID[101].parent == H.settingsCategory and H.categoriesByID[102].parent == H.categoriesByID[101],
+	"XpieUI > Fishing For Fun > Fishing Log")
 H.Slash("options")
-check(H.openedCategory == 77, "/fff options opens it")
-local text = H.settings.XPIEFFF_LOG_TEXT_SIZE
+check(H.openedCategory == 101, "/fff options opens it")
+local text = H.settings.XPIEUI_FFF_LOG_TEXT_SIZE
 check(text and text.get() == 12 and text.default == 12, "text size defaults to 12")
 text.set(16)
 check(XpieFFF_DB.settings.log.textSize == 16 and H.fonts.XpieFFF_LogTextFont == 16, "text size reaches the font")
-H.settings.XPIEFFF_LOG_HEADER_SIZE.set(18)
-H.settings.XPIEFFF_LOG_BAR_SIZE.set(10)
+H.settings.XPIEUI_FFF_LOG_HEADER_SIZE.set(18)
+H.settings.XPIEUI_FFF_LOG_BAR_SIZE.set(10)
 check(H.fonts.XpieFFF_LogHeaderFont == 18 and H.fonts.XpieFFF_LogBarFont == 10, "header and bar sizes are separate")
 XpieFFF_DB.settings.log.textSize = 99
 FFF:ApplyLogSettings()
@@ -1018,26 +1070,43 @@ local function RowExtent()
 end
 H.Slash("log")
 check(RowExtent() == FFF.LOG_FONT_MAX + 8, "row height: text size (clamped) + line spacing")
-H.settings.XPIEFFF_LOG_LINE_SPACING.set(0)
+H.settings.XPIEUI_FFF_LOG_LINE_SPACING.set(0)
 check(XpieFFF_DB.settings.log.lineSpacing == 0 and RowExtent() == FFF.LOG_FONT_MAX, "line spacing 0 packs rows")
-H.settings.XPIEFFF_LOG_LINE_SPACING.set(8)
+H.settings.XPIEUI_FFF_LOG_LINE_SPACING.set(8)
 H.Slash("log")
-H.settings.XPIEFFF_LOG_LOCKED.set(true)
+H.settings.XPIEUI_FFF_LOG_LOCKED.set(true)
 check(XpieFFF_DB.settings.log.locked == true, "lock saved")
 H.Slash("log")
 local log = XpieFFF_DB.settings.log
 log.point, log.width, log.height = "TOPLEFT", 400, 500
 H.settingsButtons["Window position and size"]()
 check(log.point == nil and log.width == nil and log.height == nil and log.locked == true, "reset clears position and size, keeps lock")
-FFF = H.Load(root)
+FFF = Load()
 check(XpieFFF_DB.settings.log.textSize == 99 and H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "sizes survive reload")
+-- The log follows the XpieUI font: headers from its gold header font, the XpieUI Text size on top
+-- of the log's own sizes, live, and its face.
+check(XpieFFF_LogHeaderFont.copied == XpieUI_Font_header and XpieUI_Font_header.copied == GameFontNormalLarge
+	and XpieFFF_LogTextFont.copied == XpieUI_Font_body, "log fonts copy the XpieUI fonts (gold headers, white text)")
+XpieFFF_DB.settings.log.textSize = 12
+FFF:ApplyLogSettings()
+H.Slash("log")
+local coreAddon = XpieUI:GetAddon("core")
+coreAddon:SetFont(nil, 2)
+check(H.fonts.XpieFFF_LogTextFont == 14 and H.fonts.XpieFFF_LogHeaderFont == 20, "XpieUI Text size +2 reaches the log")
+check(RowExtent() == 14 + 8, "and the log lays out again for it, live")
+coreAddon:SetFont("morpheus", 0)
+check(XpieFFF_LogTextFont:GetFont() == "Fonts\\MORPHEUS.TTF" and H.fonts.XpieFFF_LogTextFont == 12, "XpieUI font face too")
+coreAddon:SetFont("default", 0)
+H.Slash("log")
 
--- Item names requested with C_Item.RequestLoadItemDataByID arrive as ITEM_DATA_LOAD_RESULT (fresh client).
+-- Item names arriving from the server (ITEM_DATA_LOAD_RESULT on a fresh client, GET_ITEM_INFO_RECEIVED
+-- otherwise) reach the windows as XpieUI: Core's batched core.ITEMS_LOADED.
 local namesArrived = {}
-FFF:On("ITEM_INFO_RECEIVED", function(_, itemID) namesArrived[#namesArrived + 1] = itemID end)
+FFF:On("core.ITEMS_LOADED", function(_, ids) namesArrived[#namesArrived + 1] = table.concat(ids, ",") end)
 H.Event("ITEM_DATA_LOAD_RESULT", 6291, true)
 H.Event("GET_ITEM_INFO_RECEIVED", 6303, true)
-check(H.ef.events.ITEM_DATA_LOAD_RESULT and namesArrived[1] == 6291 and namesArrived[2] == 6303, "both item-data events refresh windows that show items")
+H.RunTimers()
+check(namesArrived[1] == "6291,6303", "both item-data events arrive, batched: " .. tostring(namesArrived[1]))
 
 -- Fresh client start: every Collection item name is asked for soon after login, in batches, once.
 do
@@ -1045,7 +1114,7 @@ do
 	local requested, count = {}, 0
 	C_Item.GetItemNameByID = function() return nil end -- nothing cached yet
 	C_Item.RequestLoadItemDataByID = function(id) requested[id] = (requested[id] or 0) + 1; count = count + 1 end
-	FFF = H.Load(root)
+	FFF = Load()
 	local firstBatch = count
 	for _ = 1, 100 do
 		if #H.timers == 0 then break end
@@ -1062,7 +1131,7 @@ do
 	H.RunTimers()
 	check(count == before, "only once per session")
 	C_Item.GetItemNameByID, C_Item.RequestLoadItemDataByID = getName, request
-	FFF = H.Load(root)
+	FFF = Load()
 end
 
 -- TOC metadata: the core addon and its Classic pack ship together, so their versions match.
