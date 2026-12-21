@@ -334,11 +334,11 @@ check(Row("Lure") and Row("Lure").right:find("None", 1, true), "no lure shows No
 H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
 local lure = Row("Lure:")
 check(lure and lure.left == "Lure:", "white label with a colon")
-check(lure.right:find("Fish6533|r (+9)  5:00", 1, true), "lure with timer: " .. lure.right)
+check(lure.right:find("Fish6533|r", 1, true) and lure.extra == "+9  5:00", "lure, its bonus and timer at the right: " .. lure.right .. " | " .. tostring(lure.extra))
 H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 45731) -- Sharpened Fish Hook, also enchant 266
 check(Row("Lure:").right:find("Fish34861", 1, true), "lure named by the item you used")
 H.enchants = { [16] = { enchantID = 263, remainingTimeMs = 61000, chargesRemaining = 0, hasExpirationTime = true } }
-check(Row("Lure:").right:find("Fish6529|r (+3)  1:01", 1, true), "old pole in the main hand")
+check(Row("Lure:").right:find("Fish6529|r", 1, true) and Row("Lure:").extra == "+3  1:01", "old pole in the main hand")
 H.enchants = { [H.FISHING_TOOL_SLOT] = { enchantID = 9999, remainingTimeMs = 1000, chargesRemaining = 0, hasExpirationTime = true } }
 check(Row("Lure").right:find("None", 1, true), "a non-lure enchant isn't a lure")
 H.enchants = {}
@@ -473,7 +473,16 @@ check(Row("Pole") and Row("Pole").right:find("None", 1, true), "no pole: None")
 H.equipped[H.FISHING_TOOL_SLOT] = 6365 -- Strong Fishing Pole, +5
 H.skills[2592] = { professionName = "Classic Fishing", skillLevel = 60, maxSkillLevel = 300, skillModifier = 5 }
 local pole = Row("Pole:")
-check(pole and pole.right:find("Fish6365|r (+5)", 1, true), "pole and its bonus: " .. tostring(pole and pole.right))
+check(pole and pole.right:find("Fish6365|r", 1, true) and not pole.right:find("+5", 1, true) and pole.extra == "+5",
+	"pole name, and its bonus on its own: " .. tostring(pole and pole.right))
+FFF:ShowLog()
+local poleRow
+for _, r in ipairs(H.listRows or {}) do
+	if r.data.extra == "+5" then poleRow = r.frame end
+end
+check(poleRow and poleRow.Extra.shown and poleRow.Extra.points.RIGHT and poleRow.Extra.points.RIGHT[1] == poleRow
+	and poleRow.Right.points.RIGHT and poleRow.Right.points.RIGHT[1] == poleRow.Extra,
+	"the bonus sits at the row's right edge, and the name ends left of it (shortened, never the bonus)")
 check(not Row("Gear bonus"), "the pole's bonus isn't counted again as gear")
 check(RowIndex("Pole:") < RowIndex("Lure") and RowIndex("Fish/hour") < RowIndex("Pole:"), "pole right above the lure")
 H.skills[2592].skillModifier = 12
@@ -509,7 +518,8 @@ H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.type == "item" and button.attrs.item == "item:6533" and button.attrs["target-slot"] == H.FISHING_TOOL_SLOT,
 	"pole equipped: the key applies the best lure to the pole: " .. tostring(button.attrs.item))
 local lureRow = Row("Lure:")
-check(lureRow and lureRow.right:find("|cff999999Fish6533 (+9)", 1, true), "log shows the lure about to go on, in gray: " .. tostring(lureRow and lureRow.right))
+check(lureRow and lureRow.right:find("|cff999999Fish6533", 1, true) and lureRow.extra == "|cff999999+9|r",
+	"log shows the lure about to go on, in gray: " .. tostring(lureRow and lureRow.right))
 H.cooldowns[6533] = { 100, 60 }
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.item == "item:6529", "a lure on cooldown is skipped")

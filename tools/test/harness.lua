@@ -70,6 +70,13 @@ local function NewFrame(_, name, parent, template)
 		local fs = {}
 		function fs:SetText(t) self.text = t; H.logText = t end
 		function fs:GetStringHeight() return 100 end
+		-- fs.points[point] = { relativeTo, relativePoint }
+		fs.points = {}
+		function fs:SetPoint(point, rel, relPoint) self.points[point] = { rel, relPoint } end
+		function fs:ClearAllPoints() self.points = {} end
+		function fs:SetShown(v) self.shown = v and true or false end
+		function fs:Show() self.shown = true end
+		function fs:Hide() self.shown = false end
 		return setmetatable(fs, { __index = function() return noop end })
 	end
 	-- Textures answer any call except text ones, so a texture used as a font string errors like in game.

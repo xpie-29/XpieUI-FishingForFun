@@ -153,7 +153,8 @@ end
 
 local STRIPE_ATLAS, STRIPE_ALPHA = "UI-Character-Info-Line-Bounce", 0.3
 
--- The log's content: { { id, title, rows = { row, ... } }, ... }. A row is { left, right|nil }, or
+-- The log's content: { { id, title, rows = { row, ... } }, ... }. A row is { left, right|nil }
+-- (stat rows may add extra: text kept whole at the row's right edge, such as a pole's "+5"), or
 -- { cells = { { left, right }, { left, right } } } for two columns.
 -- Sections with nothing to show are left out, except Session.
 function FFF:GetLogSections()
@@ -162,8 +163,8 @@ function FFF:GetLogSections()
 	local function Add(left, right)
 		session.rows[#session.rows + 1] = { left = left, right = right }
 	end
-	local function AddStat(label, value)
-		session.rows[#session.rows + 1] = { left = Label(label), right = value, stat = true }
+	local function AddStat(label, value, extra)
+		session.rows[#session.rows + 1] = { left = Label(label), right = value, extra = extra, stat = true }
 	end
 	local function AddPair(label1, value1, label2, value2)
 		session.rows[#session.rows + 1] = { cells = { { left = Label(label1), right = value1 }, { left = Label(label2), right = value2 } } }
@@ -181,22 +182,25 @@ function FFF:GetLogSections()
 		AddPair(L["Casts"], tostring(stats.casts), L["Caught"], tostring(stats.fish))
 	end
 
-	-- Pole and lure always show; the gear bonus only when there is one.
+	-- Pole and lure always show; the gear bonus only when there is one. Their skill bonus (and the
+	-- lure's time left) sit at the right edge and always show; a long name is shortened instead.
 	local pole = self:GetPole()
 	if pole then
-		AddStat(L["Pole"], pole.skill > 0 and L["%s (+%d)"]:format(ItemText(pole.item), pole.skill) or ItemText(pole.item))
+		AddStat(L["Pole"], ItemText(pole.item), pole.skill > 0 and ("+%d"):format(pole.skill) or nil)
 	else
 		AddStat(L["Pole"], GRAY .. L["None"] .. "|r")
 	end
 	local lure = self:GetLure()
 	if lure then
-		local name = L["%s (+%d)"]:format(lure.item and ItemText(lure.item) or L["Lure"], lure.skill)
-		AddStat(L["Lure"], lure.remaining and (name .. "  " .. FormatDuration(lure.remaining)) or name)
+		local bonus = ("+%d"):format(lure.skill)
+		AddStat(L["Lure"], lure.item and ItemText(lure.item) or L["Lure"],
+			lure.remaining and (bonus .. "  " .. FormatDuration(lure.remaining)) or bonus)
 	elseif self:GetPendingLure() then
 		-- Auto-lure: the fishing key's next press applies this one.
 		local auto = self:GetAutoLure()
 		-- Gray: not on the pole yet (Status says "Lure on next press").
-		AddStat(L["Lure"], GRAY .. L["%s (+%d)"]:format(C_Item.GetItemNameByID(self:GetPendingLure()) or "?", auto and auto.skill or 0) .. "|r")
+		AddStat(L["Lure"], GRAY .. (C_Item.GetItemNameByID(self:GetPendingLure()) or "?") .. "|r",
+			GRAY .. ("+%d"):format(auto and auto.skill or 0) .. "|r")
 	else
 		AddStat(L["Lure"], GRAY .. L["None"] .. "|r")
 	end
@@ -399,7 +403,22 @@ local function PlaceCell(row, label, value, data, leftAnchor, leftX, rightAnchor
 	label:SetText(data.left or "")
 	value:SetText(data.right or "")
 	label:SetPoint("LEFT", row, leftAnchor, leftX, 0)
-	value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
+	-- extra stays whole at the right edge; the value ends just left of it.
+	local extra = row.Extra
+	if extra then
+		extra:ClearAllPoints()
+		extra:SetText(data.extra or "")
+		extra:SetShown(data.extra ~= nil)
+		if data.extra then
+			extra:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
+			extra:SetWidth((extra:GetUnboundedStringWidth() or 0) + 1)
+		end
+	end
+	if data.extra and extra then
+		value:SetPoint("RIGHT", extra, "LEFT", -8, 0)
+	else
+		value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
+	end
 	if data.stat and data.right then
 		label:SetWidth((label:GetUnboundedStringWidth() or 0) + 1)
 		value:SetPoint("LEFT", label, "RIGHT", 8, 0)
@@ -415,6 +434,7 @@ local function InitRow(row, data)
 	if not row.Left then
 		row.Left, row.Right = RowText(row, "LEFT"), RowText(row, "RIGHT")
 		row.Left2, row.Right2 = RowText(row, "LEFT"), RowText(row, "RIGHT")
+		row.Extra = RowText(row, "RIGHT")
 		row.Stripe = row:CreateTexture(nil, "BACKGROUND")
 		row.Stripe:SetAtlas(STRIPE_ATLAS)
 		row.Stripe:SetAlpha(STRIPE_ALPHA)
@@ -432,6 +452,7 @@ local function InitRow(row, data)
 				i == 1 and "CENTER" or "RIGHT", i == 1 and -COLUMN_GAP / 2 or -ROW_PAD)
 			unused:Hide()
 		end
+		row.Extra:Hide()
 	else
 		PlaceCell(row, row.Left, row.Right, data, "LEFT", ROW_INDENT, "RIGHT", -ROW_PAD)
 		row.Left2:Hide()
@@ -456,7 +477,7 @@ local function Refresh()
 		elements[#elements + 1] = { header = true, id = section.id, title = section.title, collapsed = isCollapsed }
 		if not isCollapsed then
 			for i, row in ipairs(section.rows) do
-				elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells, stat = row.stat, stripe = i % 2 == 0 }
+				elements[#elements + 1] = { left = row.left, right = row.right, extra = row.extra, cells = row.cells, stat = row.stat, stripe = i % 2 == 0 }
 			end
 		end
 	end
