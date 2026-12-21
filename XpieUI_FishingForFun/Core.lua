@@ -8,7 +8,7 @@ FFF.L = ns.L
 _G.XpieFFF = FFF
 
 FFF.ADDON_NAME = ADDON_NAME
-FFF.DISPLAY_NAME = "XpieUI - Fishing For Fun"
+FFF.DISPLAY_NAME = "XpieUI: Fishing For Fun"
 
 local version = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
 if not version or version:find("@", 1, true) then

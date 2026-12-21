@@ -1,5 +1,5 @@
 -- Settings in the game's Options > AddOns, built with Blizzard's Settings API: a main category
--- (XpieUI - Fishing For Fun) that expands in the AddOns list to its pages:
+-- (XpieUI: Fishing For Fun) that expands in the AddOns list to its pages:
 --   main page       general fishing settings (auto-lure)
 --   Fishing Log     the log window: lock, show on start, font sizes, line spacing, reset
 --   Fishing Journal journal window, the page it opens to, revealing uncollected items

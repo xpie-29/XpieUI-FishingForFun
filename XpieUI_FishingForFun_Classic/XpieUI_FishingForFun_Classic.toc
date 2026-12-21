@@ -1,5 +1,5 @@
 ## Interface: 120107
-## Title: XpieUI - Fishing For Fun: Classic
+## Title: XpieUI: Fishing For Fun - Classic
 ## Notes: Fish data for the old world on retail: Eastern Kingdoms, Kalimdor and Cataclysm zones.
 ## Author: Xpie
 ## Version: @project-version@

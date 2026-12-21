@@ -55,12 +55,12 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
 
 ## How the core and Fishing For Fun find and talk to each other
 
-1. **Load order.** Fishing For Fun's TOC lists the core: `## Dependencies: XpieUI_Core` (required) or
-   `## OptionalDeps: XpieUI_Core` (optional, see open decisions). Either way the game loads the core first.
+1. **Load order.** Fishing For Fun's TOC lists the core: `## Dependencies: XpieUI-Core` (the core is
+   required, see Decisions). The game loads the core first.
 2. **One global.** The core creates one table, `XpieUI`, with a version: `XpieUI.API = 1` (raised only when
    something changes that addons rely on).
 3. **Register.** Each addon introduces itself as its first line of code:
-   `local FFF = XpieUI:NewAddon("fff", { title = "XpieUI - Fishing For Fun", needs = 1, savedVariables = "XpieFFF_DB" })`.
+   `local FFF = XpieUI:NewAddon("fff", { title = "XpieUI: Fishing For Fun", needs = 1, savedVariables = "XpieFFF_DB" })`.
    If the core is older than `needs`, it says once in chat which addon needs a newer core, and that addon
    doesn't start (no half-working state).
 4. **Libraries by name and version.** `XpieUI:Lib("Slash", 1)` returns the library if it's at least that
@@ -114,7 +114,7 @@ category); moving under XpieUI means its top page becomes a subcategory of the c
 
 ## Decisions (Jeremy, 2026-12-21)
 
-1. **The core is required.** Every family addon lists `## Dependencies: XpieUI_Core`; CurseForge installs it
+1. **The core is required.** Every family addon lists `## Dependencies: XpieUI-Core`; CurseForge installs it
    automatically. No fallback copies in the addons.
 2. **One settings interface, Blizzard's own.** Everything stays in the game's Options > AddOns menu (no
    custom settings windows), so settings are easy to find. The core has the **XpieUI** page with the
@@ -126,6 +126,12 @@ category); moving under XpieUI means its top page becomes a subcategory of the c
 5. **Each new addon is developed in parallel with what it needs from the core.** When an addon needs
    something shared, it's built in the core at the same time, not copied into the addon first.
 
-Still to settle when the core starts: the folder and TOC title (`XpieUI_Core` / "XpieUI - Core" suggested),
-and how the other repos use the core's tooling (a git submodule, or a path to the core repo next to them:
-all XpieUI repos sit in `C:\Users\xanec\Documents\Projects\`).
+6. **Names.** The core's addon folder is `XpieUI-Core` and its title (TOC `## Title`) is **"XpieUI: Core"**.
+   Every family addon's title follows the same pattern, "XpieUI: <Name>": this one is
+   **"XpieUI: Fishing For Fun"** (its Classic data pack: "XpieUI: Fishing For Fun - Classic"). Fishing For
+   Fun's folder is still `XpieUI_FishingForFun` for now. Renaming it to `XpieUI-FishingForFun` to match
+   is possible while it's unpublished: the saved-data file is named after the folder, so only Jeremy's own
+   saved data would need moving once. Jeremy's call.
+
+Still to settle when the core starts: how the other repos use the core's tooling (a git submodule, or a
+path to the core repo next to them: all XpieUI repos sit in `C:\Users\xanec\Documents\Projects\`).

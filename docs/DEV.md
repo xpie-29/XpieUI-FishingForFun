@@ -82,8 +82,8 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 
 ## In-game smoke test (Phase 0)
 
-1. Both addons appear in the AddOns list as **XpieUI - Fishing For Fun** and
-   **XpieUI - Fishing For Fun: Classic**, without an "out of date" warning.
+1. Both addons appear in the AddOns list as **XpieUI: Fishing For Fun** and
+   **XpieUI: Fishing For Fun - Classic**, without an "out of date" warning.
 2. `/fff` prints the version and command list. `/fff log`, `/fff journal` and `/fff export` each say
    they aren't built yet.
 3. `/dump XpieFFF.packs.classic` shows the Classic pack.
@@ -149,7 +149,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 7. Walk, swim, mount or fly more than 100 yards from your last cast: fishing ends, the log closes and
    chat prints the summary. `/fff debug` then shows `SoftTargetInteract` back to your own value.
 8. Also try ending it with `/fff mode`, and by waiting 5 minutes without casting.
-9. Key Bindings shows the two **XpieUI - Fishing For Fun** bindings (note which section).
+9. Key Bindings shows the two **XpieUI: Fishing For Fun** bindings (note which section).
 
 **Confirmed in game (2026-12-20, 12.1.7):**
 - The fishing channel reports spell ID 131476. Casting uses 131474.
@@ -247,7 +247,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 3. Keep fishing until a heavier one prints "New personal best".
 4. Click that fish in the Collection: its card has the caught count, first-caught date, personal best.
    The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
-5. Hover the fish in your bags: the tooltip shows the **XpieUI - Fishing For Fun** lines. Hover a fish
+5. Hover the fish in your bags: the tooltip shows the **XpieUI: Fishing For Fun** lines. Hover a fish
    you haven't caught (Auction House or a link): weight range and "Times caught 0". Junk shows nothing.
 6. `/reload`: the journal, records and tooltips still have everything.
 7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with

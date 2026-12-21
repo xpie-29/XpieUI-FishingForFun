@@ -195,7 +195,8 @@ Work on a branch per phase and open a PR for Jeremy to review. Keep commits smal
   existing in-game fishing titles or achievements. Showing a native value read-only (e.g. in a tooltip) is fine,
   as long as it's clearly labeled as Blizzard's.
 - **D3 – Ranks and titles: DECIDED.** See §10. Rank and titles are **account-wide** (one angler career across all characters, Warband-style).
-- **D4 – Public name: DECIDED.** Display name **"XpieUI - Fishing For Fun"** (TOC `## Title`); folder and
+- **D4 – Public name: DECIDED.** Display name **"XpieUI: Fishing For Fun"** (TOC `## Title`; the family
+  pattern is "XpieUI: <Name>", 2026-12-21; the Classic pack is "XpieUI: Fishing For Fun - Classic"); folder and
   SavedVariables prefix `XpieUI_FishingForFun` / `XpieFFF_`. Note: a WoW: Forever-only addon called
   "Fishing's Fun" exists. The XpieUI prefix and retail flavor keep them distinct. Always show the full name, never just "Fishing For Fun".
 

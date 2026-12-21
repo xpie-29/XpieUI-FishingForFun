@@ -1,5 +1,5 @@
 ## Interface: 120107
-## Title: XpieUI - Fishing For Fun
+## Title: XpieUI: Fishing For Fun
 ## Notes: Fishing session log, journal, personal records and one-key fishing.
 ## Author: Xpie
 ## Version: @project-version@
