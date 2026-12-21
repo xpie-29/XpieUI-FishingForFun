@@ -7,7 +7,7 @@
 | `XpieUI-FishingForFun/` | yes | Core addon: logic, UI, SavedVariables, public API |
 | `XpieUI-FishingForFun-Classic/` | yes | Data pack: Vanilla + Cataclysm (old world on retail) |
 | `docs/` | no | Handoff, decisions, data notes |
-| `tools/` | no | Dev scripts (junctions, data builders) |
+| `tools/` | no | Data builders and tests; the shared dev tools (harness, junctions, wago fetch, CSV reader) are XpieUI-Core's |
 | `references/` | no | Gitignored. Dev-only exports, notes, screenshots |
 
 ## Dev loop: junctions into the game
@@ -15,14 +15,15 @@
 Link the addon folders into your retail AddOns folder once. After that, edits in the repo show up
 in game after `/reload` (new files and TOC changes need a full client restart).
 
-From the repo root in PowerShell:
+The link script is XpieUI-Core's (the core repo sits next to this one). From this repo's root in PowerShell:
 
 ```powershell
-.\tools\link-addons.ps1 -WowPath "<your World of Warcraft folder>"
+..\XpieUI-Core\tools\link-addons.ps1 -WowPath "<your World of Warcraft folder>" -Repo .
 ```
 
-The script makes one junction per `XpieUI-FishingForFun*` folder in `<WowPath>\_retail_\Interface\AddOns`.
-It skips anything already there that isn't a junction. `-Unlink` removes only the junctions.
+The script makes one junction per `XpieUI-*` addon folder in `<WowPath>\_retail_\Interface\AddOns`.
+It skips anything already there that isn't a junction. `-Unlink` removes only the junctions. Link the core
+the same way from its own repo (`.\tools\link-addons.ps1 -WowPath "..."` there): Fishing For Fun needs it.
 
 Manual equivalent from `cmd`:
 
@@ -32,7 +33,7 @@ mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun-Classic" "<repo>
 ```
 
 If PowerShell blocks the script, run it once with
-`powershell -ExecutionPolicy Bypass -File .\tools\link-addons.ps1 -WowPath "..."`.
+`powershell -ExecutionPolicy Bypass -File ..\XpieUI-Core\tools\link-addons.ps1 -WowPath "..." -Repo .`.
 
 ## Interface number
 
@@ -51,21 +52,25 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
   saving. Revisit only if packs get large enough to matter for memory.
 - **Unknown fish:** `XpieFFF.GetFish(itemID)` returns nil for fish no pack knows. Callers log them
   anyway and use `XpieFFF.DEFAULT_SIZE_CLASS`.
+- **Built on XpieUI: Core** (`## Dependencies: XpieUI-Core`, see `docs/XPIEUI-CORE.md`). `Core.lua` makes the
+  addon object with `XpieUI:NewAddon("fff", ...)`: events, the message bus (`FFF:Fire("CATCH")` also reaches
+  other XpieUI addons as `"fff.CATCH"`), `Print`/`Debug`, saved data and the `/xui fff` route. The core's
+  libs do the shared work: `Settings` (Options.lua), `Format` (durations, DD/MM/YYYY dates), `ItemCache`
+  (item names; windows redraw on `core.ITEMS_LOADED`), `Keys` (key names) and `Style` (the log's fonts).
 - **SavedVariables:** `XpieFFF_DB` (account) and `XpieFFF_CharDB` (character, session history only).
-  Each has its own `schemaVersion` and migration list in `Database.lua`. To change a schema, bump the
-  constant and add `MIGRATIONS[n] = function(db) ... end`. Data saved by a newer build is left untouched,
-  and `FFF.dbWritable` is set to false.
-- **Localization:** all user-facing strings go through `L["English text"]`. Missing keys fall back to
-  the English text. Locale files live in `XpieUI-FishingForFun/Locales/`.
+  Each has its own `schemaVersion`, defaults and migration list in `Database.lua`, which the core's DB lib
+  applies before `DB_READY`. To change a schema, bump its number and add `migrations[n] = function(db) ... end`.
+  Data saved by a newer build is left untouched, and `FFF.dbWritable` is set to false.
+- **Localization:** all user-facing strings go through `L["English text"]` (the core's Locale lib). Missing
+  keys fall back to the English text. Locale files live in `XpieUI-FishingForFun/Locales/`.
 
 ## Slash commands (XpieUI family rule)
 
 Every XpieUI addon uses `/xui <name><Command>`: this addon is `fff`, so `/xui fff` opens its settings and
 `/xui fffJournal`, `/xui fffLog`, `/xui fffKey SPACE` run its commands (case-insensitive; `/xui fff journal`
-works too). Bare `/xui` lists the installed XpieUI addons. The game allows one handler per slash command,
-so `Libs/XpieUI_Slash.lua` is shared: each addon ships the same file; the first copy loaded creates
-`/xui`, a newer copy (higher `VERSION`) upgrades it, and each addon calls
-`XpieUI_Slash:Register(name, title, handler)`. `/fff` stays as a shortcut for this addon's commands.
+works too). XpieUI: Core owns `/xui`: bare `/xui` opens the XpieUI settings page, `/xui list` lists the
+installed XpieUI addons and `/xui debug` turns debug output on for all of them. `NewAddon` registers the
+`fff` route and `FFF:OnSlash` (Slash.lua) handles it. `/fff` stays as a shortcut for this addon's commands.
 
 ## Packaging
 
@@ -334,3 +339,25 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     - Fish, then Equipment, then Recipes, without clicking anything else: each page already sorted with
       every name showing, no visible redraw (names are loaded in the first seconds after login).
     - Click a few groups on the left, back and forth: long names (Nat's ... FC-5000) keep both lines.
+
+## In-game test (XpieUI: Core, step 1)
+
+Fishing For Fun now runs on XpieUI: Core (`docs/XPIEUI-CORE.md`). Needs a **full client restart** (new and
+removed files). Everything in the Phase 1 and Phase 2 tests should behave exactly as before; these are the
+parts that moved:
+
+1. **Dependency.** In the AddOns list, disable **XpieUI: Core**: Fishing For Fun shows "Dependency missing"
+   and doesn't load. Turn the core back on.
+2. **Settings.** Options > AddOns has one **XpieUI** entry. Under it: **Fishing For Fun**, and under that
+   **Fishing Log**, **Fishing Journal** and **Other**, with the same settings as before. Change a few
+   (lock the log, Catches shown, Opens to) and `/reload`: they stick.
+3. **Slash commands.** `/xui` opens the XpieUI page. `/xui fff` opens the Fishing For Fun page;
+   `/xui fffOptions log` the Fishing Log page; `/xui list` lists the XpieUI addons; `/fff` lists the commands.
+4. **XpieUI font.** With the fishing log open, on the XpieUI page: set Text size to +2, then a Font (say
+   Morpheus). The log's text, headers, skill bar and spot title change at once, and the rows grow to fit
+   (no overlap). Headers stay gold. Set them back (Game default, 0): the log looks exactly as before.
+5. **Log font sliders.** Settings > Fishing Log > Text font size 16: the log's rows grow, as before.
+6. **Debug.** `/xui debug`, then cast: chat shows `fff debug:` lines. `/xui debug` again stops them.
+7. **Fresh client start** (full restart, not `/reload`): steps 20 and 21 of the Phase 2 test again (skill
+   bar, Collection names with no redraw). Item names now arrive through the core.
+8. BugSack shows no errors from XpieUI: Core or either Fishing For Fun addon.
