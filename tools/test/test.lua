@@ -195,7 +195,7 @@ check(c.weight == 0.52, "small fish at u=0.5 weighs 0.52 lb, got " .. tostring(c
 check(c.zoneMap == 37, "zone map")
 check(XpieFFF_DB.collection[6303].count == 1, "collection counted")
 check(XpieFFF_DB.records[6303].best.w == 0.52 and XpieFFF_DB.records[6303].best.char == "Tester-TestRealm", "first record")
-check(ChatHas("New fish for your journal"), "new fish announced")
+check(ChatHas("New fish added to your collection"), "new fish announced")
 
 -- 21. Heavier catch: new personal best, per-zone best too
 c = CatchWith(6303, 0.9)
@@ -739,6 +739,37 @@ FFF = H.Load(root)
 FFF:ShowJournal()
 check(H.LastChat():find("didn't open", 1, true), "no Fishing: says so")
 H.noFishing = nil
+H.Slash("mode off")
+
+-- 46. Travel checkbox on the log: moving away doesn't end the session until it's unchecked
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+H.pos = { x = 0, y = 0, instance = 0 }
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.Slash("mode on")
+H.Cast(); H.Reel()
+local travel = XpieFFF_LogFrame.travel
+check(travel and not travel:GetChecked(), "travel checkbox, unchecked by default")
+travel.scripts.OnEnter(travel)
+check(H.tooltip[1]:find("leave the fishing log running while you travel", 1, true), "its tooltip")
+travel.checked = true
+travel.scripts.OnClick(travel)
+check(XpieFFF_DB.settings.log.travel == true, "checked: saved")
+H.pos.x = 300; H.Wait(2)
+check(FFF.session and not FFF.session.ended, "traveling: moving 300 yd keeps the session")
+check(Row("Status").right:find("Traveling", 1, true), "status says Traveling: " .. Row("Status").right)
+FFF = H.Load(root)
+check(XpieFFF_LogFrame.travel:GetChecked(), "stays checked after a reload (only the player unchecks it)")
+H.Slash("mode on")
+H.pos.x = 0
+H.Cast(); H.Reel()
+XpieFFF_LogFrame.travel.checked = false
+XpieFFF_LogFrame.travel.scripts.OnClick(XpieFFF_LogFrame.travel)
+check(XpieFFF_DB.settings.log.travel == nil, "unchecked: saved")
+H.pos.x = 300; H.Wait(2)
+check(not FFF.session or FFF.session.ended, "unchecked: moving away ends it again")
+H.pos.x = 0
 H.Slash("mode off")
 
 -- 39. Settings page: registered in Options > AddOns, values reach the log

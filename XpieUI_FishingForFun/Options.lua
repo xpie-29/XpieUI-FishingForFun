@@ -120,7 +120,7 @@ local function BuildJournal(category, layout)
 
 	Header(layout, L["Chat"])
 	Settings.CreateCheckbox(category, Proxy(category, "ANNOUNCE", Bool, L["Announce new fish and personal bests"], true,
-		GeneralValue("announce")), L["Prints a chat line when you catch a fish new to your journal or beat a personal best."])
+		GeneralValue("announce")), L["Prints a chat line when you catch a fish new to your collection or beat a personal best."])
 end
 
 local function BuildOther(_, layout)

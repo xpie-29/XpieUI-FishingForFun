@@ -287,3 +287,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
       red error naming XpieUI? Afterwards check `Logs/taint.log` in the WoW folder for `XpieUI_FishingForFun`.
       If taint shows up: Settings > Fishing Journal > **Open in its own window** + `/reload` uses our own
       window (same page) and leaves the Fishing window alone. Turn taint logging off: `/console taintLog 0`.
+16. **Travel checkbox** (fishing log title bar, left of the close button). Hover: "Check here to leave the fishing
+    log running while you travel." Checked: walk well past 100 yd; the session stays open and Status reads
+    "Traveling" (idle still ends it after the timeout). It stays checked through /reload until you uncheck it;
+    unchecked, moving away ends the session again. New species print "New fish added to your collection".

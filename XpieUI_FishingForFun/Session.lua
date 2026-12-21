@@ -69,6 +69,12 @@ local function StopTicker()
 	end
 end
 
+-- "Keep running while traveling" (the checkbox on the fishing log): moving away doesn't end the
+-- session. It stays on until the player unchecks it. Idle still ends it.
+function FFF:IsTraveling()
+	return self.db.settings.log.travel == true
+end
+
 local function Check()
 	local s = FFF.session
 	-- Never end mid-cast: a long channel is still activity.
@@ -76,7 +82,7 @@ local function Check()
 		return
 	end
 	local distance = FFF:GetDistanceFromSpot()
-	if distance and distance > LeaveDistance() then
+	if distance and distance > LeaveDistance() and not FFF:IsTraveling() then
 		FFF:EndSession("left")
 	elseif time() - s.last > Timeout() then
 		FFF:EndSession("timeout")

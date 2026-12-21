@@ -157,7 +157,7 @@ FFF:On("CATCH", function(self, catch)
 	local announce = self.db.settings.announce
 	if isNew then
 		if announce then
-			self:Print(L["New fish for your journal: %s"]:format(ItemLink(catch.item)))
+			self:Print(L["New fish added to your collection: %s"]:format(ItemLink(catch.item)))
 		end
 		self:Fire("NEW_FISH", catch)
 	elseif previous and previous > 0 then

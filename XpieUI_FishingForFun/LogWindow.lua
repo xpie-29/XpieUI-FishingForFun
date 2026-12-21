@@ -128,7 +128,10 @@ function FFF:GetSessionStatus(s)
 	end
 	local leave = self.GetLeaveDistance()
 	local distance = self:GetDistanceFromSpot()
-	if distance and distance >= leave * AWAY_WARNING_SHARE and distance < math.huge then
+	local away = distance and distance >= leave * AWAY_WARNING_SHARE and distance < math.huge
+	if away and self:IsTraveling() then
+		return Color("lure", L["Traveling"])
+	elseif away then
 		return Color("warn", L["Moving away %d / %d yd"]:format(math.floor(distance), leave))
 	end
 	local idle = time() - (s.last or s.start)
@@ -563,6 +566,23 @@ local function Create()
 	frame:SetTitle(L["Fishing log"])
 	frame:SetPortraitToAsset(FISHING_ICON)
 	ButtonFrameTemplate_HideButtonBar(frame)
+
+	-- Left of the close button: keep the session running while you travel between spots.
+	local travel = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+	travel:SetSize(22, 22)
+	travel:SetPoint("RIGHT", frame.CloseButton, "LEFT", -2, 0)
+	travel:SetChecked(LogSettings().travel == true)
+	travel:SetScript("OnClick", function(button)
+		LogSettings().travel = button:GetChecked() and true or nil
+		Refresh()
+	end)
+	travel:SetScript("OnEnter", function(button)
+		GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+		GameTooltip:SetText(L["Check here to leave the fishing log running while you travel."], 1, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	travel:SetScript("OnLeave", GameTooltip_Hide)
+	frame.travel = travel
 
 	-- The skill bar sits where the Reputation window has its filter dropdown.
 	skillBar = CreateSkillBar(frame)

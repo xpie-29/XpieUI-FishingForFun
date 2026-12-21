@@ -61,6 +61,9 @@ local function NewFrame(_, name, _, template)
 	end
 	function f:IsShown() return self.shown end
 	function f:IsVisible() return self.shown end
+	-- Check buttons: .checked, set by SetChecked or by a test before calling OnClick.
+	function f:SetChecked(v) self.checked = v end
+	function f:GetChecked() return self.checked == true end
 	function f:CreateFontString()
 		local fs = {}
 		function fs:SetText(t) self.text = t; H.logText = t end
