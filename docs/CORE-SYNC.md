@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `ad7c078` (core PR #10 merged: no XpieUI in game; PRs #6, #7, #9 are adopted on open branches)
+Last reviewed core commit: `fec5aea` (core PR #11 merged: `Notify` v2 `ItemToast`, adopted by Fishing For Fun PR #13)
 
 ## How to catch up
 
@@ -30,3 +30,5 @@ Last reviewed core commit: `ad7c078` (core PR #10 merged: no XpieUI in game; PRs
   `/xui list` names addons without "XpieUI: ", and the "needs a newer XpieUI: Core" line shows only with debug on.
   Test updated. Core PRs #6 (NewAddon `libs`), #7 (`GuideCard`) and #9 (`Settings` v2, `Notify`) go in with Fishing
   For Fun PRs #8, #10 and #11.
+- Core PR #11 (`fec5aea`): `Notify` v2, `Notify.ItemToast` (the game's loot toast with our label). Phase 3a
+  (PR #13) toasts new personal bests and Epic/Legendary specimens with it; Core.lua's libs list asks for Notify 2.
