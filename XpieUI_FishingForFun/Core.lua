@@ -95,11 +95,13 @@ function FFF:GET_ITEM_INFO_RECEIVED(itemID, success)
 end
 FFF:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 
+-- Our own load sets up the database; other addons loading (e.g. Blizzard_Professions, which
+-- the game loads on demand) go out as the ADDON_LOADED message.
 function FFF:ADDON_LOADED(name)
 	if name ~= ADDON_NAME then
+		self:Fire("ADDON_LOADED", name)
 		return
 	end
-	self:UnregisterEvent("ADDON_LOADED")
 	self:InitDatabase()
 	self:Fire("DB_READY")
 end

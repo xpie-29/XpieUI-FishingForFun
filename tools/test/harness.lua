@@ -31,6 +31,12 @@ H.maps = {
 }
 
 local function noop() end
+-- Child fields addon code sets on its frames: nil until set (every other key is a no-op method).
+local CHILD_FIELDS = {}
+for _, k in ipairs({ "Name", "Left", "Right", "Middle", "Inset", "Icon", "Border", "Glow", "Highlight", "Selected",
+	"Sub", "Background", "Hover", "Count", "Status", "Text" }) do
+	CHILD_FIELDS[k] = true
+end
 local function NewFrame(_, name, _, template)
 	local f = { events = {}, scripts = {}, shown = true, name = name }
 	function f:RegisterEvent(e) self.events[e] = true end
@@ -54,6 +60,7 @@ local function NewFrame(_, name, _, template)
 		if self.scripts.OnHide then self.scripts.OnHide(self) end
 	end
 	function f:IsShown() return self.shown end
+	function f:IsVisible() return self.shown end
 	function f:CreateFontString()
 		local fs = {}
 		function fs:SetText(t) self.text = t; H.logText = t end
@@ -73,9 +80,10 @@ local function NewFrame(_, name, _, template)
 	function f:GetHeight() return 400 end
 	if template == "ButtonFrameTemplate" then f.Inset = NewFrame() end
 	H.frames[#H.frames + 1] = f
+	if name then _G[name] = f end -- named frames are globals, as in game
 	-- Child fields addon code sets itself (and Inset, which only ButtonFrameTemplate has) start out nil.
 	return setmetatable(f, { __index = function(_, k)
-		if k == "Name" or k == "Left" or k == "Right" or k == "Middle" or k == "Inset" then return nil end
+		if CHILD_FIELDS[k] then return nil end
 		return noop
 	end })
 end
@@ -165,6 +173,11 @@ local function Stub() return setmetatable({}, { __index = function() return noop
 _G.CreateScrollBoxListLinearView = function()
 	local view, pools, used = {}, {}, {}
 	function view:SetElementFactory(fn) self.factory = fn end
+	-- One template for every row: the same as a factory that always picks it.
+	function view:SetElementInitializer(template, init)
+		self.factory = function(factory) factory(template, init) end
+	end
+	function view:SetElementExtent(extent) self.extent = function() return extent end end
 	function view:SetElementExtentCalculator(fn) self.extent = fn end
 	function view:SetDataProvider(provider)
 		for _, entry in ipairs(used) do
@@ -184,7 +197,80 @@ _G.CreateScrollBoxListLinearView = function()
 	end
 	return setmetatable(view, { __index = function() return noop end })
 end
+-- A grid view: H.gridCells holds { frame, data } of its last data set (frames recycled, like the list).
+_G.CreateScrollBoxListGridView = function()
+	local view, pool, used = {}, {}, {}
+	function view:SetElementInitializer(_, init) self.init = init end
+	function view:SetDataProvider(provider)
+		for _, frame in ipairs(used) do pool[#pool + 1] = frame end
+		used = {}
+		H.gridCells = {}
+		for i, data in ipairs(provider.rows) do
+			local frame = table.remove(pool) or NewFrame()
+			self.init(frame, data)
+			used[#used + 1] = frame
+			H.gridCells[i] = { frame = frame, data = data }
+		end
+	end
+	return setmetatable(view, { __index = function() return noop end })
+end
 _G.ScrollUtil = { InitScrollBoxListWithScrollBar = noop }
+-- hooksecurefunc(table, method, fn): fn runs after the method, with the same arguments.
+_G.hooksecurefunc = function(t, name, fn)
+	local original = t[name]
+	t[name] = function(...)
+		local a, b, c, d = original(...)
+		fn(...)
+		return a, b, c, d
+	end
+end
+-- GameTooltip: H.tooltip holds the lines of the last tooltip shown.
+_G.GameTooltip = setmetatable({
+	SetOwner = function() H.tooltip = {} end,
+	SetText = function(_, text) H.tooltip = { text } end,
+	AddLine = function(_, text) H.tooltip[#H.tooltip + 1] = text end,
+	SetItemByID = function(_, id) H.tooltip = { "item:" .. id } end,
+}, { __index = function() return noop end })
+_G.GameTooltip_Hide = noop
+H.loadedAddons = {}
+C_AddOns.IsAddOnLoaded = function(name) return H.loadedAddons[name] == true end
+
+-- The game's Fishing window (ProfessionsFrame), loaded on demand: enough of its tab system for
+-- the Collection tab. H.professionID is the profession it shows (Fishing's child line by default).
+function H.MakeProfessionsFrame()
+	local pf = NewFrame(nil, "ProfessionsFrame")
+	pf.shown = false
+	pf.tabs, pf.elements, pf.tabShown, pf.recipesTabID, pf.tab = {}, {}, {}, 1, false
+	pf.CraftingPage = NewFrame()
+	function pf.CraftingPage:GetDesiredPageWidth() return 942 end
+	pf.TabSystem = {
+		SetTabShown = function(_, id, shown) pf.tabShown[id] = shown end,
+		Layout = noop,
+	}
+	function pf:AddNamedTab(name, page)
+		self.tabs[#self.tabs + 1] = name
+		self.elements[#self.tabs] = page
+		return #self.tabs + 1 -- tab 1 is Blizzard's Journal
+	end
+	function pf:GetTab() return self.tab or nil end
+	function pf:SetTab(id)
+		self.tab = id
+		for tabID, page in pairs(self.elements) do
+			if tabID + 1 == id then page:Show() else page:Hide() end
+		end
+		local page = self.elements[id - 1]
+		self.width = page and page:GetDesiredPageWidth() or self.CraftingPage:GetDesiredPageWidth()
+	end
+	function pf:GetProfessionInfo()
+		return { professionID = H.professionID or 2592, parentProfessionID = (H.professionID or 2592) == 2592 and 356 or nil }
+	end
+	function pf:UpdateTabs()
+		if not self.shown then return end
+		for id in pairs(self.elements) do self.tabShown[id + 1] = true end
+		self:SetTab(self.tab or self.recipesTabID)
+	end
+	return pf
+end
 _G.CreateDataProvider = function(t) return { rows = t } end
 _G.ScrollBoxConstants = { RetainScrollPosition = true }
 _G.C_Texture = { GetAtlasInfo = function() return nil end }
@@ -224,7 +310,23 @@ _G.Settings = {
 	RegisterAddOnCategory = function(category) H.settingsCategory = category end,
 	OpenToCategory = function(id) H.openedCategory = id end,
 }
-_G.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end }
+_G.C_TradeSkillUI = {
+	GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end,
+	-- Opening loads the window code (ADDON_LOADED) the first time, then shows it.
+	OpenTradeSkill = function(line)
+		H.openedTradeSkill = line
+		if H.noFishing then return false end
+		if not _G.ProfessionsFrame then
+			_G.ProfessionsFrame = H.MakeProfessionsFrame()
+			H.loadedAddons.Blizzard_Professions = true
+			H.Event("ADDON_LOADED", "Blizzard_Professions")
+		end
+		ProfessionsFrame.shown = true
+		ProfessionsFrame:UpdateTabs()
+		return true
+	end,
+	CloseTradeSkill = function() ProfessionsFrame:Hide() end,
+}
 _G.date = os.date
 _G.UISpecialFrames = {}
 _G.InCombatLockdown = function() return H.combat == true end
@@ -277,6 +379,10 @@ function H.Load(root)
 	H.frames, H.bindings, H.timers, H.tickers = {}, {}, {}, {}
 	H.logShown = false
 	_G.XpieUI_Slash = nil -- globals start empty after a reload
+	_G.ProfessionsFrame, H.loadedAddons = nil, {}
+	for k, v in pairs(_G) do
+		if type(k) == "string" and k:find("^XpieFFF_") and type(v) == "table" and v.scripts then _G[k] = nil end
+	end
 	H.settingsPages = nil
 	local ns = {}
 	for _, f in ipairs(ReadToc(root .. "/XpieUI_FishingForFun.toc")) do

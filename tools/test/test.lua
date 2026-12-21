@@ -661,6 +661,86 @@ check(H.openedCategory == 77, "and fff still works beside it")
 H.Slash("")
 check(table.concat(H.chat, "\n"):find("/xui fffJournal", 1, true), "/fff on its own lists the commands, /xui form")
 
+-- 45. Journal Collection page: waters, grid, mystery slots, card; a tab on the Fishing window
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 48, {}, {}, {}, {}, {}
+H.professionID, H.noFishing = nil, nil
+FFF = H.Load(root)
+H.Slash("key SPACE")
+local waters = FFF:GetCollectionWaters()
+check(waters[1].id == "all" and waters[1].total == 44 and waters[1].caught == 0, "All waters first: 0 / 44")
+local loch
+for _, w in ipairs(waters) do if w.id == 48 then loch = w end end
+check(loch and loch.name == "Loch Modan" and loch.total > 0, "a water per zone with its fish count")
+for i = 3, #waters do
+	check(waters[i - 1].name <= waters[i].name, "waters after All are by name")
+end
+CatchWith(6291, 0.5)
+waters = FFF:GetCollectionWaters()
+check(waters[1].caught == 1, "a catch counts in All waters")
+local items = FFF:GetCollectionItems(48, true, true, "")
+local caughtOne, missing = 0, 0
+for _, e in ipairs(items) do if e.caught then caughtOne = caughtOne + 1 else missing = missing + 1 end end
+check(#items == loch.total and caughtOne == 1, "Loch Modan's grid: its fish, one caught")
+check(#FFF:GetCollectionItems(48, true, false, "") == 1, "caught only")
+check(#FFF:GetCollectionItems(48, false, true, "") == missing, "not caught only")
+check(#FFF:GetCollectionItems("all", true, true, "fish6291") == 1, "search finds a caught fish")
+local missingID
+for _, e in ipairs(items) do if not e.caught then missingID = e.item end end
+check(#FFF:GetCollectionItems("all", true, true, "fish" .. missingID) == 0, "search never finds an uncaught fish (no spoilers)")
+local mystery = FFF:GetMysteryTooltip(missingID)
+check(mystery[1] == "Not caught yet" and mystery[2]:find("Lives in", 1, true) and mystery[#mystery]:find("Click for its card", 1, true),
+	"uncaught tooltip: not caught, where it lives, click hint: " .. table.concat(mystery, " | "))
+local cardInfo = FFF:GetCollectionCard(missingID)
+check(cardInfo.title == "???" and cardInfo.icon == 134400 and not cardInfo.caught, "uncaught card stays a mystery")
+check(FFF:GetCollectionCard(6291).title == "Fish6291", "caught card has the fish's name")
+
+-- The tab: /xui fffJournal opens the Fishing window (loading its code) on our tab, same width
+check(ProfessionsFrame == nil, "Fishing window code not loaded yet")
+FFF:ToggleJournal()
+check(H.openedTradeSkill == 356 and ProfessionsFrame and ProfessionsFrame.tabs[1] == "Collection", "the journal key opens Fishing with a Collection tab")
+check(ProfessionsFrame:GetTab() == 2 and FFF:IsJournalShown(), "and on our tab")
+check(ProfessionsFrame.width == 942, "same width as the native Journal page: no resize")
+check(H.gridCells and #H.gridCells == 44, "the grid shows every fish: " .. tostring(H.gridCells and #H.gridCells))
+local cellCaught, cellMissing
+for _, c in ipairs(H.gridCells) do
+	if c.data.caught then cellCaught = c.frame else cellMissing = cellMissing or c.frame end
+end
+check(cellCaught.Name.text == "Fish6291" and cellMissing.Name.text == "???", "caught slot named, uncaught '???'")
+cellMissing.scripts.OnEnter(cellMissing)
+check(H.tooltip[1] == "Not caught yet", "hovering an uncaught slot")
+cellCaught.scripts.OnEnter(cellCaught)
+check(H.tooltip[1] == "item:6291" and H.tooltip[2] == "Click for its card", "hovering a caught slot: its item tooltip + hint")
+cellCaught.scripts.OnClick(cellCaught)
+check(XpieFFF_FishCard and XpieFFF_FishCard:IsShown(), "clicking opens its card")
+for _, row in ipairs(H.listRows) do
+	if row.data.id == 48 then row.frame.scripts.OnClick(row.frame) end
+end
+check(#H.gridCells == loch.total, "picking a water narrows the grid")
+-- Another profession: our tab hides, and leaves if it was open
+H.professionID = 185
+ProfessionsFrame:UpdateTabs()
+check(ProfessionsFrame.tabShown[2] == false and ProfessionsFrame:GetTab() == 1, "Cooking: no Collection tab, back to Blizzard's")
+H.professionID = nil
+ProfessionsFrame:UpdateTabs()
+check(ProfessionsFrame.tabShown[2] == true, "Fishing again: the tab is back")
+ProfessionsFrame:SetTab(2)
+FFF:ToggleJournal()
+check(not ProfessionsFrame:IsShown(), "the journal key closes it again")
+-- Own window instead (setting), after a reload
+XpieFFF_DB.settings.journal.standalone = true
+FFF = H.Load(root)
+FFF:ShowJournal()
+check(XpieFFF_JournalFrame and XpieFFF_JournalFrame:IsShown() and ProfessionsFrame == nil, "own window when set; Fishing window untouched")
+check(H.gridCells and #H.gridCells == 44, "with the same page")
+XpieFFF_DB.settings.journal.standalone = nil
+H.noFishing = true
+FFF = H.Load(root)
+FFF:ShowJournal()
+check(H.LastChat():find("didn't open", 1, true), "no Fishing: says so")
+H.noFishing = nil
+H.Slash("mode off")
+
 -- 39. Settings page: registered in Options > AddOns, values reach the log
 H.settingsPages = {}
 FFF = H.Load(root)

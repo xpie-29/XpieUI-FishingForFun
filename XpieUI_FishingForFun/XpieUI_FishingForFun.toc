@@ -25,5 +25,6 @@ LogWindow.lua
 Options.lua
 Tooltip.lua
 Journal.lua
+Collection.lua
 Export.lua
 Slash.lua

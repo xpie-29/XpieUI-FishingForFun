@@ -98,6 +98,7 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 | `Session.lua` | Session model, inactivity timeout, learned zone/pool data and collection counts. |
 | `OneKey.lua` | One-key cast and reel through override bindings, and fishing mode. |
 | `LogWindow.lua` | The Fishing log window (session log): Reputation-window look, skill bar, sections. |
+| `Collection.lua` | The journal's Collection page: a tab on the game's Fishing window (or its own window, a setting). `Journal.lua` holds the journal data. |
 | `Options.lua` | Settings page in Options > AddOns (`/xui fff`; one page: `/xui fffOptions log`, `journal`, `other`). |
 | `Libs/XpieUI_Slash.lua` | The XpieUI family's shared `/xui` command. Copied unchanged into every XpieUI addon. |
 | `Bindings.xml` | Key Bindings entries: toggle fishing mode, show/hide the log. |
@@ -237,13 +238,13 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 
 ## In-game test (Phase 2)
 
-1. `/fff journal` (or the new key binding): the window lists **Classic (Vanilla + Cataclysm)** with
-   0 / 44 at first. Names and icons may take a moment to load. Click a few fish: the detail shows the
-   weight range and where to find it. Try the search box and the filter button.
+1. `/xui fffJournal` (or the key binding) opens the game's Fishing window on a **Collection** tab (see 15).
+   Names and icons may take a moment to load. Click a few fish: the card shows the weight range and where
+   to find it.
 2. Fish somewhere with real fish. The first catch of each species prints "New fish for your journal".
    The session log shows each fish's heaviest weight.
 3. Keep fishing until a heavier one prints "New personal best".
-4. Open the journal on that fish: caught count, first-caught date, personal best with zone and date.
+4. Click that fish in the Collection: its card has the caught count, first-caught date, personal best.
    The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
 5. Hover the fish in your bags: the tooltip shows the **XpieUI - Fishing For Fun** lines. Hover a fish
    you haven't caught (Auction House or a link): weight range and "Times caught 0". Junk shows nothing.
@@ -263,7 +264,26 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     The log reads "Lure: <name> (+N)  next press". Press the key: the lure goes onto the pole (no cursor
     targeting). Press again: you cast. Try with the pole in the fishing tool slot and, if you have one, an old
     pole in the main hand. Turn it off under `/fff options` > Fishing: the key just casts.
-12. The title under the bar reads the subzone only and follows you into a new subzone. Open the journal with nothing selected to see your
-    all-time top spots, and on a fish for its best spots.
+12. The title under the bar reads only the subzone (the zone where there's none) and follows you into a
+    new subzone. A fish's card lists its best spots.
 14. `/xui fff` opens the settings; `/xui fffOptions journal` opens the Fishing Journal page; `/xui fffLog`
     toggles the log; `/xui` alone lists the XpieUI addons. `/fff` still works.
+15. **Collection tab** (Collection.lua). Before testing, turn on taint logging: `/console taintLog 1`, then
+    `/reload`.
+    - `/xui fffJournal` opens the Fishing window on **Collection**; the bottom tabs read Journal, Collection.
+      Switching between them must not resize the window (both 942 wide; minimized mode hides the tabs).
+    - Left: **All waters 0/44** and a zone per water with caught/total; the selected one is highlighted.
+    - Grid: Toy Box-style slots. Caught fish: gold border, name, "Best x lb". Uncaught: dark slot, "???".
+      Columns follow the width.
+    - Hover an uncaught slot: "Not caught yet / Lives in N waters / Click for its card". Hover a caught one:
+      its normal item tooltip (with our lines) plus "Click for its card".
+    - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape
+      closes it; so does leaving the tab.
+    - Search only finds fish you've caught. The filter button (top right) toggles Caught / Not caught yet.
+    - Open Cooking (or any other profession): no Collection tab. Back to Fishing: it's there again.
+    - `/xui fffJournal` again closes the window.
+    - **Taint check:** with the window opened through our tab, go into combat and open/close your bags,
+      spellbook and talents, and use action bars. Any "Interface action failed because of an AddOn" or a
+      red error naming XpieUI? Afterwards check `Logs/taint.log` in the WoW folder for `XpieUI_FishingForFun`.
+      If taint shows up: Settings > Fishing Journal > **Open in its own window** + `/reload` uses our own
+      window (same page) and leaves the Fishing window alone. Turn taint logging off: `/console taintLog 0`.
