@@ -18,6 +18,7 @@ local ACCOUNT_DEFAULTS = {
 		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
+		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
 		announce = true,        -- chat lines for new fish and new personal bests
 		journal = {},           -- journal window position
 		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).

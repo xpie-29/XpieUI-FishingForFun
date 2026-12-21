@@ -190,6 +190,12 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
   `C_PaperDollInfo.GetTemporaryEnchantmentInfo` on `"FishingToolSlot"`. `tools/build-core-data.lua` builds
   `Data/Lures.lua` (enchant → bonus, items) from the client tables.
+- **Auto-lure** (setting, on by default): in fishing mode with a pole equipped and no lure on it, the
+  fishing key applies the best lure in your bags for this zone, and the next press casts. The cast button
+  switches to `type=item` + `target-slot=<pole slot>` (SecureActionButtonTemplate uses the item, then sends
+  its item-target to that slot). Lures tied to another expansion's line, equippable lures (fishing hats) and
+  lures on cooldown are skipped; nothing is offered for 5 s after a lure lands. The log's Lure row shows
+  "<lure> (+N)  next press" while one is queued.
 - **Fishing skill** is per expansion (Classic Fishing ... Midnight Fishing). `Data/Zones.lua` maps every zone
   to its expansion (`UiMap.ContentTuningID` → `ContentTuning.ExpansionID`; old capitals count as Classic), and
   `C_TradeSkillUI.GetProfessionInfoBySkillLineID` gives level, max and the skill modifier. The gear bonus is
@@ -219,6 +225,10 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     Khaz Algar zones the bar switches to that expansion's fishing line.
 11. Gear bonus appears only with fishing gear on. `/fff debug` prints the raw skill modifier: check whether it
     includes the lure (if a lure makes the gear bonus drop, tell Claude).
+13. Auto-lure: take the lure off (or let it run out) with a lure in your bags, fishing key set, fishing mode on.
+    The log reads "Lure: <name> (+N)  next press". Press the key: the lure goes onto the pole (no cursor
+    targeting). Press again: you cast. Try with the pole in the fishing tool slot and, if you have one, an old
+    pole in the main hand. Turn it off under `/fff options` > Fishing: the key just casts.
 12. Current Spot reads "Zone: Subzone" with this session's count on the right, and follows you into a new
     subzone (count 0 until you catch there). Open the journal with nothing selected to see your
     all-time top spots, and on a fish for its best spots.

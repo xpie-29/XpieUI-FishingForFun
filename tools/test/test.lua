@@ -409,6 +409,56 @@ check(XpieFFF_CharDB.schemaVersion == 2, "char schema 2")
 FFF = H.Load(root)
 check(XpieFFF_DB.spots["27\tNew Tinkertown"].count == 3, "backfill runs once")
 
+-- 40. Auto-lure: with no lure on the pole, the fishing key applies the best bag lure for the zone, then casts
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped = 37, {}, {}, {}, {}
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.Slash("mode on")
+local button = H.CastButton()
+check(button.attrs.type == "spell", "no lure in bags: the key casts")
+H.bags[6529], H.bags[6533] = 3, 1 -- Shiny Bauble +3, Aquadynamic Fish Attractor +9
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell", "no pole equipped: no auto-lure")
+H.equipped[H.FISHING_TOOL_SLOT] = 6256
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "item" and button.attrs.item == "item:6533" and button.attrs["target-slot"] == H.FISHING_TOOL_SLOT,
+	"pole equipped: the key applies the best lure to the pole: " .. tostring(button.attrs.item))
+local lureRow = Row("Lure:")
+check(lureRow and lureRow.left:find("Fish6533", 1, true) and lureRow.right:find("next press", 1, true), "log shows the lure about to go on")
+H.cooldowns[6533] = { 100, 60 }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6529", "a lure on cooldown is skipped")
+H.cooldowns[6533] = nil
+H.bags[223979] = 1 -- Khaz Algar lure, +20 to Khaz Algar fishing only
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6533", "another expansion's lure doesn't count in Elwynn")
+H.bags[88710], H.equippable[88710] = 1, true -- Nat's Hat (+10): equipping it isn't applying a lure
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6533", "equippable lures are left out")
+H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 8089) -- the Attractor's spell lands
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 600000, chargesRemaining = 0, hasExpirationTime = true }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell" and button.attrs["target-slot"] == nil, "lure on: the key casts again")
+H.enchants = {}
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell", "no second lure right after one was applied")
+H.gtime = H.gtime + 10
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6533", "lure expired: the key applies a new one")
+H.equipped = { [16] = 6256 }
+H.itemClass[6256] = { 2, 20 }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs["target-slot"] == 16, "an old pole in the main hand gets the lure")
+H.Slash("options")
+H.settings.XPIEFFF_AUTO_LURE.set(false)
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell", "auto-lure off in settings")
+H.settings.XPIEFFF_AUTO_LURE.set(true)
+H.Slash("mode off")
+check(button.attrs.type == "spell", "fishing mode off: back to a plain cast")
+H.bags, H.equipped, H.itemClass[6256] = {}, {}, nil
+
 -- 39. Settings page: registered in Options > AddOns, values reach the log
 FFF = H.Load(root)
 check(H.settingsCategory and H.settingsCategory.name == FFF.DISPLAY_NAME, "settings category registered")

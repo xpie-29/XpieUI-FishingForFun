@@ -37,6 +37,9 @@ local function NewFrame(_, name, _, template)
 	f.RegisterUnitEvent = f.RegisterEvent
 	function f:UnregisterEvent(e) self.events[e] = nil end
 	function f:SetScript(k, fn) self.scripts[k] = fn end
+	f.attrs = {}
+	function f:SetAttribute(k, v) self.attrs[k] = v end
+	function f:GetAttribute(k) return self.attrs[k] end
 	function f:GetName() return name end
 	function f:Show()
 		self.shown = true
@@ -89,7 +92,18 @@ _G.C_Item = {
 	GetItemNameByID = function(id) return "Fish" .. id end,
 	GetItemQualityByID = function() return 1 end,
 	RequestLoadItemDataByID = noop,
+	GetItemCount = function(id) return H.bags[id] or 0 end,
+	IsEquippableItem = function(id) return H.equippable[id] == true end,
 }
+-- Auto-lure fakes: H.bags[itemID] = count, H.equipped[slot] = itemID, H.cooldowns[itemID] = { start, duration }.
+H.bags, H.equipped, H.equippable, H.cooldowns = {}, {}, {}, {}
+_G.GetInventoryItemID = function(_, slot) return H.equipped[slot] end
+_G.C_Container = { GetItemCooldown = function(id) local c = H.cooldowns[id] or { 0, 0 }; return c[1], c[2], true end }
+function H.CastButton()
+	for _, f in ipairs(H.frames) do
+		if f.name == "XpieFFF_CastButton" then return f end
+	end
+end
 _G.ITEM_QUALITY_COLORS = { [1] = { hex = "|cffffffff" } }
 _G.C_Timer = {
 	After = function(_, fn) H.timers[#H.timers + 1] = fn end,
@@ -100,7 +114,8 @@ _G.C_Timer = {
 		return t
 	end,
 }
-_G.Enum = { LootSlotType = { Item = 1 }, UIMapType = { Zone = 3 }, TooltipDataType = { Item = 0 } }
+_G.Enum = { LootSlotType = { Item = 1 }, UIMapType = { Zone = 3 }, TooltipDataType = { Item = 0 },
+	ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Fishingpole = 20 } }
 _G.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) H.tooltipPostCall = fn end }
 _G.UnitFullName = function() return "Tester", "TestRealm" end
 _G.INVSLOT_MAINHAND = 16

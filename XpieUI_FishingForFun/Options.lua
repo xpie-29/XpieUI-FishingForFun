@@ -58,6 +58,10 @@ local function Build()
 	layout:AddInitializer(CreateSettingsButtonInitializer(L["Window position and size"], L["Reset"],
 		function() FFF:ResetLogWindow() end, L["Puts the fishing log back at its default place and size."], true))
 
+	Header(layout, L["Fishing"])
+	Settings.CreateCheckbox(category, Proxy("AUTO_LURE", Bool, L["Apply lures automatically"], true,
+		GeneralValue("autoLure")), L["With no lure on your fishing pole, the fishing key applies the best lure in your bags for this zone first, then casts on the next press."])
+
 	Header(layout, L["Journal"])
 	Settings.CreateCheckbox(category, Proxy("ANNOUNCE", Bool, L["Announce new fish and personal bests"], true,
 		GeneralValue("announce")), L["Prints a chat line when you catch a fish new to your journal or beat a personal best."])

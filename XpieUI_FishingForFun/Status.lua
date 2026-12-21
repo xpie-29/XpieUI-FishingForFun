@@ -17,6 +17,7 @@ local FFF = ns.FFF
 local L = ns.L
 
 local fishingToolSlot
+local lureAppliedAt -- GetTime() of the last lure you applied (auto-lure waits a moment after one)
 
 local function PoleSlots()
 	if fishingToolSlot == nil then
@@ -48,6 +49,62 @@ function FFF:GetLure()
 	return nil
 end
 
+-- The slot holding your fishing pole: the profession tool slot, or an old pole in the main hand.
+local function PoleSlot()
+	local tool, mainHand = PoleSlots()
+	if tool and GetInventoryItemID("player", tool) then
+		return tool
+	end
+	local item = GetInventoryItemID("player", mainHand)
+	if item then
+		local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(item)
+		if class == Enum.ItemClass.Weapon and subclass == Enum.ItemWeaponSubclass.Fishingpole then
+			return mainHand
+		end
+	end
+	return nil
+end
+
+-- Auto-lure: the lure the fishing key should apply now, or nil.
+--   { item = itemID, skill = n, slot = pole inventory slot }
+-- Only when the setting is on, a pole is equipped and it has no lure. Picks the bag lure with the
+-- most skill for this zone: lures tied to one expansion's line (Khaz Algar, Midnight) count only
+-- there. Equippable lures (the fishing hats) are left out: the secure button would equip them
+-- instead of using them. Lures on cooldown are skipped, and none is offered for a few seconds
+-- after one was applied, so a press while the enchant arrives doesn't spend a second lure.
+local AFTER_APPLY_SECONDS = 5
+function FFF:GetAutoLure()
+	if not self.db.settings.autoLure or self:GetLure() then
+		return nil
+	end
+	if lureAppliedAt and GetTime() - lureAppliedAt < AFTER_APPLY_SECONDS then
+		return nil
+	end
+	local slot = PoleSlot()
+	if not slot then
+		return nil
+	end
+	local map = C_Map.GetBestMapForUnit("player")
+	local expansion = map and self.ZONE_EXPANSION[self.GetZoneMapID(map)]
+	local zoneLine = expansion and self.FISHING_SKILL_LINES[expansion]
+	local best
+	for _, lure in pairs(self.LURE_ENCHANTS) do
+		local skill = (lure.line == nil or lure.line == zoneLine) and lure.skill or 0
+		if skill > 0 and (not best or skill > best.skill) then
+			for _, item in ipairs(lure.items) do
+				if C_Item.GetItemCount(item) > 0 and not C_Item.IsEquippableItem(item) then
+					local start, duration = C_Container.GetItemCooldown(item)
+					if not (start and start > 0 and duration and duration > 1.5) then
+						best = { item = item, skill = skill, slot = slot }
+						break
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
 -- Remember which lure item was used, so the log names it exactly (several share one enchant).
 function FFF:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if self.IsSecret(spellID) or not self.dbWritable then
@@ -60,6 +117,7 @@ function FFF:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	for enchant, lure in pairs(self.LURE_ENCHANTS) do
 		for _, id in ipairs(lure.items) do
 			if id == item then
+				lureAppliedAt = GetTime()
 				self.charDB.lastLure = { enchant = enchant, item = item }
 				self:Fire("STATUS_CHANGED")
 				return

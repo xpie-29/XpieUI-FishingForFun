@@ -96,6 +96,10 @@ function FFF:GetLogSections()
 	if lure then
 		local name = lure.item and ItemText(lure.item) or L["Lure"]
 		Add(L["Lure: %s (+%d)"]:format(name, lure.skill), lure.remaining and FormatDuration(lure.remaining) or nil)
+	elseif self:GetPendingLure() then
+		-- Auto-lure: the fishing key's next press applies this one.
+		Add(L["Lure: %s (+%d)"]:format(ItemText(self:GetPendingLure()), self:GetAutoLure() and self:GetAutoLure().skill or 0),
+			GRAY .. L["next press"] .. "|r")
 	else
 		Add(L["Lure"], GRAY .. L["None"] .. "|r")
 	end
