@@ -3,12 +3,13 @@
 --   - a fishing skill bar where the Reputation window has its filter dropdown, made from the
 --     cast bar's art (ui-castingbar-*: background, frame, and the blue "applying crafting" fill
 --     the game shows while you apply a lure, without its spark), after the fishing journal's bar
---   - a scroll list of section headers (the Options_ListExpand_* art ReputationHeaderTemplate uses,
---     without the +/- since sections don't collapse) with data rows below them
+--   - under the bar, a full-width title: where you're fishing ("Zone: Subzone")
+--   - a scroll list of collapsible section headers (the Options_ListExpand_* art and +/- that
+--     ReputationHeaderTemplate uses) with data rows below them; settings.log.collapsed remembers them
 -- Sections:
 --   Session: status (one colored line), then time / casts / fish / fish per hour in two columns,
 --            then the pole and its bonus, the lure and its timer, and the gear bonus
---   Catches, and Current Spot (the subzone, with the session's catches there)
+--   Catches
 -- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
@@ -27,6 +28,7 @@ local ROW_INDENT = 4 -- rows line up with their header's edge: width goes to the
 local ROW_PAD = 4    -- right edge
 local COLUMN_GAP = 12 -- between the two columns of a two-column row
 local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
+local TITLE_SIDE = 12 -- the spot title runs the full width under the bar
 local MAX_FISH_LINES = 15
 local FISHING_ICON = 4620674 -- the fishing profession icon (SkillLine.SpellIconFileID)
 
@@ -58,11 +60,15 @@ local function Metrics()
 		return math.min(high, math.max(low, value or default))
 	end
 	local spacing = Size(log.lineSpacing, FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX, 8)
-	return {
+	local m = {
 		header = math.max(16, Size(log.headerSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + spacing + 6),
 		row = Size(log.textSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + spacing,
 		bar = math.max(16, Size(log.barSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + 6),
+		-- The spot title sits below the bar (and the portrait circle) and uses the header font.
+		title = Size(log.headerSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + 6,
 	}
+	m.titleTop = BAR_TOP + math.max(22, m.bar + 4) + 4
+	return m
 end
 
 local FormatDuration = FFF.FormatDuration
@@ -190,15 +196,25 @@ function FFF:GetLogSections()
 		sections[#sections + 1] = catches
 	end
 
-	local spotName, spotCount
-	if s then
-		spotName, spotCount = self:GetCurrentSpot(s)
-	end
-	if spotName then
-		sections[#sections + 1] = { id = "spot", title = L["Current Spot"],
-			rows = { { left = spotName, right = tostring(spotCount) } } }
-	end
 	return sections
+end
+
+-- The title under the skill bar: where the session is ("Zone: Subzone", see GetCurrentSpot), or
+-- where you stand when there's no session.
+function FFF:GetLogTitle()
+	local s = self:GetLatestSession()
+	local name = s and self:GetCurrentSpot(s)
+	if not name then
+		local here = self:GetPlayerLocation()
+		name = (here.zoneMap or here.zone) and self.SpotName(here.zoneMap, here.zone, here.subzone)
+	end
+	return name or ""
+end
+
+local function Collapsed()
+	local log = FFF.db.settings.log
+	log.collapsed = log.collapsed or {}
+	return log.collapsed
 end
 
 -- Flat rows (section titles included), for tests and anything that wants plain text.
@@ -272,26 +288,26 @@ end
 
 local CAP_WIDTH = 12
 
+-- Width of an atlas at its own size, so caps keep their shape when the header's height changes.
+local function AtlasWidth(atlas)
+	local info = C_Texture.GetAtlasInfo(atlas)
+	return info and info.width or CAP_WIDTH
+end
+
 local function InitHeader(header, data)
 	if not header.Name then
-		-- The Reputation header art. Its right caps carry the +/- icon, so the right end is the
-		-- left cap mirrored instead.
+		-- The Reputation header art: left cap, stretched middle, and a right cap carrying the +/-.
 		header.Left = header:CreateTexture(nil, "BACKGROUND")
 		header.Left:SetAtlas("Options_ListExpand_Left")
 		header.Left:SetPoint("TOPLEFT")
 		header.Left:SetPoint("BOTTOMLEFT")
-		header.Left:SetWidth(CAP_WIDTH)
+		header.Left:SetWidth(AtlasWidth("Options_ListExpand_Left"))
 		header.Right = header:CreateTexture(nil, "BACKGROUND")
 		header.Right:SetPoint("TOPRIGHT")
 		header.Right:SetPoint("BOTTOMRIGHT")
-		header.Right:SetWidth(CAP_WIDTH)
-		local info = C_Texture.GetAtlasInfo("Options_ListExpand_Left")
-		if info then
-			header.Right:SetTexture(info.file)
-			header.Right:SetTexCoord(info.rightTexCoord, info.leftTexCoord, info.topTexCoord, info.bottomTexCoord)
-			header.Left:SetWidth(info.width)
-			header.Right:SetWidth(info.width)
-		end
+		header.Highlight = header:CreateTexture(nil, "HIGHLIGHT")
+		header.Highlight:SetAllPoints()
+		header.Highlight:SetColorTexture(1, 1, 1, 0.06)
 		header.Middle = header:CreateTexture(nil, "BACKGROUND")
 		header.Middle:SetAtlas("_Options_ListExpand_Middle")
 		header.Middle:SetPoint("TOPLEFT", header.Left, "TOPRIGHT")
@@ -301,10 +317,19 @@ local function InitHeader(header, data)
 		header.Name:SetJustifyH("LEFT")
 		header.Name:SetWordWrap(false)
 		header.Name:SetPoint("LEFT", 10, 0)
-		header.Name:SetPoint("RIGHT", -10, 0)
-		header:EnableMouse(false)
+		header.Name:SetPoint("RIGHT", header.Right, "LEFT")
+		header:SetScript("OnClick", function(self)
+			local collapsed = Collapsed()
+			collapsed[self.sectionID] = not collapsed[self.sectionID] or nil
+			FFF:RefreshLog()
+		end)
 	end
+	header.sectionID = data.id
 	header.Name:SetText(data.title)
+	-- The right cap shows + when collapsed, - when open (as on the Reputation headers).
+	local cap = data.collapsed and "Options_ListExpand_Right" or "Options_ListExpand_Right_Expanded"
+	header.Right:SetAtlas(cap)
+	header.Right:SetWidth(AtlasWidth(cap))
 end
 
 local function RowText(row, justify)
@@ -354,11 +379,16 @@ local function Refresh()
 		return
 	end
 	UpdateSkillBar()
+	frame.spotTitle:SetText(FFF:GetLogTitle())
+	local collapsed = Collapsed()
 	local elements = {}
 	for _, section in ipairs(FFF:GetLogSections()) do
-		elements[#elements + 1] = { header = true, id = section.id, title = section.title }
-		for _, row in ipairs(section.rows) do
-			elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells }
+		local isCollapsed = collapsed[section.id] == true
+		elements[#elements + 1] = { header = true, id = section.id, title = section.title, collapsed = isCollapsed }
+		if not isCollapsed then
+			for _, row in ipairs(section.rows) do
+				elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells }
+			end
 		end
 	end
 	scrollView:SetDataProvider(CreateDataProvider(elements), ScrollBoxConstants.RetainScrollPosition)
@@ -408,9 +438,13 @@ function FFF:ApplyLogSettings()
 	end
 	local m = Metrics()
 	skillBar:SetHeight(m.bar)
+	frame.spotTitle:ClearAllPoints()
+	frame.spotTitle:SetPoint("TOPLEFT", TITLE_SIDE, -m.titleTop)
+	frame.spotTitle:SetPoint("TOPRIGHT", -TITLE_SIDE, -m.titleTop)
+	frame.spotTitle:SetHeight(m.title)
 	-- The list starts below the bar; at default sizes that's where ButtonFrameTemplate puts its inset.
 	if frame.Inset then
-		frame.Inset:SetPoint("TOPLEFT", 4, -(BAR_TOP + math.max(22, m.bar + 4) + 8))
+		frame.Inset:SetPoint("TOPLEFT", 4, -(m.titleTop + m.title + 4))
 	end
 	resizeButton:SetShown(not log.locked)
 	Refresh()
@@ -464,6 +498,12 @@ local function Create()
 
 	-- The skill bar sits where the Reputation window has its filter dropdown.
 	skillBar = CreateSkillBar(frame)
+
+	-- Where you're fishing, full width under the bar.
+	frame.spotTitle = frame:CreateFontString(nil, "OVERLAY")
+	frame.spotTitle:SetFontObject(fonts.header.object)
+	frame.spotTitle:SetJustifyH("CENTER")
+	frame.spotTitle:SetWordWrap(false)
 
 	-- Blizzard's corner grip (the chat frame's), hidden while locked.
 	resizeButton = CreateFrame("Button", nil, frame, "PanelResizeButtonTemplate")

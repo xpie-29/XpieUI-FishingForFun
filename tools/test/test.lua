@@ -368,26 +368,39 @@ H.skills[2592].maxSkillLevel = 0
 check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
 H.skills[2592].maxSkillLevel = 300
 
--- 37. Current Spot: "Zone: Subzone" in the log with the session's count there; spots kept forever in the account
+-- 37. The log's title is where you're fishing ("Zone: Subzone"); spots kept forever in the account
 CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
-local spotRow = Row("Lakeshire")
-check(spotRow and spotRow.right == "3", "current spot row: " .. (spotRow and (spotRow.left .. " = " .. tostring(spotRow.right)) or "none"))
-check(RowIndex("Lure") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Current Spot"), "session, then catches, then current spot")
+check(FFF:GetLogTitle() == "Elwynn Forest: Lakeshire", "title: where you're fishing: " .. FFF:GetLogTitle())
+local sections = FFF:GetLogSections()
+check(#sections == 2 and sections[1].id == "session" and sections[2].id == "catches", "sections: session, catches (no spot section)")
 H.Slash("log"); FFF:RefreshLog(); H.Slash("log"); H.Slash("log")
 for _, row in ipairs(H.listRows) do
 	check(row.data.header and row.frame.Name or row.frame.Left and not rawget(row.frame.Left, "isTexture"), "header and row frames never mix")
 end
-local sections = FFF:GetLogSections()
-check(#sections == 3 and sections[3].id == "spot" and #sections[3].rows == 1, "one current spot row")
+-- Clicking a header collapses its section, and again opens it; remembered in settings.
+local function HeaderFrame(id)
+	for _, row in ipairs(H.listRows) do
+		if row.data.header and row.data.id == id then return row end
+	end
+end
+if not H.logShown then H.Slash("log") end
+local rowsOpen = #H.listRows
+HeaderFrame("catches").frame.scripts.OnClick(HeaderFrame("catches").frame)
+check(XpieFFF_DB.settings.log.collapsed.catches == true and HeaderFrame("catches").data.collapsed, "catches collapses")
+check(#H.listRows == rowsOpen - 2, "its rows are hidden: " .. #H.listRows .. " of " .. rowsOpen)
+HeaderFrame("catches").frame.scripts.OnClick(HeaderFrame("catches").frame)
+check(not XpieFFF_DB.settings.log.collapsed.catches and #H.listRows == rowsOpen, "and opens again")
+HeaderFrame("session").frame.scripts.OnClick(HeaderFrame("session").frame)
+check(XpieFFF_DB.settings.log.collapsed.session == true, "session collapses too")
+HeaderFrame("session").frame.scripts.OnClick(HeaderFrame("session").frame)
 H.subzone = "Stonewatch Falls"
-spotRow = Row("Stonewatch Falls")
-check(spotRow and spotRow.right == "0" and not Row("Lakeshire"), "walking to a new subzone: the spot follows, count 0")
+check(FFF:GetLogTitle() == "Elwynn Forest: Stonewatch Falls", "walking to a new subzone: the title follows")
 H.subzone = "Lakeshire"
 local spot = XpieFFF_DB.spots["37\tLakeshire"]
 check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
 H.Slash("stop")
 H.subzone = "Somewhere Else"
-check(Row("Lakeshire") and Row("Lakeshire").right == "3", "ended session keeps its last catch's spot")
+check(FFF:GetLogTitle() == "Elwynn Forest: Lakeshire", "ended session keeps its last catch's spot as the title")
 H.subzone = "Lakeshire"
 FFF = H.Load(root)
 CatchWith(6303, 0.5)

@@ -180,14 +180,15 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   game gives no subzone ID for the player's position).
 - **Fishing log** (the session log window) looks like Blizzard's Reputation window: `ButtonFrameTemplate`
   with the fishing icon as portrait, a skill bar where Reputation has its filter dropdown, and sections
-  (Session, Catches, Current Spot) with Reputation's header art, minus the +/- (sections don't collapse).
+  (Session, Catches) with Reputation's header art and +/-: click to collapse, remembered in
+  `settings.log.collapsed`. Under the bar, a full-width title in the header font: where you're fishing
+  ("Zone: Subzone"; the last catch's spot once the session ended; where you stand with no session).
   Session: one colored Status line (most important first: in combat, swimming / flying, bobber out, moving
   away N / 100 yd, idle with a countdown to the timeout, applying lure, no fishing key, ready to cast; after
   the session "Ended: moved away / idle / stopped"), then time, casts, fish and fish/hour in two columns,
   then the pole and its own bonus (`Data/Lures.lua` FISHING_GEAR, from equip effects), the lure, and the
   gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
-  Current Spot is the subzone (or the zone, where there's none) where you stand while the session runs (its catches there, 0 if none yet), and the last
-  catch's spot once it has ended. It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
+  It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
   The skill bar is a StatusBar in the cast bar's art
   (`ui-castingbar-background` / `-frame`, and `-filling-applyingcrafting`: the blue fill of a tradeskill cast like
   applying a lure), no spark.
@@ -232,7 +233,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
    Claude or a file, and it can go back into the pack.
 8. Key Bindings shows the third binding, **Show or hide the journal**.
 9. The window is titled "Fishing log": fishing icon in the portrait circle, a skill bar reading e.g.
-   "Classic Fishing 42/300", and Session / Catches / Current Spot headers with no +/- and no click action.
+   "Classic Fishing 42/300", the spot title under it, and Session / Catches headers that collapse with +/-.
    Drag it, resize it from the bottom-right grip (it stops at the min and max), `/reload`: same place and size.
    `/fff options`: lock it (no drag, grip hidden), change each font size and watch the log follow, Reset.
 10. Lure: "None" without one. Apply a lure: its name, bonus and a counting-down timer. In Midnight or
@@ -243,6 +244,5 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     The log reads "Lure: <name> (+N)  next press". Press the key: the lure goes onto the pole (no cursor
     targeting). Press again: you cast. Try with the pole in the fishing tool slot and, if you have one, an old
     pole in the main hand. Turn it off under `/fff options` > Fishing: the key just casts.
-12. Current Spot reads "Zone: Subzone" with this session's count on the right, and follows you into a new
-    subzone (count 0 until you catch there). Open the journal with nothing selected to see your
+12. The title under the bar reads "Zone: Subzone" and follows you into a new subzone. Open the journal with nothing selected to see your
     all-time top spots, and on a fish for its best spots.
