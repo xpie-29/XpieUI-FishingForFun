@@ -184,7 +184,8 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Current Spot is where you stand while the session runs (its catches there, 0 if none yet), and the last
   catch's spot once it has ended. It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
   The skill bar is a StatusBar in the cast bar's art
-  (`ui-castingbar-background` / `-filling-channel` / `-frame`, no spark) with a see-through blue over the fill.
+  (`ui-castingbar-background` / `-frame`, and `-filling-applyingcrafting`: the blue fill of a tradeskill cast like
+  applying a lure), no spark.
 - **Settings** (`Options.lua`, Options > AddOns, `/fff options`): a main category that expands to pages.
   Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
   skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).

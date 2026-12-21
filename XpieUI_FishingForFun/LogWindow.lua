@@ -1,8 +1,8 @@
 -- The fishing log (the session log window), styled after Blizzard's Reputation window:
 --   - ButtonFrameTemplate: rock background, portrait circle (the fishing icon), title, close button
 --   - a fishing skill bar where the Reputation window has its filter dropdown, made from the
---     cast bar's art (ui-castingbar-*: background, the channel fill without its spark, frame) with
---     a see-through blue over the fill, after the fishing journal's skill bar
+--     cast bar's art (ui-castingbar-*: background, frame, and the blue "applying crafting" fill
+--     the game shows while you apply a lure, without its spark), after the fishing journal's bar
 --   - a scroll list of section headers (the Options_ListExpand_* art ReputationHeaderTemplate uses,
 --     without the +/- since sections don't collapse) with data rows below them
 -- Sections: Session (status, time, casts, fish, fish/hour, lure, gear bonus), Catches, Current Spot.
@@ -162,18 +162,17 @@ function FFF:GetSkillBarText()
 end
 
 ---------------------------------------------------------------------------
--- Skill bar: a StatusBar dressed in the cast bar's art (CastingBarFrameBaseTemplate anchors), the
--- green channel fill with no spark and a see-through blue laid over it.
+-- Skill bar: a StatusBar dressed in the cast bar's art (CastingBarFrameBaseTemplate anchors), with
+-- the fill of CastingBarType.ApplyingCrafting (CastingBarFrame.lua, 12.1.7): the blue bar of a
+-- tradeskill cast such as applying a lure. No spark.
 ---------------------------------------------------------------------------
-
-local BLUE_HUE = { 0.15, 0.4, 1, 0.55 }
 
 local function CreateSkillBar(parent)
 	local bar = CreateFrame("StatusBar", nil, parent)
 	-- Inset by the border's 2 px overhang.
 	bar:SetPoint("TOPLEFT", BAR_LEFT + 2, -(BAR_TOP + 2))
 	bar:SetPoint("TOPRIGHT", -(BAR_RIGHT + 2), -(BAR_TOP + 2))
-	bar:SetStatusBarTexture("ui-castingbar-filling-channel")
+	bar:SetStatusBarTexture("ui-castingbar-filling-applyingcrafting")
 	bar:SetMinMaxValues(0, 1)
 	bar:SetValue(0)
 
@@ -181,13 +180,6 @@ local function CreateSkillBar(parent)
 	bar.background:SetAtlas("ui-castingbar-background")
 	bar.background:SetPoint("TOPLEFT", -1, 1)
 	bar.background:SetPoint("BOTTOMRIGHT", 1, -1)
-
-	local fill = bar:GetStatusBarTexture()
-	bar.hue = bar:CreateTexture(nil, "ARTWORK", nil, 2)
-	bar.hue:SetColorTexture(unpack(BLUE_HUE))
-	if fill then
-		bar.hue:SetAllPoints(fill)
-	end
 
 	bar.border = bar:CreateTexture(nil, "ARTWORK", nil, 4)
 	bar.border:SetAtlas("ui-castingbar-frame")
@@ -204,7 +196,6 @@ local function UpdateSkillBar()
 	local text, fill = FFF:GetSkillBarText()
 	skillBar.text:SetText(text)
 	skillBar:SetValue(fill or 0)
-	skillBar.hue:SetShown((fill or 0) > 0)
 end
 
 ---------------------------------------------------------------------------
