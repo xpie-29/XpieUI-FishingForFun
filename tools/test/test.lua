@@ -373,6 +373,10 @@ CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
 local spotRow = Row("Elwynn Forest: Lakeshire")
 check(spotRow and spotRow.right == "3", "current spot row: " .. (spotRow and (spotRow.left .. " = " .. tostring(spotRow.right)) or "none"))
 check(RowIndex("Lure") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Current Spot"), "session, then catches, then current spot")
+H.Slash("log"); FFF:RefreshLog(); H.Slash("log"); H.Slash("log")
+for _, row in ipairs(H.listRows) do
+	check(row.data.header and row.frame.Name or row.frame.Left and not rawget(row.frame.Left, "isTexture"), "header and row frames never mix")
+end
 local sections = FFF:GetLogSections()
 check(#sections == 3 and sections[3].id == "spot" and #sections[3].rows == 1, "one current spot row")
 H.subzone = "Stonewatch Falls"
@@ -421,6 +425,17 @@ H.bags[6529], H.bags[6533] = 3, 1 -- Shiny Bauble +3, Aquadynamic Fish Attractor
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.type == "spell", "no pole equipped: no auto-lure")
 H.equipped[H.FISHING_TOOL_SLOT] = 6256
+H.skills[2592] = { professionName = "Classic Fishing", skillLevel = 51, maxSkillLevel = 300, skillModifier = 0 }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6529", "Classic Fishing 51: the Attractor (needs 100) is skipped, Shiny Bauble goes on")
+H.bags[6530] = 2 -- Nightcrawlers +5, needs Fishing 50
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6530", "Nightcrawlers (Fishing 50) usable with Classic Fishing 51")
+H.skills[2592].skillLevel = 49
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6529", "Classic Fishing 49: Nightcrawlers skipped too")
+H.bags[6530] = nil
+H.skills[2592].skillLevel = 100
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.type == "item" and button.attrs.item == "item:6533" and button.attrs["target-slot"] == H.FISHING_TOOL_SLOT,
 	"pole equipped: the key applies the best lure to the pole: " .. tostring(button.attrs.item))
@@ -460,8 +475,10 @@ check(button.attrs.type == "spell", "fishing mode off: back to a plain cast")
 H.bags, H.equipped, H.itemClass[6256] = {}, {}, nil
 
 -- 39. Settings page: registered in Options > AddOns, values reach the log
+H.settingsPages = {}
 FFF = H.Load(root)
 check(H.settingsCategory and H.settingsCategory.name == FFF.DISPLAY_NAME, "settings category registered")
+check(table.concat(H.settingsPages, ",") == "Fishing Log,Fishing Journal,Other", "pages under the main category: " .. table.concat(H.settingsPages, ","))
 H.Slash("options")
 check(H.openedCategory == 77, "/fff options opens it")
 local text = H.settings.XPIEFFF_LOG_TEXT_SIZE
@@ -474,6 +491,17 @@ check(H.fonts.XpieFFF_LogHeaderFont == 18 and H.fonts.XpieFFF_LogBarFont == 10, 
 XpieFFF_DB.settings.log.textSize = 99
 FFF:ApplyLogSettings()
 check(H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "font size clamped")
+local function RowExtent()
+	for _, row in ipairs(H.listRows) do
+		if not row.data.header then return row.extent end
+	end
+end
+H.Slash("log")
+check(RowExtent() == FFF.LOG_FONT_MAX + 8, "row height: text size (clamped) + line spacing")
+H.settings.XPIEFFF_LOG_LINE_SPACING.set(0)
+check(XpieFFF_DB.settings.log.lineSpacing == 0 and RowExtent() == FFF.LOG_FONT_MAX, "line spacing 0 packs rows")
+H.settings.XPIEFFF_LOG_LINE_SPACING.set(8)
+H.Slash("log")
 H.settings.XPIEFFF_LOG_LOCKED.set(true)
 check(XpieFFF_DB.settings.log.locked == true, "lock saved")
 H.Slash("log")

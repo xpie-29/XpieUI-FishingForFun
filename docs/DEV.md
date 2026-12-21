@@ -183,8 +183,12 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   (Session, Catches, Current Spot) with Reputation's header art, minus the +/- (sections don't collapse).
   Current Spot is where you stand while the session runs (its catches there, 0 if none yet), and the last
   catch's spot once it has ended. It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
-- **Settings** (`Options.lua`, Options > AddOns, `/fff options`): lock the log, show it when fishing starts,
-  header / text / skill bar font sizes (8-20, default 12), reset the log's position and size, announcements. Session holds status, time, casts, fish, fish/hour, the lure (always:
+  The skill bar is a StatusBar in the cast bar's art
+  (`ui-castingbar-background` / `-filling-channel` / `-frame`, no spark) with a see-through blue over the fill.
+- **Settings** (`Options.lua`, Options > AddOns, `/fff options`): a main category that expands to pages.
+  Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
+  skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).
+  Fishing Journal: announcements. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
   None, or its name, bonus and timer) and the gear bonus (only when above 0).
 - **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
   poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
@@ -193,8 +197,12 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - **Auto-lure** (setting, on by default): in fishing mode with a pole equipped and no lure on it, the
   fishing key applies the best lure in your bags for this zone, and the next press casts. The cast button
   switches to `type=item` + `target-slot=<pole slot>` (SecureActionButtonTemplate uses the item, then sends
-  its item-target to that slot). Lures tied to another expansion's line, equippable lures (fishing hats) and
-  lures on cooldown are skipped; nothing is offered for 5 s after a lure lands. The log's Lure row shows
+  its item-target to that slot). Lures tied to another expansion's line, equippable lures (fishing hats),
+  lures on cooldown and lures your skill is too low for are skipped. Skill requirements come from
+  ItemSparse.RequiredSkill/RequiredSkillRank (`Data/Lures.lua` LURE_REQUIREMENTS): an expansion line
+  (Aquadynamic Fish Attractor: Classic Fishing 100) or Fishing itself, 356 (Nightcrawlers: 50). For 356 the
+  check uses the higher of what the game reports for 356 and your best expansion line (unverified: `/fff
+  debug` prints both); nothing is offered for 5 s after a lure lands. The log's Lure row shows
   "<lure> (+N)  next press" while one is queued.
 - **Fishing skill** is per expansion (Classic Fishing ... Midnight Fishing). `Data/Zones.lua` maps every zone
   to its expansion (`UiMap.ContentTuningID` → `ContentTuning.ExpansionID`; old capitals count as Classic), and

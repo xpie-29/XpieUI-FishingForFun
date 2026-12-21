@@ -1,7 +1,8 @@
 -- The fishing log (the session log window), styled after Blizzard's Reputation window:
 --   - ButtonFrameTemplate: rock background, portrait circle (the fishing icon), title, close button
---   - a fishing skill bar where the Reputation window has its filter dropdown, in the style of
---     the profession rank bar (Professions-skillbar-* art)
+--   - a fishing skill bar where the Reputation window has its filter dropdown, made from the
+--     cast bar's art (ui-castingbar-*: background, the channel fill without its spark, frame) with
+--     a see-through blue over the fill, after the fishing journal's skill bar
 --   - a scroll list of section headers (the Options_ListExpand_* art ReputationHeaderTemplate uses,
 --     without the +/- since sections don't collapse) with data rows below them
 -- Sections: Session (status, time, casts, fish, fish/hour, lure, gear bonus), Catches, Current Spot.
@@ -9,7 +10,7 @@
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
 -- SharedUIPanelTemplates.xml, Blizzard_UIPanels_Game ReputationFrame.xml, and
--- Blizzard_ProfessionsTemplates Blizzard_ProfessionsRankBar.xml).
+-- Blizzard_UIPanels_Game CastingBarFrame.xml).
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -18,6 +19,7 @@ local WIDTH, HEIGHT = 330, 440
 FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT = 260, 200
 FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT = 600, 900
 FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX = 8, 20
+FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX = 0, 16
 local ROW_INDENT = 22
 local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
 local MAX_FISH_LINES = 15
@@ -43,13 +45,18 @@ local function LogSettings()
 	return FFF.db.settings.log
 end
 
--- Sizes in use, from settings. Rows and the bar grow with their font.
+-- Sizes in use, from settings. Rows and headers are their font plus the line spacing (default 8,
+-- which gives the Reputation window's 26 px headers at 12 pt); the bar grows with its font.
 local function Metrics()
 	local log = LogSettings()
+	local function Size(value, low, high, default)
+		return math.min(high, math.max(low, value or default))
+	end
+	local spacing = Size(log.lineSpacing, FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX, 8)
 	return {
-		header = math.max(26, log.headerSize + 12),
-		row = log.textSize + 8,
-		bar = math.max(22, log.barSize + 10),
+		header = math.max(16, Size(log.headerSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + spacing + 6),
+		row = Size(log.textSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + spacing,
+		bar = math.max(16, Size(log.barSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + 6),
 	}
 end
 
@@ -155,74 +162,49 @@ function FFF:GetSkillBarText()
 end
 
 ---------------------------------------------------------------------------
--- Skill bar: Blizzard's profession bar art, three-sliced so the caps survive a narrower bar.
+-- Skill bar: a StatusBar dressed in the cast bar's art (CastingBarFrameBaseTemplate anchors), the
+-- green channel fill with no spark and a see-through blue laid over it.
 ---------------------------------------------------------------------------
 
-local CAP = 12 -- pixels of the atlas kept unstretched at each end
-
-local function ThreeSlice(parent, atlas, layer, subLevel)
-	local info = C_Texture.GetAtlasInfo(atlas)
-	local slices = {}
-	if not info then
-		return slices
-	end
-	local l, r, t, b = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
-	local capU = (r - l) * CAP / info.width
-	for i, coords in ipairs({ { l, l + capU }, { l + capU, r - capU }, { r - capU, r } }) do
-		local tex = parent:CreateTexture(nil, layer, nil, subLevel)
-		tex:SetTexture(info.file)
-		tex:SetTexCoord(coords[1], coords[2], t, b)
-		slices[i] = tex
-	end
-	slices[1]:SetPoint("TOPLEFT")
-	slices[1]:SetPoint("BOTTOMLEFT")
-	slices[1]:SetWidth(CAP)
-	slices[3]:SetPoint("TOPRIGHT")
-	slices[3]:SetPoint("BOTTOMRIGHT")
-	slices[3]:SetWidth(CAP)
-	slices[2]:SetPoint("TOPLEFT", slices[1], "TOPRIGHT")
-	slices[2]:SetPoint("BOTTOMRIGHT", slices[3], "BOTTOMLEFT")
-	return slices
-end
+local BLUE_HUE = { 0.15, 0.4, 1, 0.55 }
 
 local function CreateSkillBar(parent)
-	local bar = CreateFrame("Frame", nil, parent)
-	bar:SetPoint("TOPLEFT", BAR_LEFT, -BAR_TOP)
-	bar:SetPoint("TOPRIGHT", -BAR_RIGHT, -BAR_TOP)
-	ThreeSlice(bar, "Professions-skillbar-bg", "ARTWORK", 1)
+	local bar = CreateFrame("StatusBar", nil, parent)
+	-- Inset by the border's 2 px overhang.
+	bar:SetPoint("TOPLEFT", BAR_LEFT + 2, -(BAR_TOP + 2))
+	bar:SetPoint("TOPRIGHT", -(BAR_RIGHT + 2), -(BAR_TOP + 2))
+	bar:SetStatusBarTexture("ui-castingbar-filling-channel")
+	bar:SetMinMaxValues(0, 1)
+	bar:SetValue(0)
 
-	-- The fill is the first frame of the profession bar's flipbook (2 columns, 34 px rows).
-	bar.fill = bar:CreateTexture(nil, "ARTWORK", nil, 2)
-	bar.fill:SetPoint("TOPLEFT", 4, -4)
-	bar.fill:SetPoint("BOTTOMLEFT", 4, 4)
-	local info = C_Texture.GetAtlasInfo("Skillbar_Fill_Flipbook_DefaultBlue")
-	if info then
-		local rows = math.max(1, math.floor(info.height / 34 + 0.5))
-		bar.fill:SetTexture(info.file)
-		bar.fill:SetTexCoord(info.leftTexCoord, info.leftTexCoord + (info.rightTexCoord - info.leftTexCoord) / 2,
-			info.topTexCoord, info.topTexCoord + (info.bottomTexCoord - info.topTexCoord) / rows)
-	else
-		bar.fill:SetColorTexture(0.25, 0.45, 0.9)
+	bar.background = bar:CreateTexture(nil, "BACKGROUND", nil, 2)
+	bar.background:SetAtlas("ui-castingbar-background")
+	bar.background:SetPoint("TOPLEFT", -1, 1)
+	bar.background:SetPoint("BOTTOMRIGHT", 1, -1)
+
+	local fill = bar:GetStatusBarTexture()
+	bar.hue = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+	bar.hue:SetColorTexture(unpack(BLUE_HUE))
+	if fill then
+		bar.hue:SetAllPoints(fill)
 	end
 
-	ThreeSlice(bar, "Professions-skillbar-frame", "ARTWORK", 3)
+	bar.border = bar:CreateTexture(nil, "ARTWORK", nil, 4)
+	bar.border:SetAtlas("ui-castingbar-frame")
+	bar.border:SetPoint("TOPLEFT", -2, 2)
+	bar.border:SetPoint("BOTTOMRIGHT", 2, -2)
 
 	bar.text = bar:CreateFontString(nil, "OVERLAY")
 	bar.text:SetFontObject(fonts.bar.object)
 	bar.text:SetPoint("CENTER", 0, 0)
-	bar:SetScript("OnSizeChanged", function() bar.update() end)
 	return bar
 end
 
 local function UpdateSkillBar()
 	local text, fill = FFF:GetSkillBarText()
 	skillBar.text:SetText(text)
-	if fill and fill > 0 then
-		skillBar.fill:SetWidth(math.max(1, ((skillBar:GetWidth() or 0) - 8) * fill))
-		skillBar.fill:Show()
-	else
-		skillBar.fill:Hide()
-	end
+	skillBar:SetValue(fill or 0)
+	skillBar.hue:SetShown((fill or 0) > 0)
 end
 
 ---------------------------------------------------------------------------
@@ -261,6 +243,7 @@ local function InitHeader(header, data)
 		header.Name:SetWordWrap(false)
 		header.Name:SetPoint("LEFT", 10, 0)
 		header.Name:SetPoint("RIGHT", -10, 0)
+		header:EnableMouse(false)
 	end
 	header.Name:SetText(data.title)
 end
@@ -349,7 +332,7 @@ function FFF:ApplyLogSettings()
 	skillBar:SetHeight(m.bar)
 	-- The list starts below the bar; at default sizes that's where ButtonFrameTemplate puts its inset.
 	if frame.Inset then
-		frame.Inset:SetPoint("TOPLEFT", 4, -(BAR_TOP + m.bar + 8))
+		frame.Inset:SetPoint("TOPLEFT", 4, -(BAR_TOP + math.max(22, m.bar + 4) + 8))
 	end
 	resizeButton:SetShown(not log.locked)
 	Refresh()
@@ -403,7 +386,6 @@ local function Create()
 
 	-- The skill bar sits where the Reputation window has its filter dropdown.
 	skillBar = CreateSkillBar(frame)
-	skillBar.update = UpdateSkillBar
 
 	-- Blizzard's corner grip (the chat frame's), hidden while locked.
 	resizeButton = CreateFrame("Button", nil, frame, "PanelResizeButtonTemplate")
@@ -423,8 +405,10 @@ local function Create()
 
 	scrollView = CreateScrollBoxListLinearView(6, 6, 6, 4, 3)
 	scrollView:SetElementFactory(function(factory, data)
+		-- Headers and rows need different templates: the list recycles frames per template, and a
+		-- header's Left (a texture) must never come back as a row's Left (text).
 		if data.header then
-			factory("Frame", InitHeader)
+			factory("Button", InitHeader)
 		else
 			factory("Frame", InitRow)
 		end

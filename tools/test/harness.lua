@@ -58,14 +58,24 @@ local function NewFrame(_, name, _, template)
 		function fs:GetStringHeight() return 100 end
 		return setmetatable(fs, { __index = function() return noop end })
 	end
-	function f:CreateTexture() return setmetatable({}, { __index = function() return noop end }) end
+	-- Textures answer any call except text ones, so a texture used as a font string errors like in game.
+	function f:CreateTexture()
+		return setmetatable({ isTexture = true }, { __index = function(_, k)
+			if k == "SetText" or k == "SetFontObject" then return nil end
+			return noop
+		end })
+	end
 	function f:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
 	function f:GetFrameLevel() return 1 end
 	function f:GetWidth() return 300 end
 	function f:GetHeight() return 400 end
 	if template == "ButtonFrameTemplate" then f.Inset = NewFrame() end
 	H.frames[#H.frames + 1] = f
-	return setmetatable(f, { __index = function() return noop end })
+	-- Child fields addon code sets itself (and Inset, which only ButtonFrameTemplate has) start out nil.
+	return setmetatable(f, { __index = function(_, k)
+		if k == "Name" or k == "Left" or k == "Right" or k == "Middle" or k == "Inset" then return nil end
+		return noop
+	end })
 end
 
 _G.CreateFrame = NewFrame
@@ -128,7 +138,30 @@ _G.C_PaperDollInfo = {
 }
 -- UI plumbing the windows use; the tests read window data through FFF functions instead.
 local function Stub() return setmetatable({}, { __index = function() return noop end }) end
-_G.CreateScrollBoxListLinearView = Stub
+-- A list view that runs the real element factory and initializers, recycling frames per template
+-- last-in-first-out like Blizzard's pools. H.listRows: { extent, frame } of the last data set.
+_G.CreateScrollBoxListLinearView = function()
+	local view, pools, used = {}, {}, {}
+	function view:SetElementFactory(fn) self.factory = fn end
+	function view:SetElementExtentCalculator(fn) self.extent = fn end
+	function view:SetDataProvider(provider)
+		for _, entry in ipairs(used) do
+			table.insert(pools[entry.template], entry.frame)
+		end
+		used = {}
+		H.listRows = {}
+		for i, data in ipairs(provider.rows) do
+			self.factory(function(template, init)
+				pools[template] = pools[template] or {}
+				local frame = table.remove(pools[template]) or NewFrame(nil, nil, nil, template)
+				init(frame, data)
+				used[#used + 1] = { template = template, frame = frame }
+				H.listRows[i] = { extent = self.extent(i, data), frame = frame, data = data }
+			end, data)
+		end
+	end
+	return setmetatable(view, { __index = function() return noop end })
+end
 _G.ScrollUtil = { InitScrollBoxListWithScrollBar = noop }
 _G.CreateDataProvider = function(t) return { rows = t } end
 _G.ScrollBoxConstants = { RetainScrollPosition = true }
@@ -151,6 +184,11 @@ _G.Settings = {
 	VarType = { Boolean = "boolean", Number = "number" },
 	RegisterVerticalLayoutCategory = function(name)
 		return { name = name, GetID = function() return 77 end }, { AddInitializer = noop }
+	end,
+	RegisterVerticalLayoutSubcategory = function(parent, name)
+		H.settingsPages = H.settingsPages or {}
+		H.settingsPages[#H.settingsPages + 1] = name
+		return { name = name, parent = parent }, { AddInitializer = noop }
 	end,
 	RegisterProxySetting = function(_, variable, _, _, default, get, set)
 		H.settings[variable] = { get = get, set = set, default = default }

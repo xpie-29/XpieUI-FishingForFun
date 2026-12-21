@@ -41,3 +41,19 @@ FFF.LURE_SPELLS = {
 	[450402] = 223979,
 	[1284999] = 262650,
 }
+
+-- [itemID] = { line = fishing skill line (356 = Fishing itself), rank = skill needed to use it }
+FFF.LURE_REQUIREMENTS = {
+	[6530] = { line = 356, rank = 50 },
+	[6532] = { line = 2592, rank = 100 },
+	[6533] = { line = 2592, rank = 100 },
+	[6811] = { line = 356, rank = 50 },
+	[7307] = { line = 2592, rank = 100 },
+	[34861] = { line = 2591, rank = 1 },
+	[46006] = { line = 2590, rank = 1 },
+	[62673] = { line = 2589, rank = 75 },
+	[68049] = { line = 2589, rank = 1 },
+	[118391] = { line = 2587, rank = 100 },
+	[124674] = { line = 356, rank = 1 },
+	[177036] = { line = 356, rank = 50 },
+}

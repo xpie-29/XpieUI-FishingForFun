@@ -1,14 +1,20 @@
--- Settings page in the game's Options > AddOns, built with Blizzard's Settings API (vertical list,
--- proxy settings over XpieFFF_DB.settings). Checked against Blizzard_Settings_Shared in 12.1.7:
--- RegisterVerticalLayoutCategory, RegisterProxySetting, CreateCheckbox, CreateSlider,
+-- Settings in the game's Options > AddOns, built with Blizzard's Settings API: a main category
+-- (XpieUI - Fishing For Fun) that expands in the AddOns list to its pages:
+--   main page       general fishing settings (auto-lure)
+--   Fishing Log     the log window: lock, show on start, font sizes, line spacing, reset
+--   Fishing Journal journal settings (announcements for now)
+--   Other           placeholder
+-- Vertical-list pages with proxy settings over XpieFFF_DB.settings. Checked against
+-- Blizzard_Settings_Shared in 12.1.7: RegisterVerticalLayoutCategory,
+-- RegisterVerticalLayoutSubcategory, RegisterProxySetting, CreateCheckbox, CreateSlider,
 -- CreateSliderOptions, CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer.
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
 
-local category
+local mainCategory
 
-local function Proxy(variable, varType, name, default, get, set)
+local function Proxy(category, variable, varType, name, default, get, set)
 	return Settings.RegisterProxySetting(category, "XPIEFFF_" .. variable, varType, name, default, get, set)
 end
 
@@ -33,45 +39,73 @@ local function Header(layout, text)
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text))
 end
 
-local function Build()
-	local layout
-	category, layout = Settings.RegisterVerticalLayoutCategory(FFF.DISPLAY_NAME)
-	local Bool, Number = Settings.VarType.Boolean, Settings.VarType.Number
-
-	Header(layout, L["Fishing log"])
-	Settings.CreateCheckbox(category, Proxy("LOG_LOCKED", Bool, L["Lock window"], false, LogValue("locked")),
-		L["Stops the fishing log from being moved or resized."])
-	Settings.CreateCheckbox(category, Proxy("LOG_AUTOSHOW", Bool, L["Show when fishing starts"], true,
-		GeneralValue("autoShowLog")), L["Opens the fishing log when a fishing session starts."])
-
-	local sizeOptions = Settings.CreateSliderOptions(FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 1)
-	sizeOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+local function WholeNumbers(low, high)
+	local options = Settings.CreateSliderOptions(low, high, 1)
+	options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
 		return tostring(math.floor(value + 0.5))
 	end)
+	return options
+end
+
+local Bool, Number
+
+local function BuildMain(category, layout)
+	Header(layout, L["Fishing"])
+	Settings.CreateCheckbox(category, Proxy(category, "AUTO_LURE", Bool, L["Apply lures automatically"], true,
+		GeneralValue("autoLure")), L["With no lure on your fishing pole, the fishing key applies the best lure in your bags for this zone first, then casts on the next press."])
+end
+
+local function BuildLog(category, layout)
+	Header(layout, L["Window"])
+	Settings.CreateCheckbox(category, Proxy(category, "LOG_LOCKED", Bool, L["Lock window"], false, LogValue("locked")),
+		L["Stops the fishing log from being moved or resized."])
+	Settings.CreateCheckbox(category, Proxy(category, "LOG_AUTOSHOW", Bool, L["Show when fishing starts"], true,
+		GeneralValue("autoShowLog")), L["Opens the fishing log when a fishing session starts."])
+	layout:AddInitializer(CreateSettingsButtonInitializer(L["Window position and size"], L["Reset"],
+		function() FFF:ResetLogWindow() end, L["Puts the fishing log back at its default place and size."], true))
+
+	Header(layout, L["Text"])
+	local sizes = WholeNumbers(FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX)
 	for _, font in ipairs({
 		{ key = "headerSize", var = "LOG_HEADER_SIZE", name = L["Header font size"] },
 		{ key = "textSize", var = "LOG_TEXT_SIZE", name = L["Text font size"] },
 		{ key = "barSize", var = "LOG_BAR_SIZE", name = L["Skill bar font size"] },
 	}) do
-		Settings.CreateSlider(category, Proxy(font.var, Number, font.name, 12, LogValue(font.key)), sizeOptions)
+		Settings.CreateSlider(category, Proxy(category, font.var, Number, font.name, 12, LogValue(font.key)), sizes)
 	end
-	layout:AddInitializer(CreateSettingsButtonInitializer(L["Window position and size"], L["Reset"],
-		function() FFF:ResetLogWindow() end, L["Puts the fishing log back at its default place and size."], true))
+	Settings.CreateSlider(category, Proxy(category, "LOG_LINE_SPACING", Number, L["Line spacing"], 8, LogValue("lineSpacing")),
+		WholeNumbers(FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX),
+		L["Space between lines. Less spacing fits more lines in a shorter window."])
+end
 
-	Header(layout, L["Fishing"])
-	Settings.CreateCheckbox(category, Proxy("AUTO_LURE", Bool, L["Apply lures automatically"], true,
-		GeneralValue("autoLure")), L["With no lure on your fishing pole, the fishing key applies the best lure in your bags for this zone first, then casts on the next press."])
-
-	Header(layout, L["Journal"])
-	Settings.CreateCheckbox(category, Proxy("ANNOUNCE", Bool, L["Announce new fish and personal bests"], true,
+local function BuildJournal(category, layout)
+	Header(layout, L["Chat"])
+	Settings.CreateCheckbox(category, Proxy(category, "ANNOUNCE", Bool, L["Announce new fish and personal bests"], true,
 		GeneralValue("announce")), L["Prints a chat line when you catch a fish new to your journal or beat a personal best."])
+end
 
-	Settings.RegisterAddOnCategory(category)
+local function BuildOther(_, layout)
+	Header(layout, L["Nothing here yet."])
+end
+
+local function Build()
+	Bool, Number = Settings.VarType.Boolean, Settings.VarType.Number
+	local layout
+	mainCategory, layout = Settings.RegisterVerticalLayoutCategory(FFF.DISPLAY_NAME)
+	BuildMain(mainCategory, layout)
+	for _, page in ipairs({
+		{ name = L["Fishing Log"], build = BuildLog },
+		{ name = L["Fishing Journal"], build = BuildJournal },
+		{ name = L["Other"], build = BuildOther },
+	}) do
+		page.build(Settings.RegisterVerticalLayoutSubcategory(mainCategory, page.name))
+	end
+	Settings.RegisterAddOnCategory(mainCategory)
 end
 
 function FFF:OpenOptions()
-	if category then
-		Settings.OpenToCategory(category:GetID())
+	if mainCategory then
+		Settings.OpenToCategory(mainCategory:GetID())
 	end
 end
 

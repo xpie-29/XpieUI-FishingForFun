@@ -7,6 +7,9 @@
 --     every temporary "Fishing Lure" enchant, its fishing skill bonus, the one expansion's fishing
 --     line it raises (nil: all fishing), and the items that apply it
 --   FFF.LURE_SPELLS[spellID] = itemID   the item whose use applies the lure (exact name in the log)
+--   FFF.LURE_REQUIREMENTS[itemID] = { line = skillLineID, rank = n }   the fishing skill a lure item
+--     needs (ItemSparse.RequiredSkill / RequiredSkillRank); 356 is Fishing itself, otherwise one
+--     expansion's line. Items with no requirement are left out.
 -- and XpieUI_FishingForFun/Data/Zones.lua:
 --   FFF.ZONE_EXPANSION[uiMapID] = expansionID   for every zone map (0 Classic ... 11 Midnight)
 --   FFF.FISHING_SKILL_LINES[expansionID] = skillLineID   (Classic Fishing, Outland Fishing, ...)
@@ -130,6 +133,23 @@ for _, row in ipairs(ReadCSV("ItemXItemEffect.csv")) do
 	end
 end
 
+-- Skill each lure item needs.
+local lureItems = {}
+for _, e in pairs(enchants) do
+	for _, item in ipairs(e.items) do
+		lureItems[item] = true
+	end
+end
+local requirements = {}
+for _, row in ipairs(ReadCSV("ItemSparse.csv", function(line)
+	return lureItems[tonumber(line:match("^(%d+),"))]
+end)) do
+	local line, rank = tonumber(row.RequiredSkill), tonumber(row.RequiredSkillRank)
+	if line and line > 0 then
+		requirements[tonumber(row.ID)] = { line = line, rank = rank or 0 }
+	end
+end
+
 local function SortedKeys(t)
 	local keys = {}
 	for k in pairs(t) do
@@ -162,6 +182,14 @@ lines[#lines + 1] = "-- [spellID] = itemID: using the item casts the spell that 
 lines[#lines + 1] = "FFF.LURE_SPELLS = {"
 for _, spell in ipairs(SortedKeys(lureSpells)) do
 	lines[#lines + 1] = ("\t[%d] = %d,"):format(spell, lureSpells[spell])
+end
+lines[#lines + 1] = "}"
+lines[#lines + 1] = ""
+lines[#lines + 1] = "-- [itemID] = { line = fishing skill line (356 = Fishing itself), rank = skill needed to use it }"
+lines[#lines + 1] = "FFF.LURE_REQUIREMENTS = {"
+for _, item in ipairs(SortedKeys(requirements)) do
+	local r = requirements[item]
+	lines[#lines + 1] = ("\t[%d] = { line = %d, rank = %d },"):format(item, r.line, r.rank)
 end
 lines[#lines + 1] = "}"
 lines[#lines + 1] = ""

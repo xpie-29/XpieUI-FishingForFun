@@ -65,10 +65,37 @@ local function PoleSlot()
 	return nil
 end
 
+-- Your skill level on a fishing line, 0 if unlearned. Line 356 is Fishing itself: lures that
+-- require it (Nightcrawlers: Fishing 50) are checked against the higher of what the game reports
+-- for 356 and your best expansion line. How the game measures that isn't documented; /fff debug
+-- prints both numbers so it can be checked in game.
+local FISHING = 356
+local function LineLevel(line)
+	local info = C_TradeSkillUI.GetProfessionInfoBySkillLineID(line)
+	return info and info.skillLevel or 0
+end
+
+function FFF:GetFishingLevel(line)
+	if line ~= FISHING then
+		return LineLevel(line)
+	end
+	local best = LineLevel(FISHING)
+	for _, expansionLine in pairs(self.FISHING_SKILL_LINES) do
+		best = math.max(best, LineLevel(expansionLine))
+	end
+	return best
+end
+
+-- Whether your fishing skill is high enough for a lure item (Data/Lures.lua LURE_REQUIREMENTS).
+function FFF:CanUseLure(item)
+	local need = self.LURE_REQUIREMENTS[item]
+	return not need or self:GetFishingLevel(need.line) >= need.rank
+end
+
 -- Auto-lure: the lure the fishing key should apply now, or nil.
 --   { item = itemID, skill = n, slot = pole inventory slot }
 -- Only when the setting is on, a pole is equipped and it has no lure. Picks the bag lure with the
--- most skill for this zone: lures tied to one expansion's line (Khaz Algar, Midnight) count only
+-- most skill for this zone that your fishing skill lets you use: lures tied to one expansion's line (Khaz Algar, Midnight) count only
 -- there. Equippable lures (the fishing hats) are left out: the secure button would equip them
 -- instead of using them. Lures on cooldown are skipped, and none is offered for a few seconds
 -- after one was applied, so a press while the enchant arrives doesn't spend a second lure.
@@ -92,7 +119,7 @@ function FFF:GetAutoLure()
 		local skill = (lure.line == nil or lure.line == zoneLine) and lure.skill or 0
 		if skill > 0 and (not best or skill > best.skill) then
 			for _, item in ipairs(lure.items) do
-				if C_Item.GetItemCount(item) > 0 and not C_Item.IsEquippableItem(item) then
+				if C_Item.GetItemCount(item) > 0 and not C_Item.IsEquippableItem(item) and self:CanUseLure(item) then
 					local start, duration = C_Container.GetItemCooldown(item)
 					if not (start and start > 0 and duration and duration > 1.5) then
 						best = { item = item, skill = skill, slot = slot }
