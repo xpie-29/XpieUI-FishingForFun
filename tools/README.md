@@ -9,6 +9,8 @@ repo root.
 - `build-pack.lua`: `luajit tools/build-pack.lua classic` builds `XpieUI_FishingForFun_Classic/Fish.lua`
   from `packs/classic.lua`, checking every ID, name and zone against the client tables. It writes
   `references/classic-candidates.txt` with fish-type items the pack doesn't list. See `docs/DEV.md`.
+- `build-core-data.lua`: `luajit tools/build-core-data.lua` builds the core's `Data/Lures.lua` (lure enchants,
+  bonuses, items) and `Data/Zones.lua` (zone → expansion, expansion → fishing skill line) from the client tables.
 - `packs/`: hand-written pack sources. Edit these, never the generated `Fish.lua`.
 - `test/`: behavior tests for the core addon and the Classic pack against a fake WoW API.
   `luajit tools/test/test.lua XpieUI_FishingForFun`. They check logic only; behavior in game still needs

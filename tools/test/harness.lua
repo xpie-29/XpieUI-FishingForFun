@@ -55,6 +55,7 @@ local function NewFrame(_, name)
 		function fs:GetStringHeight() return 100 end
 		return setmetatable(fs, { __index = function() return noop end })
 	end
+	function f:CreateTexture() return setmetatable({}, { __index = function() return noop end }) end
 	function f:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
 	H.frames[#H.frames + 1] = f
 	return setmetatable(f, { __index = function() return noop end })
@@ -106,6 +107,14 @@ _G.C_PaperDollInfo = {
 	end,
 	GetTemporaryEnchantmentInfo = function(slot) return H.enchants[slot] end,
 }
+-- UI plumbing the windows use; the tests read window data through FFF functions instead.
+local function Stub() return setmetatable({}, { __index = function() return noop end }) end
+_G.CreateScrollBoxListLinearView = Stub
+_G.ScrollUtil = { InitScrollBoxListWithScrollBar = noop }
+_G.CreateDataProvider = function(t) return { rows = t } end
+_G.ScrollBoxConstants = { RetainScrollPosition = true }
+_G.C_Texture = { GetAtlasInfo = function() return nil end }
+_G.ButtonFrameTemplate_HideButtonBar = noop
 _G.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end }
 _G.date = os.date
 _G.UISpecialFrames = {}

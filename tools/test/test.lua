@@ -343,35 +343,38 @@ check(Row("Lure").right:find("None", 1, true), "a non-lure enchant isn't a lure"
 H.enchants = {}
 
 -- 36. Fishing skill for the zone's expansion, only when learned; gear bonus only when > 0
-check(not Row("Classic Fishing"), "no skill row without data")
+local barText, barFill = FFF:GetSkillBarText()
+check(barText == "Fishing" and barFill == nil, "empty skill bar without data")
 H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 45, maxSkillLevel = 300, skillModifier = 0 }
-local skill = Row("Classic Fishing")
-check(skill and skill.right == "45 / 300" and not Row("Gear bonus"), "skill row, no gear row")
-check(RowIndex("Lure") < RowIndex("Classic Fishing"), "lure first, then skill")
+barText, barFill = FFF:GetSkillBarText()
+check(barText == "Classic Fishing 45/300" and barFill == 0.15 and not Row("Gear bonus"), "skill bar, no gear row: " .. barText)
 H.skills[2592].skillLevel = 46
-check(Row("Classic Fishing").right == "46 / 300", "skill updates")
+check(FFF:GetSkillBarText() == "Classic Fishing 46/300", "skill updates")
 H.skills[2592].skillModifier = 14
 check(Row("Gear bonus") and Row("Gear bonus").right == "+14", "gear bonus")
+check(RowIndex("Lure") < RowIndex("Gear bonus"), "lure, then gear bonus")
 H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
 check(Row("Gear bonus").right == "+5", "lure bonus taken out of the gear bonus")
 H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 7490, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
 check(Row("Gear bonus").right == "+14", "a Khaz Algar lure doesn't count against Classic Fishing")
 H.enchants = {}
 H.map = 469 -- New Tinkertown climbs to Dun Morogh, a Classic zone
-check(Row("Classic Fishing"), "sub-zone uses its zone's expansion")
+check(FFF:GetSkillBarText() == "Classic Fishing 46/300", "sub-zone uses its zone's expansion")
 H.maps[999] = { mapType = 3, parentMapID = 13, name = "Nowhere" }
 H.map = 999
-check(not Row("Classic Fishing") and not Row("Gear bonus"), "unknown zone: no skill rows")
+check(FFF:GetSkillBarText() == "Fishing" and not Row("Gear bonus"), "unknown zone: empty bar, no gear row")
 H.map = 37
 H.skills[2592].maxSkillLevel = 0
-check(not Row("Classic Fishing"), "unlearned line: no skill row")
+check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
 H.skills[2592].maxSkillLevel = 300
 
 -- 37. Spots: "Zone: Subzone" in the log with the count on the right, kept forever in the account
 CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
 local spotRow = Row("Elwynn Forest: Lakeshire")
 check(spotRow and spotRow.right == "3", "log spot row: " .. (spotRow and spotRow.left or "none"))
-check(RowIndex("Classic Fishing") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Spots"), "status above catches, spots last")
+check(RowIndex("Lure") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Spots"), "session section, then catches, then spots")
+local sections = FFF:GetLogSections()
+check(#sections == 3 and sections[1].id == "session" and sections[2].id == "catches" and sections[3].id == "spots", "three sections")
 local spot = XpieFFF_DB.spots["37\tLakeshire"]
 check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
 H.Slash("stop")

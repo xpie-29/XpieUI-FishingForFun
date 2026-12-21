@@ -77,6 +77,14 @@ function commands.debug()
 		GetCVar("SoftTargetInteractArc"), FFF.db.settings.savedCVars and "(raised by FFF)" or "(player's own)")
 	print("  ActionButtonUseKeyDown CVar:", GetCVar("ActionButtonUseKeyDown"))
 	print("  key:", FFF.db.settings.oneKey, "mode active:", tostring(FFF:IsFishingModeActive()))
+	local skill = FFF:GetFishingSkill()
+	print("  fishing skill:", skill and ("line %d %s %d/%d, modifier %s, gear %d"):format(skill.line, tostring(skill.name),
+		skill.level, skill.max, tostring(skill.rawModifier), skill.gear) or "none for this zone",
+		"| zone map", tostring(FFF.GetZoneMapID(C_Map.GetBestMapForUnit("player"))))
+	local lure = FFF:GetLure()
+	print("  lure:", lure and ("enchant %d item %s +%d %s"):format(lure.enchant, tostring(lure.item), lure.skill,
+		lure.remaining and FFF.FormatDuration(lure.remaining) or "no timer") or "none",
+		"| fishing tool slot", tostring((pcall(C_PaperDollInfo.GetInventorySlotInfo, "FishingToolSlot"))))
 	local distance = FFF:GetDistanceFromSpot()
 	print("  yards from last cast:", distance and ("%.1f"):format(distance) or "n/a",
 		"/ leave at", FFF.db.settings.leaveDistance)

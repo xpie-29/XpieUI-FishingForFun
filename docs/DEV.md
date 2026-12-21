@@ -172,7 +172,23 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
   Chat announces a new fish and a new personal best (`/fff announce` toggles it).
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
-  weight range and times caught, on pack fish and on any fish you've caught.
+  weight range and times caught, on pack fish and on any fish you've caught. Dates are DD/MM/YYYY.
+- **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
+  journal shows each fish's best spots and, with nothing selected, your top spots. Character schema 2
+  backfills them from that character's saved sessions. Subzone names are the client's localized text (the
+  game gives no subzone ID for the player's position).
+- **Session log** looks like Blizzard's Reputation window: `ButtonFrameTemplate` with the fishing icon as
+  portrait, a skill bar where Reputation has its filter dropdown, and collapsible sections (Session, Catches,
+  Spots) with Reputation's header art. Session holds status, time, casts, fish, fish/hour, the lure (always:
+  None, or its name, bonus and timer) and the gear bonus (only when above 0).
+- **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
+  poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
+  `C_PaperDollInfo.GetTemporaryEnchantmentInfo` on `"FishingToolSlot"`. `tools/build-core-data.lua` builds
+  `Data/Lures.lua` (enchant → bonus, items) from the client tables.
+- **Fishing skill** is per expansion (Classic Fishing ... Midnight Fishing). `Data/Zones.lua` maps every zone
+  to its expansion (`UiMap.ContentTuningID` → `ContentTuning.ExpansionID`; old capitals count as Classic), and
+  `C_TradeSkillUI.GetProfessionInfoBySkillLineID` gives level, max and the skill modifier. The gear bonus is
+  that modifier minus an active lure that raises the same line.
 
 ## In-game test (Phase 2)
 
@@ -190,3 +206,12 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with
    Claude or a file, and it can go back into the pack.
 8. Key Bindings shows the third binding, **Show or hide the journal**.
+9. The log looks like the Reputation window: fishing icon in the portrait circle, a skill bar reading e.g.
+   "Classic Fishing 42/300" matching the native fishing journal, and Session / Catches / Spots headers that
+   collapse and expand on click (and stay that way after `/reload`).
+10. Lure: "None" without one. Apply a lure: its name, bonus and a counting-down timer. In Midnight or
+    Khaz Algar zones the bar switches to that expansion's fishing line.
+11. Gear bonus appears only with fishing gear on. `/fff debug` prints the raw skill modifier: check whether it
+    includes the lure (if a lure makes the gear bonus drop, tell Claude).
+12. Spots read "Zone: Subzone" with counts on the right. Open the journal with nothing selected to see your
+    all-time top spots, and on a fish for its best spots.
