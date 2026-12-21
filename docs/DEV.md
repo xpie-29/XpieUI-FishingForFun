@@ -182,9 +182,8 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   `C_Map.GetMapInfo` parents to the zone map (type 3), so records and the journal group by zone.
 - **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
   date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
-  Chat announces a new fish and a new personal best. Settings > Fishing Journal picks where: off, your own
-  chat window (default), or Party / Instance / Guild (plain text; not in one right now: your own window).
-  `/fff announce` toggles between off and your own window.
+  Nothing is announced in chat: new fish and personal bests show in the collection and the tooltips only
+  (Jeremy, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
   weight range and times caught, on pack fish and on any fish you've caught. Dates are DD/MM/YYYY.
 - **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
@@ -215,7 +214,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
   skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).
   Spot title color (the game's ColorPickerFrame; cancel restores; reset to gold) and catches shown (1-20).
-  Fishing Journal: announcements. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
+  Fishing Journal: own window, Opens to, Reveal all uncollected items. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
   None, or its name, bonus and timer) and the gear bonus (only when above 0).
 - **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
   poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
@@ -311,7 +310,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 16. **Travel checkbox** (fishing log title bar, left of the close button). Hover: "Check here to leave the fishing
     log running while you travel." Checked: walk well past 100 yd; the session stays open and Status reads
     "Traveling" (idle still ends it after the timeout). It stays checked through /reload until you uncheck it;
-    unchecked, moving away ends the session again. New species print "New fish added to your collection".
+    unchecked, moving away ends the session again. (New species no longer print a chat line.)
 17. **Every fishing key applies lures.** In fishing mode, with no lure on: press a key bound to the Fishing
     button on an action bar (or to a Fishing macro on a bar, or bound straight to Fishing). It applies the
     lure like the Fishing For Fun key, then casts. While the bobber is out those keys do what they do
@@ -319,6 +318,5 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     on those keys breaks after fishing mode ends.
 18. **Closing the log ends fishing mode.** Click the log's close button while fishing: fishing mode ends
     with the usual chat summary.
-19. **Announce channel.** Settings > Fishing Journal > Announce new fish and personal bests: pick Guild (or
-    Party in a group) and beat a personal best: the line appears in that chat for everyone. Leave the
-    group / pick Party while solo: it prints in your own chat window instead.
+19. **No announcements.** Catch a new fish and beat a personal best: no chat line for either (the collection
+    and tooltips still update). Settings > Fishing Journal has no announce option; `/fff announce` is gone.

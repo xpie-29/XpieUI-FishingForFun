@@ -2,7 +2,7 @@
 -- (XpieUI - Fishing For Fun) that expands in the AddOns list to its pages:
 --   main page       general fishing settings (auto-lure)
 --   Fishing Log     the log window: lock, show on start, font sizes, line spacing, reset
---   Fishing Journal journal settings (announcements for now)
+--   Fishing Journal journal window, the page it opens to, revealing uncollected items
 --   Other           placeholder
 -- Vertical-list pages with proxy settings over XpieFFF_DB.settings. Checked against
 -- Blizzard_Settings_Shared in 12.1.7: RegisterVerticalLayoutCategory,
@@ -138,23 +138,6 @@ local function BuildJournal(category, layout)
 		end),
 		L["Uncollected fish, equipment and recipes show their icon and name, faded. Off: a question mark."])
 
-	Header(layout, L["Chat"])
-	Settings.CreateDropdown(category, Proxy(category, "ANNOUNCE_TO", Settings.VarType.String, L["Announce new fish and personal bests"], "self",
-		function() return FFF:GetAnnounceTo() end,
-		function(value)
-			FFF.db.settings.announceTo = value
-			FFF.db.settings.announce = nil
-		end),
-		function()
-			local options = Settings.CreateControlTextContainer()
-			options:Add("off", L["Off"])
-			options:Add("self", L["My chat window"])
-			options:Add("PARTY", PARTY or L["Party"])
-			options:Add("INSTANCE_CHAT", INSTANCE_CHAT or L["Instance"])
-			options:Add("GUILD", GUILD or L["Guild"])
-			return options:GetData()
-		end,
-		L["Where a line goes when you catch a fish new to your collection or beat a personal best. Not in a party, instance group or guild right now: your own chat window."])
 end
 
 local function BuildOther(_, layout)

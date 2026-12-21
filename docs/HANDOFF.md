@@ -51,7 +51,8 @@ no hardcoded personal paths, an options panel, and localization-ready strings (`
    Without Auctionator, these elements are hidden and layouts reflow.
 
 ### Out of scope
-Daily bounties, made-up "feeding frenzies", and anything social or multiplayer.
+Daily bounties, made-up "feeding frenzies", and anything social or multiplayer. That includes chat
+announcements of any kind, even in your own chat window (removed 2026-12-21).
 
 ---
 

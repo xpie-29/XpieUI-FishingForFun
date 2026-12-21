@@ -211,12 +211,12 @@ check(c.weight == 0.52, "small fish at u=0.5 weighs 0.52 lb, got " .. tostring(c
 check(c.zoneMap == 37, "zone map")
 check(XpieFFF_DB.collection[6303].count == 1, "collection counted")
 check(XpieFFF_DB.records[6303].best.w == 0.52 and XpieFFF_DB.records[6303].best.char == "Tester-TestRealm", "first record")
-check(ChatHas("New fish added to your collection"), "new fish announced")
+check(not ChatHas("New fish"), "no chat line for a new fish")
 
 -- 21. Heavier catch: new personal best, per-zone best too
 c = CatchWith(6303, 0.9)
 check(c.weight == 1.94, "u=0.9 weighs 1.94 lb, got " .. tostring(c.weight))
-check(ChatHas("New personal best") and ChatHas("1.94 lb") and ChatHas("was 0.52 lb"), "personal best announced")
+check(XpieFFF_DB.records[6303].best.w == 1.94 and not ChatHas("New personal best"), "personal best recorded, no chat line")
 check(XpieFFF_DB.records[6303].zones[37].w == 1.94, "zone best")
 
 -- 22. Lighter catch: no change, no announcement
@@ -299,32 +299,12 @@ check(data[41812] and data[41812].pack == nil and data[45198] == nil, "export: u
 H.Slash("stop")
 FFF = H.Load(root)
 check(FFF:GetRecord(6303).best.w == 1.94, "records persist")
-
--- 32. /fff announce off silences new-fish and record lines
-H.Slash("announce")
-check(FFF:GetAnnounceTo() == "off", "announce off")
-chatBefore = #H.chat
-CatchWith(6303, 0.999)
-check(XpieFFF_DB.records[6303].best.w > 1.94 and #H.chat == chatBefore, "record kept silently")
-H.Slash("announce")
-check(FFF:GetAnnounceTo() == "self", "announce back on: your chat window")
--- 32b. Announce to a group or guild channel (Settings dropdown)
-local announceChoices = {}
-for _, o in ipairs(H.settingsOptions.XPIEFFF_ANNOUNCE_TO) do announceChoices[#announceChoices + 1] = o.value end
-check(table.concat(announceChoices, ",") == "off,self,PARTY,INSTANCE_CHAT,GUILD", "announce choices: no yell, say or global channels")
-H.settings.XPIEFFF_ANNOUNCE_TO.set("GUILD")
-H.inGuild = true
-H.sent = {}
-CatchWith(6303, 1)
-check(#H.sent == 1 and H.sent[1].chatType == "GUILD" and H.sent[1].text:find("New personal best", 1, true)
-	and not H.sent[1].text:find("|cff", 1, true), "personal best goes to guild chat, plain text: " .. tostring(H.sent[1] and H.sent[1].text))
-H.inGuild = false
-chatBefore = #H.chat
-XpieFFF_DB.records[6303].best.w = 0.1 -- so the next one is a personal best
-CatchWith(6303, 0.5)
-check(#H.sent == 1 and #H.chat > chatBefore, "not in a guild: your own chat window instead")
-H.settings.XPIEFFF_ANNOUNCE_TO.set("self")
-H.Slash("stop")
+-- Saved data from before announcements were removed loses those settings
+XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
+FFF = H.Load(root)
+check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 2,
+	"old announce settings cleared")
+check(FFF:GetRecord(6303).best.w == 1.94, "and nothing else touched")
 
 -- 33. Weight curve: min at u=0, max at u=1, half the rolls in the bottom 18%
 check(FFF.RollWeight(13422, 1, function() return 0 end) == 3 and FFF.RollWeight(13422, 1, function() return 1 end) == 35, "range ends")

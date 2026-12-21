@@ -20,7 +20,6 @@ function commands.help()
 	print("  /xui fffKey SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /xui fffKey clear removes it"])
 	print("  /xui fffDistance 100 - " .. L["How far (yards) you can move from your last cast before fishing mode ends"])
 	print("  /xui fffExport - " .. L["Export learned fishing data"])
-	print("  /xui fffAnnounce - " .. L["Turn chat lines for new fish and personal bests on or off"])
 	print("  /xui fffHelp - " .. L["This list"])
 end
 
@@ -110,14 +109,6 @@ function commands.export()
 	FFF:ShowExport()
 end
 
-function commands.announce()
-	-- Off, or back to your own chat window (Settings picks a group or guild channel).
-	local settings = FFF.db.settings
-	settings.announceTo = FFF:GetAnnounceTo() == "off" and "self" or "off"
-	settings.announce = nil
-	FFF:Print(settings.announceTo ~= "off" and L["New fish and personal bests are announced in chat."]
-		or L["New fish and personal bests are no longer announced in chat."])
-end
 
 local function Run(msg, default)
 	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")

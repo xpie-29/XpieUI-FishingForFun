@@ -6,7 +6,7 @@ local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
 
-local ACCOUNT_SCHEMA = 1
+local ACCOUNT_SCHEMA = 2
 local CHAR_SCHEMA = 2
 
 local ACCOUNT_DEFAULTS = {
@@ -19,8 +19,6 @@ local ACCOUNT_DEFAULTS = {
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
-		-- announceTo: where new fish and personal bests are announced (Records.lua); unset = your own
-		-- chat window. announce = false (saved before announceTo existed) means off.
 		-- journal: standalone (own window instead of a tab in the Fishing window) and its position;
 		-- page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
 		-- reveal (uncollected items show their icon and name)
@@ -44,7 +42,14 @@ local CHAR_DEFAULTS = {
 
 -- Migrations: migrations[n] upgrades a table from schema n-1 to n.
 -- Add a function here whenever a schema constant is bumped.
-local ACCOUNT_MIGRATIONS = {}
+local ACCOUNT_MIGRATIONS = {
+	-- 2: chat announcements for new fish and personal bests are gone.
+	[2] = function(db)
+		if db.settings then
+			db.settings.announce, db.settings.announceTo = nil, nil
+		end
+	end,
+}
 local CHAR_MIGRATIONS = {
 	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
 	[2] = function(charDB)
