@@ -194,7 +194,7 @@ function FFF:GetLogSections()
 	if lure then
 		local bonus = ("+%d"):format(lure.skill)
 		AddStat(L["Lure"], lure.item and ItemText(lure.item) or L["Lure"],
-			lure.remaining and (bonus .. "  " .. FormatDuration(lure.remaining)) or bonus)
+			lure.remaining and ("%s (%s)"):format(bonus, FormatDuration(lure.remaining)) or bonus)
 	elseif self:GetPendingLure() then
 		-- Auto-lure: the fishing key's next press applies this one.
 		local auto = self:GetAutoLure()

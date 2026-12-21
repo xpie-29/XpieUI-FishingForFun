@@ -334,11 +334,11 @@ check(Row("Lure") and Row("Lure").right:find("None", 1, true), "no lure shows No
 H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
 local lure = Row("Lure:")
 check(lure and lure.left == "Lure:", "white label with a colon")
-check(lure.right:find("Fish6533|r", 1, true) and lure.extra == "+9  5:00", "lure, its bonus and timer at the right: " .. lure.right .. " | " .. tostring(lure.extra))
+check(lure.right:find("Fish6533|r", 1, true) and lure.extra == "+9 (5:00)", "lure, its bonus and timer at the right: " .. lure.right .. " | " .. tostring(lure.extra))
 H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 45731) -- Sharpened Fish Hook, also enchant 266
 check(Row("Lure:").right:find("Fish34861", 1, true), "lure named by the item you used")
 H.enchants = { [16] = { enchantID = 263, remainingTimeMs = 61000, chargesRemaining = 0, hasExpirationTime = true } }
-check(Row("Lure:").right:find("Fish6529|r", 1, true) and Row("Lure:").extra == "+3  1:01", "old pole in the main hand")
+check(Row("Lure:").right:find("Fish6529|r", 1, true) and Row("Lure:").extra == "+3 (1:01)", "old pole in the main hand")
 H.enchants = { [H.FISHING_TOOL_SLOT] = { enchantID = 9999, remainingTimeMs = 1000, chargesRemaining = 0, hasExpirationTime = true } }
 check(Row("Lure").right:find("None", 1, true), "a non-lure enchant isn't a lure")
 H.enchants = {}
