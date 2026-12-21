@@ -1,6 +1,8 @@
 -- Registration API for data packs. The core knows no fish on its own.
 --
---   XpieFFF.RegisterPack({ id = "classic", name = "...", order = 1 })
+--   XpieFFF.RegisterPack({ id = "classic", name = "...", order = 1, expansions = { 0, 3 } })
+--     expansions: the expansion IDs the pack covers (0 Classic ... 11 Midnight). The first one's
+--     fishing skill is the pack's skill bar in the journal; tackle of all of them is its Equipment.
 --   XpieFFF.RegisterFish("classic", { [itemID] = { sizeClass = "small", ... }, ... })
 --
 -- Unknown fish (not registered by any pack) are still handled: GetFish returns nil
@@ -35,6 +37,7 @@ function FFF.RegisterPack(info)
 		id = info.id,
 		name = info.name or info.id,
 		order = tonumber(info.order) or 1000,
+		expansions = type(info.expansions) == "table" and info.expansions or {},
 	}
 	table.insert(FFF.packOrder, info.id)
 	SortPacks()

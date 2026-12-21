@@ -5,4 +5,7 @@
 	<Binding name="XPIEFFF_TOGGLE_LOG">
 		XpieFFF:ToggleLog()
 	</Binding>
+	<Binding name="XPIEFFF_TOGGLE_JOURNAL">
+		XpieFFF:ToggleJournal()
+	</Binding>
 </Bindings>

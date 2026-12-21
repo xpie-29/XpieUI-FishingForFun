@@ -6,8 +6,8 @@ local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
 
-local ACCOUNT_SCHEMA = 1
-local CHAR_SCHEMA = 1
+local ACCOUNT_SCHEMA = 2
+local CHAR_SCHEMA = 2
 
 local ACCOUNT_DEFAULTS = {
 	settings = {
@@ -18,12 +18,22 @@ local ACCOUNT_DEFAULTS = {
 		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
-		log = {},               -- session log window position
+		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
+		-- journal: standalone (own window instead of a tab in the Fishing window) and its position;
+		-- page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
+		-- reveal (uncollected items show their icon and name)
+		journal = {},
+		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).
+		-- spotColor: { r, g, b } of the spot title; unset = gold.
+		log = { locked = false, headerSize = 12, textSize = 12, barSize = 12, lineSpacing = 8, catchLines = 5 },
 	},
 	-- zones[itemID][mapID] = times caught; pools[gameObjectID][itemID] = times caught
 	learned = { zones = {}, pools = {} },
 	records = {},
 	collection = {},
+	tackle = {},   -- [itemID] = time() first seen in your bags, bank or equipped (journal Equipment)
+	recipes = {},  -- [recipeSpellID] = time() first known by any of your characters (journal Recipes)
+	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
 }
 
 local CHAR_DEFAULTS = {
@@ -32,8 +42,26 @@ local CHAR_DEFAULTS = {
 
 -- Migrations: migrations[n] upgrades a table from schema n-1 to n.
 -- Add a function here whenever a schema constant is bumped.
-local ACCOUNT_MIGRATIONS = {}
-local CHAR_MIGRATIONS = {}
+local ACCOUNT_MIGRATIONS = {
+	-- 2: chat announcements for new fish and personal bests are gone.
+	[2] = function(db)
+		if db.settings then
+			db.settings.announce, db.settings.announceTo = nil, nil
+		end
+	end,
+}
+local CHAR_MIGRATIONS = {
+	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
+	[2] = function(charDB)
+		XpieFFF_DB.spots = XpieFFF_DB.spots or {}
+		for _, session in ipairs(charDB.sessions or {}) do
+			for _, catch in ipairs(session.catches or {}) do
+				catch.zoneMap = catch.zoneMap or (catch.map and FFF.GetZoneMapID(catch.map))
+				FFF.AddSpotCatch(XpieFFF_DB.spots, catch)
+			end
+		end
+	end,
+}
 
 local function ApplyDefaults(db, defaults)
 	for key, value in pairs(defaults) do

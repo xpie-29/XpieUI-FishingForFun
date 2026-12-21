@@ -19,7 +19,7 @@ if (-not (Test-Path $addOns)) {
 }
 
 $repo = Split-Path $PSScriptRoot -Parent
-$folders = Get-ChildItem -Path $repo -Directory -Filter 'XpieUI_FishingForFun*'
+$folders = Get-ChildItem -Path $repo -Directory -Filter 'XpieUI-FishingForFun*'
 
 foreach ($folder in $folders) {
     $link = Join-Path $addOns $folder.Name

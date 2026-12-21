@@ -1,5 +1,5 @@
--- Phase 1 behavior tests against a fake WoW API (tools/test/harness.lua).
--- From the repo root: luajit tools/test/test.lua XpieUI_FishingForFun
+-- Behavior tests against a fake WoW API (tools/test/harness.lua): Phase 1 core loop, Phase 2 records and journal.
+-- From the repo root: luajit tools/test/test.lua XpieUI-FishingForFun
 local root = arg[1]
 local here = arg[0]:match("^(.*)[/\\]") or "."
 local H = dofile(here .. "/harness.lua")
@@ -33,10 +33,26 @@ H.Reel()
 check(#FFF.session.catches == 1 and FFF.session.casts == 1, "catch logged")
 check(bound("SPACE") == "CLICK XpieFFF_CastButton", "back to cast")
 
+-- 2b. Other keys that cast Fishing (a bar slot with the spell, a bar macro, a key bound to the spell)
+-- press our button while ready to cast, so they apply lures too; they go back while the bobber is out.
+H.actionButtons = { { action = 5, bindingAction = "ACTIONBUTTON5" }, { action = 61, bindingAction = "MULTIACTIONBAR1BUTTON1" },
+	{ action = 7, bindingAction = "ACTIONBUTTON7" } }
+H.actions = { [5] = { "spell", 131474 }, [61] = { "macro", 3 }, [7] = { "spell", 12345 } }
+H.macroSpells = { [3] = 131474 }
+H.keyBindings = { ACTIONBUTTON5 = { "F" }, MULTIACTIONBAR1BUTTON1 = { "SHIFT-G" }, ACTIONBUTTON7 = { "7" },
+	["SPELL Fishing"] = { "CTRL-F" } }
+FFF:PLAYER_REGEN_DISABLED(); FFF:PLAYER_REGEN_ENABLED() -- any rebind picks them up
+check(bound("F") == "CLICK XpieFFF_CastButton" and bound("SHIFT-G") == "CLICK XpieFFF_CastButton"
+	and bound("CTRL-F") == "CLICK XpieFFF_CastButton", "the bar's Fishing button, a Fishing macro and a Fishing key all cast (and lure) through us")
+check(bound("7") == nil, "other keys are left alone")
+
 -- 3. Repositioning (< 100 yd) keeps fishing mode, and each cast moves the spot
 H.pos.x = 40; H.Wait(2)
 check(FFF:IsFishingModeActive(), "40 yd reposition keeps mode")
-H.Cast(); H.Reel()
+H.Cast()
+check(bound("F") == nil and bound("SPACE") == "INTERACTTARGET", "while the bobber is out the other fishing keys are native again")
+H.Reel()
+H.actionButtons, H.actions, H.macroSpells, H.keyBindings = {}, {}, {}, {}
 H.pos.x = 130; H.Wait(2)
 check(FFF:IsFishingModeActive(), "walking the shore: 90 yd from the new spot keeps mode")
 H.Cast(); H.Reel()
@@ -160,5 +176,908 @@ XpieFFF_DB.settings.autoMode = true
 -- 18. Key parsing
 check(FFF.NormalizeKey("Shift - Button4") == "SHIFT-BUTTON4", "key parse")
 check(FFF.NormalizeKey("shift") == nil, "modifier-only rejected")
+
+
+---------------------------------------------------------------------------
+-- Phase 2: pack, weights, records, journal, tooltips, export
+---------------------------------------------------------------------------
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.lootItem, H.lootQty = 37, 6303, 1
+FFF = H.Load(root)
+local realRandom = math.random
+local function CatchWith(item, roll, qty)
+	H.lootItem, H.lootQty = item, qty or 1
+	math.random = function() return roll end
+	H.Cast(); H.Reel()
+	math.random = realRandom
+	return FFF.session.catches[#FFF.session.catches]
+end
+local function ChatHas(text)
+	for i = #H.chat, math.max(1, #H.chat - 5), -1 do
+		if H.chat[i]:find(text, 1, true) then return true end
+	end
+	return false
+end
+
+-- 19. The Classic pack registers through the public API
+check(FFF.packs.classic and FFF.fish[6303] and FFF.fish[6303].packId == "classic", "classic pack registered")
+local caught0, total = FFF:GetJournalProgress()
+check(caught0 == 0 and total == 44, "journal progress 0 / 44, got " .. caught0 .. "/" .. total)
+check(FFF.fish[13759].when == "night" and FFF.fish[19807].event == "stv", "pack notes carried")
+
+-- 20. First catch: weight rolled from the size class, zone climbed, collection + record, chat
+local c = CatchWith(6303, 0.5)
+check(c.weight == 0.52, "small fish at u=0.5 weighs 0.52 lb, got " .. tostring(c.weight))
+check(c.zoneMap == 37, "zone map")
+check(XpieFFF_DB.collection[6303].count == 1, "collection counted")
+check(XpieFFF_DB.records[6303].best.w == 0.52 and XpieFFF_DB.records[6303].best.char == "Tester-TestRealm", "first record")
+check(not ChatHas("New fish"), "no chat line for a new fish")
+
+-- 21. Heavier catch: new personal best, per-zone best too
+c = CatchWith(6303, 0.9)
+check(c.weight == 1.94, "u=0.9 weighs 1.94 lb, got " .. tostring(c.weight))
+check(XpieFFF_DB.records[6303].best.w == 1.94 and not ChatHas("New personal best"), "personal best recorded, no chat line")
+check(XpieFFF_DB.records[6303].zones[37].w == 1.94, "zone best")
+
+-- 22. Lighter catch: no change, no announcement
+local chatBefore = #H.chat
+CatchWith(6303, 0.1)
+check(XpieFFF_DB.records[6303].best.w == 1.94, "lighter catch keeps record")
+check(not ChatHas("New personal best") or #H.chat == chatBefore, "no announcement for a lighter fish")
+
+-- 23. A stack keeps the heaviest roll
+local rolls = { 0.2, 0.95, 0.4 }
+local i = 0
+local w = FFF.RollWeight(6303, 3, function() i = i + 1; return rolls[i] end)
+check(w == FFF.RollWeight(6303, 1, function() return 0.95 end), "stack keeps heaviest")
+
+-- 24. Sub-zone maps climb to their zone; learned zones show in the journal
+H.map = 469
+c = CatchWith(6291, 0.3)
+check(c.zoneMap == 27 and XpieFFF_DB.learned.zones[6291][469] == 1, "New Tinkertown -> Dun Morogh")
+local detail = table.concat(FFF:GetJournalDetail(6291), "\n")
+check(detail:find("Loch Modan", 1, true) and detail:find("Also caught by you in: Dun Morogh", 1, true), "journal zones: " .. detail)
+H.map = 37
+
+-- 25. Junk: counted as loot, but no weight, record, journal entry or announcement
+chatBefore = #H.chat
+c = CatchWith(45198, 0.5)
+check(c.weight == nil and XpieFFF_DB.records[45198] == nil, "junk has no weight or record")
+check(XpieFFF_DB.collection[45198].count == 1, "junk still counted as loot")
+check(#H.chat == chatBefore, "junk not announced")
+
+-- 26. A fish no pack knows: default size class, listed under Other catches
+c = CatchWith(41812, 0)
+check(c.weight == FFF.SIZE_CLASSES.medium.min, "unknown fish uses the medium class")
+local groups = FFF:GetJournalEntries("all")
+local other = groups[#groups]
+check(other.id == "other" and #other.items == 1 and other.items[1] == 41812, "other catches lists unknown fish only")
+
+-- 27. Journal filters and search
+local function Items(filter, search)
+	local n = 0
+	for _, g in ipairs(FFF:GetJournalEntries(filter, search)) do
+		if g.id == "classic" then n = #g.items end
+	end
+	return n
+end
+check(Items("caught") == 2 and Items("uncaught") == 42 and Items("all") == 44, "filters")
+check(Items("all", "fish6303") == 1 and Items("caught", "FISH6291") == 1, "search is plain and case-insensitive")
+check(select(1, FFF:GetJournalProgress()) == 2, "progress counts caught pack fish")
+
+-- 28. Tooltips: caught fish, uncaught registered fish, and nothing on junk
+local function Tooltip(id)
+	local t = { lines = {} }
+	function t:AddLine(text) self.lines[#self.lines + 1] = text end
+	function t:AddDoubleLine(a, b) self.lines[#self.lines + 1] = a .. ": " .. b end
+	H.tooltipPostCall(t, { id = id })
+	return table.concat(t.lines, "\n")
+end
+local tip = Tooltip(6303)
+check(tip:find("Personal best: 1.94 lb (Elwynn Forest, " .. os.date("%d/%m/%Y", H.clock) .. ")", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
+tip = Tooltip(13422)
+check(tip:find("Weight range: 3.00 lb to 35.00 lb", 1, true) and tip:find("Times caught: 0", 1, true)
+	and not tip:find("Personal best", 1, true), "uncaught fish tooltip: " .. tip)
+check(Tooltip(45198) == "" and Tooltip(2589) == "", "no lines on junk or other items")
+
+-- 29. Session log shows the heaviest weight per fish
+local function LogRow(text)
+	for _, row in ipairs(FFF:GetLogLines()) do
+		if row.left:find(text, 1, true) then return row end
+	end
+end
+local fishRow = LogRow("Fish6303|r")
+check(fishRow and fishRow.right:find("1.94 lb", 1, true), "log shows best weight in the right column")
+
+-- 30. Export is valid Lua with what was learned
+local text = FFF:BuildExport()
+local data = assert(loadstring(text))()
+check(data[6303] and data[6303].pack == "classic" and data[6303].count == 3 and data[6303].zones[37] == 3, "export 6303")
+check(data[41812] and data[41812].pack == nil and data[45198] == nil, "export: unknown fish in, junk out")
+
+-- 31. Records survive /reload
+H.Slash("stop")
+FFF = H.Load(root)
+check(FFF:GetRecord(6303).best.w == 1.94, "records persist")
+-- Saved data from before announcements were removed loses those settings
+XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
+FFF = H.Load(root)
+check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 2,
+	"old announce settings cleared")
+check(FFF:GetRecord(6303).best.w == 1.94, "and nothing else touched")
+
+-- 33. Weight curve: min at u=0, max at u=1, half the rolls in the bottom 18%
+check(FFF.RollWeight(13422, 1, function() return 0 end) == 3 and FFF.RollWeight(13422, 1, function() return 1 end) == 35, "range ends")
+math.randomseed(7)
+local low, n = 0, 20000
+for _ = 1, n do
+	if FFF.RollWeight(13422) < 3 + 32 * 0.18 then low = low + 1 end
+end
+check(math.abs(low / n - 0.5) < 0.02, "skew: " .. low / n)
+
+-- 34. No packs loaded: the core still logs fish with the default class and shows them as other catches
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.noPacks = true
+FFF = H.Load(root)
+c = CatchWith(6303, 0.5)
+check(c.weight == 2.18 and #FFF:GetJournalEntries("all") == 1, "no packs: default class, other catches")
+H.noPacks = nil
+H.Slash("stop")
+
+
+---------------------------------------------------------------------------
+-- Log status lines, spots, dates
+---------------------------------------------------------------------------
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills = 37, {}, {}
+FFF = H.Load(root)
+local function Row(text)
+	for _, row in ipairs(FFF:GetLogLines()) do
+		if row.left:find(text, 1, true) then return row end
+	end
+end
+local function RowIndex(text)
+	for i, row in ipairs(FFF:GetLogLines()) do
+		if row.left:find(text, 1, true) then return i end
+	end
+end
+
+-- 35. Lure: None, then the pole's lure with its timer; the item used names it exactly
+check(Row("Lure") and Row("Lure").right:find("None", 1, true), "no lure shows None")
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
+local lure = Row("Lure:")
+check(lure and lure.left == "Lure:", "white label with a colon")
+check(lure.right:find("Fish6533|r", 1, true) and lure.extra == "+9 (5:00)", "lure, its bonus and timer at the right: " .. lure.right .. " | " .. tostring(lure.extra))
+H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 45731) -- Sharpened Fish Hook, also enchant 266
+check(Row("Lure:").right:find("Fish34861", 1, true), "lure named by the item you used")
+H.enchants = { [16] = { enchantID = 263, remainingTimeMs = 61000, chargesRemaining = 0, hasExpirationTime = true } }
+check(Row("Lure:").right:find("Fish6529|r", 1, true) and Row("Lure:").extra == "+3 (1:01)", "old pole in the main hand")
+H.enchants = { [H.FISHING_TOOL_SLOT] = { enchantID = 9999, remainingTimeMs = 1000, chargesRemaining = 0, hasExpirationTime = true } }
+check(Row("Lure").right:find("None", 1, true), "a non-lure enchant isn't a lure")
+H.enchants = {}
+
+-- 36. Fishing skill for the zone's expansion, only when learned; gear bonus only when > 0
+local barText, barFill = FFF:GetSkillBarText()
+check(barText == "Fishing" and barFill == nil, "empty skill bar without data")
+H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 45, maxSkillLevel = 300, skillModifier = 0 }
+barText, barFill = FFF:GetSkillBarText()
+check(barText == "Classic Fishing 45/300" and barFill == 0.15 and not Row("Gear bonus"), "skill bar, no gear row: " .. barText)
+H.skills[2592].skillLevel = 46
+check(FFF:GetSkillBarText() == "Classic Fishing 46/300", "skill updates")
+H.skills[2592].skillModifier = 14
+check(Row("Gear bonus") and Row("Gear bonus").right == "+14", "gear bonus")
+check(RowIndex("Lure") < RowIndex("Gear bonus"), "lure, then gear bonus")
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
+check(Row("Gear bonus").right == "+5", "lure bonus taken out of the gear bonus")
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 7490, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
+check(Row("Gear bonus").right == "+14", "a Khaz Algar lure doesn't count against Classic Fishing")
+H.enchants = {}
+H.map = 469 -- New Tinkertown climbs to Dun Morogh, a Classic zone
+check(FFF:GetSkillBarText() == "Classic Fishing 46/300", "sub-zone uses its zone's expansion")
+H.maps[999] = { mapType = 3, parentMapID = 13, name = "Nowhere" }
+H.map = 999
+check(FFF:GetSkillBarText() == "Fishing" and not Row("Gear bonus"), "unknown zone: empty bar, no gear row")
+H.map = 37
+H.skills[2592].maxSkillLevel = 0
+check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
+-- Fresh client start: the line answers 0/0; the spellbook's Fishing fills in only for the same line.
+H.skills[2592] = { professionName = "", skillLevel = 0, maxSkillLevel = 0, skillModifier = 0 }
+_G.GetProfessions = function() return nil, nil, nil, 4, nil end
+local bookLine = 356
+_G.GetProfessionInfo = function(index)
+	assert(index == 4)
+	return "Fishing", 136245, 119, 300, 0, 0, bookLine, 13, nil, nil, "Classic Fishing"
+end
+check(FFF:GetSkillBarText() == "Fishing", "spellbook data for another line isn't used")
+bookLine = 2592
+check(FFF:GetSkillBarText() == "Classic Fishing 119/300", "0/0 line falls back to the spellbook's Fishing")
+local function DebugPrints()
+	local before = #H.chat
+	H.Slash("debug"); H.Slash("debug")
+	for i = before + 1, #H.chat do
+		if H.chat[i]:find("spellbook Fishing:", 1, true) then return H.chat[i] end
+	end
+end
+check((DebugPrints() or ""):find("line 2592 (Classic Fishing) 119/300 +13", 1, true), "/fff debug prints the spellbook's Fishing")
+_G.GetProfessions, _G.GetProfessionInfo = nil, nil
+check((DebugPrints() or ""):find("none", 1, true), "/fff debug without Fishing in the spellbook")
+H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 46, maxSkillLevel = 300, skillModifier = 14 }
+
+-- 37. The log's title is where you're fishing (the subzone only); spots kept forever in the account
+CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
+check(FFF:GetLogTitle() == "Lakeshire", "title: where you're fishing: " .. FFF:GetLogTitle())
+local sections = FFF:GetLogSections()
+check(#sections == 2 and sections[1].id == "session" and sections[2].id == "catches", "sections: session, catches (no spot section)")
+H.Slash("log"); FFF:RefreshLog(); H.Slash("log"); H.Slash("log")
+for _, row in ipairs(H.listRows) do
+	check(row.data.header and row.frame.Name or row.frame.Left and not rawget(row.frame.Left, "isTexture"), "header and row frames never mix")
+end
+local striped = {}
+for _, row in ipairs(H.listRows) do
+	if not row.data.header then striped[#striped + 1] = row.frame.Stripe and row.data.stripe and "s" or "-" end
+end
+check(table.concat(striped):sub(1, 4) == "-s-s", "every other row is striped, like the stats pane: " .. table.concat(striped))
+for _, row in ipairs(H.listRows) do
+	if row.data.cells then
+		check(row.frame.Left.text:find("Time: ", 1, true) and row.frame.Left2.text:find("Fish/hour: ", 1, true),
+			"two-column cells render 'Label: value' left-justified: " .. tostring(row.frame.Left.text))
+		break
+	end
+end
+-- Clicking a header collapses its section, and again opens it; remembered in settings.
+local function HeaderFrame(id)
+	for _, row in ipairs(H.listRows) do
+		if row.data.header and row.data.id == id then return row end
+	end
+end
+if not H.logShown then H.Slash("log") end
+local rowsOpen = #H.listRows
+HeaderFrame("catches").frame.scripts.OnClick(HeaderFrame("catches").frame)
+check(XpieFFF_DB.settings.log.collapsed.catches == true and HeaderFrame("catches").data.collapsed, "catches collapses")
+check(#H.listRows == rowsOpen - 2, "its rows are hidden: " .. #H.listRows .. " of " .. rowsOpen)
+HeaderFrame("catches").frame.scripts.OnClick(HeaderFrame("catches").frame)
+check(not XpieFFF_DB.settings.log.collapsed.catches and #H.listRows == rowsOpen, "and opens again")
+HeaderFrame("session").frame.scripts.OnClick(HeaderFrame("session").frame)
+check(XpieFFF_DB.settings.log.collapsed.session == true, "session collapses too")
+HeaderFrame("session").frame.scripts.OnClick(HeaderFrame("session").frame)
+H.subzone = "Stonewatch Falls"
+check(FFF:GetLogTitle() == "Stonewatch Falls", "walking to a new subzone: the title follows")
+H.subzone = ""
+check(FFF:GetLogTitle() == "Elwynn Forest", "no subzone: the zone instead: " .. FFF:GetLogTitle())
+H.subzone = "Lakeshire"
+local spot = XpieFFF_DB.spots["37\tLakeshire"]
+check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
+H.Slash("stop")
+H.subzone = "Somewhere Else"
+check(FFF:GetLogTitle() == "Lakeshire", "ended session keeps its last catch's spot as the title")
+H.subzone = "Lakeshire"
+FFF = H.Load(root)
+CatchWith(6303, 0.5)
+check(XpieFFF_DB.spots["37\tLakeshire"].count == 4, "spot totals carry across sessions and reloads")
+local top = FFF:GetTopSpots(6303)
+check(#top == 1 and top[1].name == "Elwynn Forest: Lakeshire" and top[1].count == 3, "top spots for a fish")
+local detail2 = table.concat(FFF:GetJournalDetail(6303), "\n")
+check(detail2:find("Your best spots", 1, true) and detail2:find("Elwynn Forest: Lakeshire", 1, true), "journal fish spots")
+check(table.concat(FFF:GetJournalOverview(), "\n"):find("1. Elwynn Forest: Lakeshire", 1, true), "journal overview spots")
+check(table.concat(FFF:GetJournalDetail(6303), "\n"):find(os.date("%d/%m/%Y", H.clock), 1, true), "journal dates DD/MM/YYYY")
+H.Slash("stop")
+
+-- 38. Upgrading a character from schema 1 backfills spots from its saved sessions
+XpieFFF_DB = { schemaVersion = 1 }
+XpieFFF_CharDB = { schemaVersion = 1, sessions = { { start = 1, last = 2, ended = 2, casts = 2, catches = {
+	{ t = 1, item = 6291, qty = 1, map = 469, zone = "Dun Morogh", subzone = "New Tinkertown" },
+	{ t = 2, item = 45198, qty = 2, map = 469, zone = "Dun Morogh", subzone = "New Tinkertown" },
+} } } }
+FFF = H.Load(root)
+local old = XpieFFF_DB.spots["27\tNew Tinkertown"]
+check(old and old.count == 3 and old.fish[6291] == 1 and old.map == 27, "old sessions backfilled into spots")
+check(XpieFFF_CharDB.schemaVersion == 2, "char schema 2")
+FFF = H.Load(root)
+check(XpieFFF_DB.spots["27\tNew Tinkertown"].count == 3, "backfill runs once")
+
+-- 41. Status line, two-column session rows, pole row
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+H.pos = { x = 0, y = 0, instance = 0 }
+FFF = H.Load(root)
+H.Slash("mode on")
+local function Status() return Row("Status").right end
+check(Status():find("No fishing key set", 1, true), "no key: says so: " .. Status())
+H.Slash("key SPACE")
+check(Status():find("Ready to cast", 1, true) and Status():find("|cff33ff33", 1, true), "ready, in green")
+H.Cast()
+check(Status():find("Bobber out", 1, true), "bobber out while the channel runs")
+H.Reel()
+H.mv.swim = true
+check(Status():find("Swimming", 1, true), "swimming")
+H.combat = true
+check(Status():find("In combat", 1, true), "combat outranks everything")
+H.combat, H.mv.swim = false, nil
+H.pos.x = 60
+check(Status():find("Moving away 60 / 100 yd", 1, true), "moving away shows the distance: " .. Status())
+H.pos.x = 0
+H.clock = H.clock + 90
+check(Status():find("Idle, ends in 3:30", 1, true), "idle counts down to the timeout: " .. Status())
+local sections = FFF:GetLogSections()
+check(sections[1].rows[2].cells and sections[1].rows[2].cells[1].left:find("Time:", 1, true) and sections[1].rows[2].cells[2].left:find("Fish/hour:", 1, true),
+	"time and fish/hour share a row")
+check(sections[1].rows[3].cells[1].left:find("Casts:", 1, true) and sections[1].rows[3].cells[2].left:find("Caught:", 1, true), "casts and caught share a row")
+check(Row("Casts") and Row("Casts").right == "1", "two-column cells still read as rows")
+check(Row("Pole") and Row("Pole").right:find("None", 1, true), "no pole: None")
+H.equipped[H.FISHING_TOOL_SLOT] = 6365 -- Strong Fishing Pole, +5
+H.skills[2592] = { professionName = "Classic Fishing", skillLevel = 60, maxSkillLevel = 300, skillModifier = 5 }
+local pole = Row("Pole:")
+check(pole and pole.right:find("Fish6365|r", 1, true) and not pole.right:find("+5", 1, true) and pole.extra == "+5",
+	"pole name, and its bonus on its own: " .. tostring(pole and pole.right))
+FFF:ShowLog()
+local poleRow
+for _, r in ipairs(H.listRows or {}) do
+	if r.data.extra == "+5" then poleRow = r.frame end
+end
+check(poleRow and poleRow.Extra.shown and poleRow.Extra.points.RIGHT and poleRow.Extra.points.RIGHT[1] == poleRow
+	and poleRow.Right.points.RIGHT and poleRow.Right.points.RIGHT[1] == poleRow.Extra,
+	"the bonus sits at the row's right edge, and the name ends left of it (shortened, never the bonus)")
+check(poleRow.Right.justify == "LEFT" and poleRow.Extra.justify == "RIGHT", "name left-justified after the label, bonus right-justified")
+local catchJustify
+for _, r in ipairs(H.listRows) do
+	if not r.data.header and not r.data.stat and not r.data.cells and r.data.right then catchJustify = r.frame.Right.justify end
+end
+check(catchJustify == nil or catchJustify == "RIGHT", "catch rows keep their weight at the right")
+check(not Row("Gear bonus"), "the pole's bonus isn't counted again as gear")
+check(RowIndex("Pole:") < RowIndex("Lure") and RowIndex("Fish/hour") < RowIndex("Pole:"), "pole right above the lure")
+H.skills[2592].skillModifier = 12
+check(Row("Gear bonus").right == "+7", "gear bonus is what the pole and lure don't explain")
+H.Slash("mode off")
+check(Status():find("Ended: stopped", 1, true), "ended, with the reason: " .. Status())
+H.equipped, H.skills = {}, {}
+
+-- 40. Auto-lure: with no lure on the pole, the fishing key applies the best bag lure for the zone, then casts
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped = 37, {}, {}, {}, {}
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.Slash("mode on")
+local button = H.CastButton()
+check(button.attrs.type == "spell", "no lure in bags: the key casts")
+H.bags[6529], H.bags[6533] = 3, 1 -- Shiny Bauble +3, Aquadynamic Fish Attractor +9
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell", "no pole equipped: no auto-lure")
+H.equipped[H.FISHING_TOOL_SLOT] = 6256
+H.skills[2592] = { professionName = "Classic Fishing", skillLevel = 51, maxSkillLevel = 300, skillModifier = 0 }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6529", "Classic Fishing 51: the Attractor (needs 100) is skipped, Shiny Bauble goes on")
+H.bags[6530] = 2 -- Nightcrawlers +5, needs Fishing 50
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6530", "Nightcrawlers (Fishing 50) usable with Classic Fishing 51")
+H.skills[2592].skillLevel = 49
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6529", "Classic Fishing 49: Nightcrawlers skipped too")
+H.bags[6530] = nil
+H.skills[2592].skillLevel = 100
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "item" and button.attrs.item == "item:6533" and button.attrs["target-slot"] == H.FISHING_TOOL_SLOT,
+	"pole equipped: the key applies the best lure to the pole: " .. tostring(button.attrs.item))
+local lureRow = Row("Lure:")
+check(lureRow and lureRow.right:find("|cff999999Fish6533", 1, true) and lureRow.extra == "|cff999999+9|r",
+	"log shows the lure about to go on, in gray: " .. tostring(lureRow and lureRow.right))
+H.cooldowns[6533] = { 100, 60 }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6529", "a lure on cooldown is skipped")
+H.cooldowns[6533] = nil
+H.bags[223979] = 1 -- Khaz Algar lure, +20 to Khaz Algar fishing only
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6533", "another expansion's lure doesn't count in Elwynn")
+H.bags[88710], H.equippable[88710] = 1, true -- Nat's Hat (+10): equipping it isn't applying a lure
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6533", "equippable lures are left out")
+H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 8089) -- the Attractor's spell lands
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 600000, chargesRemaining = 0, hasExpirationTime = true }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell" and button.attrs["target-slot"] == nil, "lure on: the key casts again")
+H.enchants = {}
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell", "no second lure right after one was applied")
+H.gtime = H.gtime + 10
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6533", "lure expired: the key applies a new one")
+H.equipped = { [16] = 6256 }
+H.itemClass[6256] = { 2, 20 }
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs["target-slot"] == 16, "an old pole in the main hand gets the lure")
+H.Slash("options")
+H.settings.XPIEFFF_AUTO_LURE.set(false)
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell", "auto-lure off in settings")
+H.settings.XPIEFFF_AUTO_LURE.set(true)
+H.Slash("mode off")
+check(button.attrs.type == "spell", "fishing mode off: back to a plain cast")
+H.bags, H.equipped, H.itemClass[6256] = {}, {}, nil
+
+-- 42. Lure statuses follow what happens: queued, being applied, done; a press that applies nothing
+--     falls back to casting so the key is never stuck
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.mv, H.timers = 37, {}, {}, {}
+H.skills = { [2592] = { professionName = "Classic Fishing", skillLevel = 82, maxSkillLevel = 300, skillModifier = 0 } }
+H.bags, H.equipped = { [6530] = 3 }, { [H.FISHING_TOOL_SLOT] = 6256 } -- Nightcrawlers, plain pole
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.Slash("mode on")
+local button = H.CastButton()
+local function Status() return Row("Status").right end
+check(button.attrs.item == "item:6530" and Status():find("Lure on next press", 1, true), "queued lure: 'Lure on next press': " .. Status())
+H.clock = H.clock + 120
+check(Status():find("Idle", 1, true), "idle after two minutes")
+H.PressKey()
+check(Status():find("Lure on next press", 1, true), "a key press is activity: no longer idle")
+H.Event("UNIT_SPELLCAST_START", "player", "guid", 8088) -- Nightcrawlers' spell starts
+check(Status():find("Applying lure", 1, true), "the lure cast shows as Applying lure")
+H.PressKey() -- pressed again mid-cast: not a failure
+H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 8088)
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 264, remainingTimeMs = 600000, chargesRemaining = 0, hasExpirationTime = true }
+H.RunTimers()
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), "lure on: ready to cast: " .. Status())
+check(not H.LastChat():find("didn't go on", 1, true), "no failure message for a lure that went on")
+-- Lure runs out; the next press tries again but no lure cast starts (e.g. the game refused it).
+H.enchants = {}
+H.gtime = H.gtime + 10
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6530", "lure gone: queued again")
+H.PressKey()
+H.RunTimers()
+check(H.LastChat():find("didn't go on your pole", 1, true), "a lure that didn't go on is reported")
+check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), "and the key casts again: " .. Status())
+H.Slash("mode off")
+H.bags, H.equipped, H.skills = {}, {}, {}
+
+-- 43. Catch list: top N (default 5), rarest first, then most valuable, whatever the counts
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.quality = { [8000] = 0, [8001] = 0, [8002] = 1, [8003] = 1, [8004] = 2, [8005] = 3, [8006] = 1 }
+H.sellPrice = { [8000] = 50, [8001] = 5, [8002] = 10, [8003] = 40, [8004] = 1, [8005] = 1, [8006] = 25 }
+for _, catch in ipairs({ { 8000, 9 }, { 8001, 8 }, { 8002, 1 }, { 8003, 1 }, { 8004, 1 }, { 8005, 1 }, { 8006, 3 } }) do
+	CatchWith(catch[1], 0.5, catch[2])
+end
+local function CatchOrder()
+	local order = {}
+	for _, section in ipairs(FFF:GetLogSections()) do
+		if section.id == "catches" then
+			for _, row in ipairs(section.rows) do order[#order + 1] = row.left:match("Fish(%d+)") end
+		end
+	end
+	return table.concat(order, ",")
+end
+check(CatchOrder() == "8005,8004,8003,8006,8002", "top 5: rarest, then most valuable, counts ignored: " .. CatchOrder())
+H.Slash("options")
+H.settings.XPIEFFF_LOG_CATCH_LINES.set(7)
+check(CatchOrder() == "8005,8004,8003,8006,8002,8000,8001", "catches shown is a setting; junk last: " .. CatchOrder())
+H.settings.XPIEFFF_LOG_CATCH_LINES.set(5)
+-- Stat rows keep their labels whole: their rows say so.
+check(FFF:GetLogSections()[1].rows[1].stat, "stat rows are marked to keep their labels")
+-- Spot title color
+H.Slash("log")
+H.settingsButtons["Spot title color"]()
+check(H.colorPicker and H.colorPicker.r == 1 and H.colorPicker.b == 0, "the picker opens on the current (gold) color")
+H.PickColor(0.2, 0.6, 1)
+check(XpieFFF_DB.settings.log.spotColor.b == 1, "picked color saved")
+H.colorPicker.cancelFunc({ r = 1, g = 0.82, b = 0 })
+check(XpieFFF_DB.settings.log.spotColor.r == 1 and XpieFFF_DB.settings.log.spotColor.b == 0, "cancel puts the old color back")
+H.settingsButtons["Default spot title color"]()
+check(XpieFFF_DB.settings.log.spotColor == nil, "reset goes back to gold")
+H.Slash("mode off")
+H.quality, H.sellPrice = {}, {}
+
+-- 44. XpieUI family slash command: /xui fff opens settings, /xui fffJournal etc., shared by addons
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+FFF = H.Load(root)
+H.openedCategory = nil
+H.Xui("fff")
+check(H.openedCategory == 77, "/xui fff opens the settings")
+H.Xui("fffOptions journal")
+check(H.openedCategory == 102, "/xui fffOptions journal opens the Fishing Journal page")
+H.Xui("FFFOPTIONS Log")
+check(H.openedCategory == 101, "names and commands ignore case")
+local shown = FFF.journalShown
+FFF.ToggleJournal = function() H.journalToggled = (H.journalToggled or 0) + 1 end
+H.Xui("fffJournal")
+H.Xui("fff journal")
+check(H.journalToggled == 2, "/xui fffJournal and /xui fff journal both run the journal command")
+H.Xui("fffKey SPACE")
+check(XpieFFF_CharDB.oneKey == "SPACE" or (XpieFFF_DB.settings.oneKey == "SPACE") or H.bindings.SPACE ~= nil, "arguments pass through: /xui fffKey SPACE")
+H.Xui("")
+check(H.LastChat():find("/xui fff - ", 1, true), "bare /xui lists the XpieUI addons: " .. H.LastChat())
+H.Xui("nosuchaddon")
+check(H.LastChat():find("/xui fff - ", 1, true), "an unknown name lists them too")
+-- Another XpieUI addon shipping the same file: an older copy doesn't replace a newer one, and both
+-- addons keep their names.
+local libSource = root .. "/Libs/XpieUI_Slash.lua"
+XpieUI_Slash.version = 99
+local newerRun = XpieUI_Slash.Run
+assert(loadfile(libSource))()
+check(XpieUI_Slash.Run == newerRun and XpieUI_Slash.version == 99, "an older copy loading later changes nothing")
+XpieUI_Slash.version = 0
+assert(loadfile(libSource))()
+check(XpieUI_Slash.version == 1 and XpieUI_Slash.modules.fff, "a newer copy upgrades and keeps registered addons")
+local other
+XpieUI_Slash:Register("ffx", "Other addon", function(msg) other = msg end)
+H.Xui("ffxBars 3")
+check(other == "bars 3", "each addon gets its own commands: " .. tostring(other))
+H.openedCategory = nil
+H.Xui("fff")
+check(H.openedCategory == 77, "and fff still works beside it")
+H.Slash("")
+check(table.concat(H.chat, "\n"):find("/xui fffJournal", 1, true), "/fff on its own lists the commands, /xui form")
+
+-- 45. Journal Collection page: waters, grid, mystery slots, card; a tab on the Fishing window
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 48, {}, {}, {}, {}, {}
+H.professionID, H.noFishing = nil, nil
+FFF = H.Load(root)
+H.Slash("key SPACE")
+local waters = FFF:GetCollectionWaters("classic")
+check(waters[1].id == "all" and waters[1].total == 44 and waters[1].caught == 0, "All waters first: 0 / 44")
+local loch
+for _, w in ipairs(waters) do if w.id == 48 then loch = w end end
+check(loch and loch.name == "Loch Modan" and loch.total > 0, "a water per zone with its fish count")
+for i = 3, #waters do
+	check(waters[i - 1].name <= waters[i].name, "waters after All are by name")
+end
+CatchWith(6291, 0.5)
+waters = FFF:GetCollectionWaters("classic")
+check(waters[1].caught == 1, "a catch counts in All waters")
+local items = FFF:GetCollectionItems("classic", 48, true, true, "")
+local caughtOne, missing = 0, 0
+for _, e in ipairs(items) do if e.caught then caughtOne = caughtOne + 1 else missing = missing + 1 end end
+check(#items == loch.total and caughtOne == 1, "Loch Modan's grid: its fish, one caught")
+check(#FFF:GetCollectionItems("classic", 48, true, false, "") == 1, "caught only")
+check(#FFF:GetCollectionItems("classic", 48, false, true, "") == missing, "not caught only")
+check(#FFF:GetCollectionItems("classic", "all", true, true, "fish6291") == 1, "search finds a caught fish")
+local missingID
+for _, e in ipairs(items) do if not e.caught then missingID = e.item end end
+check(#FFF:GetCollectionItems("classic", "all", true, true, "fish" .. missingID) == 0, "search never finds an uncaught fish (no spoilers)")
+local mystery = FFF:GetMysteryTooltip(missingID)
+check(mystery[1] == "Not caught yet" and mystery[2]:find("Lives in", 1, true) and mystery[#mystery]:find("Click for its card", 1, true),
+	"uncaught tooltip: not caught, where it lives, click hint: " .. table.concat(mystery, " | "))
+local cardInfo = FFF:GetCollectionCard(missingID)
+check(cardInfo.title == "???" and cardInfo.icon == 134400 and not cardInfo.caught, "uncaught card stays a mystery")
+check(FFF:GetCollectionCard(6291).title == "Fish6291", "caught card has the fish's name")
+
+-- The tab: /xui fffJournal opens the Fishing window (loading its code) on our tab, same width
+check(ProfessionsFrame == nil, "Fishing window code not loaded yet")
+XpieFFF_DB.settings.journal.page = "collection" -- Settings: Opens to Collection
+FFF:ToggleJournal()
+check(H.openedTradeSkill == 356 and ProfessionsFrame and ProfessionsFrame.tabs[1] == "Collection", "the journal key opens Fishing with a Collection tab")
+check(ProfessionsFrame:GetTab() == 2 and FFF:IsJournalShown(), "and on our tab")
+check(ProfessionsFrame.width == 942, "same width as the native Journal page: no resize")
+check(H.gridCells and #H.gridCells == 44, "the grid shows every fish: " .. tostring(H.gridCells and #H.gridCells))
+local cellCaught, cellMissing
+for _, c in ipairs(H.gridCells) do
+	if c.data.caught then cellCaught = c.frame else cellMissing = cellMissing or c.frame end
+end
+check(cellCaught.Name.text == "Fish6291" and cellMissing.Name.text == "", "caught slot named, uncaught has no name")
+cellMissing.scripts.OnEnter(cellMissing)
+check(H.tooltip[1] == "Not caught yet", "hovering an uncaught slot")
+cellCaught.scripts.OnEnter(cellCaught)
+check(H.tooltip[1] == "item:6291" and H.tooltip[2] == "Click for its card", "hovering a caught slot: its item tooltip + hint")
+cellCaught.scripts.OnClick(cellCaught)
+check(XpieFFF_FishCard and XpieFFF_FishCard:IsShown(), "clicking opens its card")
+for _, row in ipairs(H.listRows) do
+	if row.data.id == 48 then row.frame.scripts.OnClick(row.frame) end
+end
+check(#H.gridCells == loch.total, "picking a water narrows the grid")
+-- Another profession: our tab hides, and leaves if it was open
+H.professionID = 185
+ProfessionsFrame:UpdateTabs()
+check(ProfessionsFrame.tabShown[2] == false and ProfessionsFrame:GetTab() == 1, "Cooking: no Collection tab, back to Blizzard's")
+H.professionID = nil
+ProfessionsFrame:UpdateTabs()
+check(ProfessionsFrame.tabShown[2] == true, "Fishing again: the tab is back")
+ProfessionsFrame:SetTab(2)
+FFF:ToggleJournal()
+check(not ProfessionsFrame:IsShown(), "the journal key closes it again")
+-- Own window instead (setting), after a reload
+XpieFFF_DB.settings.journal.standalone = true
+FFF = H.Load(root)
+FFF:ShowJournal()
+check(XpieFFF_JournalFrame and XpieFFF_JournalFrame:IsShown() and ProfessionsFrame == nil, "own window when set; Fishing window untouched")
+check(H.gridCells and #H.gridCells == 44, "with the same page")
+XpieFFF_DB.settings.journal.standalone = nil
+H.noFishing = true
+FFF = H.Load(root)
+FFF:ShowJournal()
+check(H.LastChat():find("didn't open", 1, true), "no Fishing: says so")
+H.noFishing = nil
+H.Slash("mode off")
+
+-- 46. Travel checkbox on the log: moving away doesn't end the session until it's unchecked
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+H.pos = { x = 0, y = 0, instance = 0 }
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.Slash("mode on")
+H.Cast(); H.Reel()
+local travel = XpieFFF_LogFrame.travel
+check(travel and not travel:GetChecked(), "travel checkbox, unchecked by default")
+check(travel:GetFrameLevel() == XpieFFF_LogFrame.CloseButton:GetFrameLevel()
+	and travel:GetParent() == XpieFFF_LogFrame.CloseButton:GetParent(), "on the close button's layer, above the border")
+travel.scripts.OnEnter(travel)
+check(H.tooltip[1]:find("leave the fishing log running while you travel", 1, true), "its tooltip")
+travel.checked = true
+travel.scripts.OnClick(travel)
+check(XpieFFF_DB.settings.log.travel == true, "checked: saved")
+H.pos.x = 300; H.Wait(2)
+check(FFF.session and not FFF.session.ended, "traveling: moving 300 yd keeps the session")
+check(Row("Status").right:find("Traveling", 1, true), "status says Traveling: " .. Row("Status").right)
+FFF = H.Load(root)
+check(XpieFFF_LogFrame.travel:GetChecked(), "stays checked after a reload (only the player unchecks it)")
+H.Slash("mode on")
+H.pos.x = 0
+H.Cast(); H.Reel()
+XpieFFF_LogFrame.travel.checked = false
+XpieFFF_LogFrame.travel.scripts.OnClick(XpieFFF_LogFrame.travel)
+check(XpieFFF_DB.settings.log.travel == nil, "unchecked: saved")
+-- Closing the log by hand ends fishing mode
+check(FFF:IsFishingModeActive(), "still fishing")
+local closeButton = XpieFFF_LogFrame.CloseButton
+closeButton.hooks.OnClick(closeButton)
+check(not FFF:IsFishingModeActive(), "the log's close button ends fishing mode")
+H.pos.x = 300; H.Wait(2)
+check(not FFF.session or FFF.session.ended, "unchecked: moving away ends it again")
+H.pos.x = 0
+H.Slash("mode off")
+
+-- 47. Collection: expansion packs, native skill bar, Fish / Equipment / Recipes, tackle collected
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.mv = 48, {}, {}
+H.skills = { [2592] = { professionName = "Classic Fishing", professionID = 2592, skillLevel = 88, maxSkillLevel = 300, skillModifier = 0 } }
+H.bags, H.equipped = { [6530] = 2 }, { [H.FISHING_TOOL_SLOT] = 6365 } -- Nightcrawlers in bags, Strong Fishing Pole worn
+FFF = H.Load(root)
+local packs = FFF:GetCollectionPacks()
+check(#packs == 1 and packs[1].id == "classic" and packs[1].skillLine == 2592, "one pack (Classic + Cataclysm), Classic Fishing's bar")
+local groups = FFF:GetTackleGroups("classic")
+local byKind = {}
+for _, g in ipairs(groups) do byKind[g.id] = g end
+check(groups[1].id == "all" and byKind.pole and byKind.gear and byKind.lure, "equipment groups: all, poles, gear, lures")
+check(byKind.all.total == byKind.pole.total + byKind.gear.total + byKind.lure.total and byKind.all.total > 10,
+	"Classic + Cataclysm tackle: " .. byKind.all.total)
+check(byKind.all.caught == 2, "the login scan collects what you carry and wear: " .. byKind.all.caught)
+local hasWrath = false
+for _, e in ipairs(FFF:GetTackleItems("classic", "all", true, true, "")) do
+	if e.item == 46337 then hasWrath = true end -- Staats' Fishing Pole (Wrath)
+end
+check(not hasWrath, "another expansion's tackle isn't in Classic")
+FFF:ScanTackle()
+check(XpieFFF_DB.tackle[6530] and XpieFFF_DB.tackle[6365], "bags and worn gear count as collected")
+check(#FFF:GetTackleItems("classic", "pole", true, false, "") == 1, "one pole collected")
+check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 0, "search doesn't find hidden uncollected tackle")
+XpieFFF_DB.settings.journal.reveal = true
+check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 1, "with reveal on, it does")
+check(FFF:GetCollectionCard(6529).title == "Fish6529", "revealed tackle card has its name")
+XpieFFF_DB.settings.journal.reveal = nil
+check(FFF:GetCollectionCard(6529).title == "???" and #FFF:GetCollectionCard(6529).lines == 0, "hidden tackle card: no name, no bonus")
+local tackleCard = FFF:GetCollectionCard(6365)
+check(tackleCard.caught and table.concat(tackleCard.lines, " "):find("Fishing +5 while equipped", 1, true), "pole card: its bonus")
+check(FFF:GetCollectionCard(6529).status:find("Not collected yet", 1, true), "uncollected tackle card says how it counts")
+
+XpieFFF_DB.settings.journal.page = "collection"
+FFF:ShowJournal()
+check(H.rankBarInfo and H.rankBarInfo.professionName == "Classic Fishing" and H.rankBarInfo.skillLevel == 88,
+	"the native skill bar shows the pack's skill")
+-- Expansion dropdown lists the packs
+local radios = {}
+local menuRoot = { CreateRadio = function(_, text, isSelected, select, id) radios[#radios + 1] = { text = text, selected = isSelected(id) } end }
+for _, f in ipairs(H.frames) do
+	if f.menu and f.template == "WowStyle1DropdownTemplate" then f.menu(f, menuRoot) end
+end
+check(#radios == 1 and radios[1].text:find("Classic", 1, true) and radios[1].selected, "expansion dropdown: Classic, selected")
+local expansionDropdown
+for _, f in ipairs(H.frames) do
+	if f.template == "WowStyle1DropdownTemplate" then expansionDropdown = f end
+end
+expansionDropdown.GetHeight = function() return 25 end
+local dropdownWidth = FFF.ExpansionDropdownWidth(expansionDropdown)
+check(dropdownWidth >= 200 and dropdownWidth <= 203, "dropdown fills portrait ring to skill bar, 12 from each: " .. dropdownWidth)
+check(H.gridStride == 3 and H.gridCellSize[1] * 3 + H.gridSpacing[1] * 2 <= 626, "three full columns fit the grid")
+local rankBar
+for _, f in ipairs(H.frames) do
+	if f.template == "ProfessionsRankBarTemplate" then rankBar = f end
+end
+check(rankBar and rawget(rankBar, "strata") == rankBar.parent:GetFrameStrata() and rankBar.level > rankBar.parent.level,
+	"the skill bar is lifted out of its template's BACKGROUND layer, above the page")
+XpieFFF_DB.collection[6291], XpieFFF_DB.records[6291] = { count = 1 }, { best = { w = 1.5 } }
+FFF.RefreshJournal()
+local fishSub = false
+for _, c in ipairs(H.gridCells) do
+	if c.data.caught then fishSub = c.frame.Sub.shown and c.frame.Sub.text:find("Best", 1, true) ~= nil end
+end
+check(fishSub, "a caught fish shows its best weight under its name")
+XpieFFF_DB.collection[6291], XpieFFF_DB.records[6291] = nil, nil
+FFF:SetCollectionCategory("tackle")
+check(#H.gridCells == byKind.all.total, "Equipment: the pack's tackle")
+local tackleSub = false
+for _, c in ipairs(H.gridCells) do
+	if c.frame.Sub.shown then tackleSub = true end
+end
+check(not tackleSub, "equipment cards have no type line")
+local function MissingNamed()
+	local named = false
+	for _, c in ipairs(H.gridCells) do
+		if not c.data.caught and c.frame.Name.text ~= "" then named = true end
+	end
+	return named
+end
+check(not MissingNamed(), "uncollected tackle: a question mark, no name")
+H.settings.XPIEFFF_JOURNAL_REVEAL.set(true)
+check(MissingNamed(), "Reveal all uncollected items: names show (the page refreshes)")
+H.settings.XPIEFFF_JOURNAL_REVEAL.set(false)
+check(not MissingNamed(), "and hide again")
+-- The page the Fishing window opens to
+local pageChoices = H.settingsOptions.XPIEFFF_JOURNAL_PAGE
+check(#pageChoices == 2 and pageChoices[1].value == "journal" and pageChoices[2].value == "collection", "Opens to: Journal, Collection")
+XpieFFF_DB.settings.journal.page = nil
+check(H.settings.XPIEFFF_JOURNAL_PAGE.get() == "journal", "Blizzard's Journal by default")
+FFF:HideJournal()
+FFF:ShowJournal()
+check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "the journal key opens Blizzard's Journal")
+FFF:HideJournal()
+H.settings.XPIEFFF_JOURNAL_PAGE.set("collection")
+H.professionUnknown = true -- like the first open: shown before the profession is set
+C_TradeSkillUI.OpenTradeSkill(356) -- opened some other way (spellbook, profession button)
+H.RunTimers()
+check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "waits while the window doesn't know its profession yet")
+H.professionUnknown = nil
+ProfessionsFrame:UpdateTabs() -- the window learns it's Fishing
+check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID, "then opens to Collection (first open of the session)")
+FFF:HideJournal()
+H.professionID = 2550 -- still naming Cooking, opened before
+C_TradeSkillUI.OpenTradeSkill(356)
+H.RunTimers()
+H.professionID = nil
+ProfessionsFrame:UpdateTabs() -- now it's Fishing
+check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID and FFF:IsJournalShown(), "Opens to Collection: any way you open Fishing")
+FFF:HideJournal()
+-- Fresh client: the window is mid tab change when it learns it's Fishing, so Blizzard drops our switch.
+ProfessionsFrame:SetTab(ProfessionsFrame.recipesTabID)
+ProfessionsFrame.changingTabs = true
+C_TradeSkillUI.OpenTradeSkill(356)
+check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "switch dropped mid tab change")
+ProfessionsFrame.changingTabs = nil
+H.RunTimers()
+check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID, "a dropped switch to Collection is tried again next frame")
+FFF:HideJournal()
+-- Closed while retrying: the next open follows the setting, not the leftover switch.
+ProfessionsFrame:SetTab(ProfessionsFrame.recipesTabID)
+ProfessionsFrame.changingTabs = true
+C_TradeSkillUI.OpenTradeSkill(356)
+FFF:HideJournal()
+ProfessionsFrame.changingTabs = nil
+H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
+C_TradeSkillUI.OpenTradeSkill(356)
+H.RunTimers()
+check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "closing forgets a switch still being retried")
+FFF:HideJournal()
+ProfessionsFrame:SetTab(2) -- leave our page selected, as the checks above did, for the checks below
+H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
+local rows = {}
+for _, r in ipairs(H.listRows) do rows[#rows + 1] = r.data.id end
+check(table.concat(rows, ",") == "all,pole,gear,lure", "left column: equipment groups")
+check(H.listRows[2].frame.Stripe and H.listRows[2].data.stripe and not H.listRows[1].data.stripe, "every other row striped")
+-- Recipes: Classic + Cataclysm cooking recipes that use a pack fish. Brilliant Smallfish (7751) uses
+-- Raw Brilliant Smallfish (6291); Rockscale Cod (7828) uses Raw Rockscale Cod.
+local recipeGroups = FFF:GetRecipeGroups("classic")
+check(recipeGroups[1].id == "all" and recipeGroups[2].id == 0 and recipeGroups[3].id == 3, "recipe groups: all, Classic, Cataclysm")
+check(recipeGroups[1].total > 10 and recipeGroups[1].caught == 0, "fish recipes, none known: " .. recipeGroups[1].total)
+local wolf = false
+for _, e in ipairs(FFF:GetRecipeItems("classic", "all", true, true, "")) do
+	if e.recipe == 2538 then wolf = true end -- Charred Wolf Meat: no fish
+end
+check(not wolf, "recipes without fish are left out")
+H.spellsKnown[7751] = true -- known as a spell
+H.recipesLearned[7828] = true -- learned, per the Cooking window
+H.Event("TRADE_SKILL_LIST_UPDATE")
+H.RunTimers()
+check(XpieFFF_DB.recipes[7751] and XpieFFF_DB.recipes[7828], "known recipes collected (spell book and Cooking window)")
+H.Event("NEW_RECIPE_LEARNED", 7752)
+check(XpieFFF_DB.recipes[7752], "a newly learned recipe is collected")
+H.Event("NEW_RECIPE_LEARNED", 2538)
+check(not XpieFFF_DB.recipes[2538], "a recipe without fish isn't")
+local recipeCard = FFF:GetCollectionCard(6290, 7751)
+check(recipeCard.caught and table.concat(recipeCard.lines, "\n"):find("Uses:", 1, true), "recipe card lists the fish it uses")
+FFF:SetCollectionCategory("recipes")
+check(#H.gridCells == recipeGroups[1].total, "Recipes: the pack's fish recipes")
+H.spellsKnown, H.recipesLearned = {}, {}
+FFF:SetCollectionCategory("fish")
+check(#H.gridCells == 44, "back to fish")
+H.bags, H.equipped, H.skills = {}, {}, {}
+
+-- 39. Settings page: registered in Options > AddOns, values reach the log
+H.settingsPages = {}
+FFF = H.Load(root)
+check(H.settingsCategory and H.settingsCategory.name == FFF.DISPLAY_NAME, "settings category registered")
+check(table.concat(H.settingsPages, ",") == "Fishing Log,Fishing Journal,Other", "pages under the main category: " .. table.concat(H.settingsPages, ","))
+H.Slash("options")
+check(H.openedCategory == 77, "/fff options opens it")
+local text = H.settings.XPIEFFF_LOG_TEXT_SIZE
+check(text and text.get() == 12 and text.default == 12, "text size defaults to 12")
+text.set(16)
+check(XpieFFF_DB.settings.log.textSize == 16 and H.fonts.XpieFFF_LogTextFont == 16, "text size reaches the font")
+H.settings.XPIEFFF_LOG_HEADER_SIZE.set(18)
+H.settings.XPIEFFF_LOG_BAR_SIZE.set(10)
+check(H.fonts.XpieFFF_LogHeaderFont == 18 and H.fonts.XpieFFF_LogBarFont == 10, "header and bar sizes are separate")
+XpieFFF_DB.settings.log.textSize = 99
+FFF:ApplyLogSettings()
+check(H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "font size clamped")
+local function RowExtent()
+	for _, row in ipairs(H.listRows) do
+		if not row.data.header then return row.extent end
+	end
+end
+H.Slash("log")
+check(RowExtent() == FFF.LOG_FONT_MAX + 8, "row height: text size (clamped) + line spacing")
+H.settings.XPIEFFF_LOG_LINE_SPACING.set(0)
+check(XpieFFF_DB.settings.log.lineSpacing == 0 and RowExtent() == FFF.LOG_FONT_MAX, "line spacing 0 packs rows")
+H.settings.XPIEFFF_LOG_LINE_SPACING.set(8)
+H.Slash("log")
+H.settings.XPIEFFF_LOG_LOCKED.set(true)
+check(XpieFFF_DB.settings.log.locked == true, "lock saved")
+H.Slash("log")
+local log = XpieFFF_DB.settings.log
+log.point, log.width, log.height = "TOPLEFT", 400, 500
+H.settingsButtons["Window position and size"]()
+check(log.point == nil and log.width == nil and log.height == nil and log.locked == true, "reset clears position and size, keeps lock")
+FFF = H.Load(root)
+check(XpieFFF_DB.settings.log.textSize == 99 and H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "sizes survive reload")
+
+-- Item names requested with C_Item.RequestLoadItemDataByID arrive as ITEM_DATA_LOAD_RESULT (fresh client).
+local namesArrived = {}
+FFF:On("ITEM_INFO_RECEIVED", function(_, itemID) namesArrived[#namesArrived + 1] = itemID end)
+H.Event("ITEM_DATA_LOAD_RESULT", 6291, true)
+H.Event("GET_ITEM_INFO_RECEIVED", 6303, true)
+check(H.ef.events.ITEM_DATA_LOAD_RESULT and namesArrived[1] == 6291 and namesArrived[2] == 6303, "both item-data events refresh windows that show items")
+
+-- Fresh client start: every Collection item name is asked for soon after login, in batches, once.
+do
+	local getName, request = C_Item.GetItemNameByID, C_Item.RequestLoadItemDataByID
+	local requested, count = {}, 0
+	C_Item.GetItemNameByID = function() return nil end -- nothing cached yet
+	C_Item.RequestLoadItemDataByID = function(id) requested[id] = (requested[id] or 0) + 1; count = count + 1 end
+	FFF = H.Load(root)
+	local firstBatch = count
+	for _ = 1, 100 do
+		if #H.timers == 0 then break end
+		H.RunTimers()
+	end
+	local ids = FFF:GetCollectionItemIDs()
+	local all = true
+	for _, id in ipairs(ids) do all = all and requested[id] ~= nil end
+	check(#ids > 40 and all, "every Collection item name is requested after login: " .. #ids)
+	check(firstBatch < #ids, "in batches, not all at once")
+	check(requested[6291] and requested[6290], "fish and recipe items included")
+	local before = count
+	H.Event("PLAYER_ENTERING_WORLD") -- a loading screen later
+	H.RunTimers()
+	check(count == before, "only once per session")
+	C_Item.GetItemNameByID, C_Item.RequestLoadItemDataByID = getName, request
+	FFF = H.Load(root)
+end
+
+-- TOC metadata: the core addon and its Classic pack ship together, so their versions match.
+local function TocField(path, field)
+	for line in io.lines(path) do
+		local value = line:gsub("\r$", ""):match("^## " .. field .. ":%s*(.-)%s*$")
+		if value then return value end
+	end
+end
+local mainToc = root .. "/XpieUI-FishingForFun.toc"
+local packToc = root .. "/../XpieUI-FishingForFun-Classic/XpieUI-FishingForFun-Classic.toc"
+local mainVersion = TocField(mainToc, "Version")
+check(mainVersion and mainVersion:match("^%d+%.%d+%.%d+$"), "main TOC has a x.y.z version")
+check(TocField(packToc, "Version") == mainVersion, "Classic pack version matches the main addon's")
+check(TocField(mainToc, "Dependencies") == "XpieUI-Core", "main addon depends on XpieUI-Core")
+check(TocField(packToc, "Dependencies") == "XpieUI-FishingForFun", "Classic pack depends on the main addon")
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

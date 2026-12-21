@@ -4,8 +4,8 @@
 
 | Folder | Ships | What |
 |---|---|---|
-| `XpieUI_FishingForFun/` | yes | Core addon: logic, UI, SavedVariables, public API |
-| `XpieUI_FishingForFun_Classic/` | yes | Data pack: Vanilla + Cataclysm (old world on retail) |
+| `XpieUI-FishingForFun/` | yes | Core addon: logic, UI, SavedVariables, public API |
+| `XpieUI-FishingForFun-Classic/` | yes | Data pack: Vanilla + Cataclysm (old world on retail) |
 | `docs/` | no | Handoff, decisions, data notes |
 | `tools/` | no | Dev scripts (junctions, data builders) |
 | `references/` | no | Gitignored. Dev-only exports, notes, screenshots |
@@ -21,14 +21,14 @@ From the repo root in PowerShell:
 .\tools\link-addons.ps1 -WowPath "<your World of Warcraft folder>"
 ```
 
-The script makes one junction per `XpieUI_FishingForFun*` folder in `<WowPath>\_retail_\Interface\AddOns`.
+The script makes one junction per `XpieUI-FishingForFun*` folder in `<WowPath>\_retail_\Interface\AddOns`.
 It skips anything already there that isn't a junction. `-Unlink` removes only the junctions.
 
 Manual equivalent from `cmd`:
 
 ```bat
-mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI_FishingForFun" "<repo>\XpieUI_FishingForFun"
-mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI_FishingForFun_Classic" "<repo>\XpieUI_FishingForFun_Classic"
+mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun" "<repo>\XpieUI-FishingForFun"
+mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun-Classic" "<repo>\XpieUI-FishingForFun-Classic"
 ```
 
 If PowerShell blocks the script, run it once with
@@ -45,7 +45,7 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
 - **Public API global: `XpieFFF`.** Data packs are separate addons and can't see the core's private
   addon table, so the core publishes `XpieFFF` (matching the `XpieFFF_` SavedVariables prefix).
   Packs call `XpieFFF.RegisterPack(info)` and `XpieFFF.RegisterFish(packId, fishTable)`.
-- **Data packs load normally, not LoadOnDemand.** Each pack has `## Dependencies: XpieUI_FishingForFun`
+- **Data packs load normally, not LoadOnDemand.** Each pack has `## Dependencies: XpieUI-FishingForFun`
   and loads at login right after the core. Tooltips, the journal and catch logging all need fish data
   from the start, and pack data is small, so on-demand loading would add complexity for no real
   saving. Revisit only if packs get large enough to matter for memory.
@@ -56,7 +56,16 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
   constant and add `MIGRATIONS[n] = function(db) ... end`. Data saved by a newer build is left untouched,
   and `FFF.dbWritable` is set to false.
 - **Localization:** all user-facing strings go through `L["English text"]`. Missing keys fall back to
-  the English text. Locale files live in `XpieUI_FishingForFun/Locales/`.
+  the English text. Locale files live in `XpieUI-FishingForFun/Locales/`.
+
+## Slash commands (XpieUI family rule)
+
+Every XpieUI addon uses `/xui <name><Command>`: this addon is `fff`, so `/xui fff` opens its settings and
+`/xui fffJournal`, `/xui fffLog`, `/xui fffKey SPACE` run its commands (case-insensitive; `/xui fff journal`
+works too). Bare `/xui` lists the installed XpieUI addons. The game allows one handler per slash command,
+so `Libs/XpieUI_Slash.lua` is shared: each addon ships the same file; the first copy loaded creates
+`/xui`, a newer copy (higher `VERSION`) upgrades it, and each addon calls
+`XpieUI_Slash:Register(name, title, handler)`. `/fff` stays as a shortcut for this addon's commands.
 
 ## Packaging
 
@@ -65,16 +74,21 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
 
 It has **not been dry-run**. It was checked against the packager's `release.sh` source (2026-12-20):
 - The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
-- Moving `XpieUI_FishingForFun/XpieUI_FishingForFun` up into its own parent is guarded:
+- Moving `XpieUI-FishingForFun/XpieUI-FishingForFun` up into its own parent is guarded:
   the source isn't deleted before the move.
+
+**Versions are set by hand** (`## Version: 1.0.0` in both TOCs, 2026-12-21), not by the packager's
+`@project-version@`, so the AddOns list shows a version in development too. The main addon and the Classic
+pack release together, so their versions always match: bump both in the same commit (the tests check it).
+The main addon requires the core (`## Dependencies: XpieUI-Core`); the Classic pack requires the main addon.
 
 Both TOCs must keep the same `## Interface` flavor (retail). If they don't, the packager treats the
 build as multi-version and rejects `@version-*@` keywords. Check the first packaged zip by hand.
 
 ## In-game smoke test (Phase 0)
 
-1. Both addons appear in the AddOns list as **XpieUI - Fishing For Fun** and
-   **XpieUI - Fishing For Fun: Classic**, without an "out of date" warning.
+1. Both addons appear in the AddOns list as **XpieUI: Fishing For Fun** and
+   **XpieUI: Fishing For Fun - Classic**, without an "out of date" warning.
 2. `/fff` prints the version and command list. `/fff log`, `/fff journal` and `/fff export` each say
    they aren't built yet.
 3. `/dump XpieFFF.packs.classic` shows the Classic pack.
@@ -88,7 +102,10 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 | `Fishing.lua` | Detects the fishing channel and fishing loot. Fires `FISHING_START`, `FISHING_STOP`, `CATCH`. |
 | `Session.lua` | Session model, inactivity timeout, learned zone/pool data and collection counts. |
 | `OneKey.lua` | One-key cast and reel through override bindings, and fishing mode. |
-| `LogWindow.lua` | Rough session log window. Placeholder look. |
+| `LogWindow.lua` | The Fishing log window (session log): Reputation-window look, skill bar, sections. |
+| `Collection.lua` | The journal's Collection page: a tab on the game's Fishing window (or its own window, a setting). `Journal.lua` holds the journal data. |
+| `Options.lua` | Settings page in Options > AddOns (`/xui fff`; one page: `/xui fffOptions log`, `journal`, `other`). |
+| `Libs/XpieUI_Slash.lua` | The XpieUI family's shared `/xui` command. Copied unchanged into every XpieUI addon. |
 | `Bindings.xml` | Key Bindings entries: toggle fishing mode, show/hide the log. |
 
 - **Internal messages:** each game event has one handler (`FFF:EVENT_NAME`). Modules talk through
@@ -137,7 +154,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 7. Walk, swim, mount or fly more than 100 yards from your last cast: fishing ends, the log closes and
    chat prints the summary. `/fff debug` then shows `SoftTargetInteract` back to your own value.
 8. Also try ending it with `/fff mode`, and by waiting 5 minutes without casting.
-9. Key Bindings shows the two **XpieUI - Fishing For Fun** bindings (note which section).
+9. Key Bindings shows the two **XpieUI: Fishing For Fun** bindings (note which section).
 
 **Confirmed in game (2026-12-20, 12.1.7):**
 - The fishing channel reports spell ID 131476. Casting uses 131474.
@@ -150,3 +167,170 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - The full Phase 1 loop: casting and reeling with the key, the action bar and right-click, swimming with Space,
   repositioning, and fishing mode ending with the chat summary when riding away. A 100 yd leave distance feels
   right as the default.
+
+## Data packs, journal and records (Phase 2)
+
+- **Pack source → generated table.** Each pack's fish list is written by hand in `tools/packs/<pack>.lua`
+  with enUS item and zone names for review. `luajit tools/build-pack.lua <pack>` checks every item ID and
+  name against the client tables (wago.tools exports, fetched by `tools/fetch-wago.ps1` into the
+  gitignored `references/wago/`), turns zone names into uiMapIDs, and writes the pack's `Fish.lua`.
+  It also lists every fish-type item it didn't use in `references/<pack>-candidates.txt`.
+- **What's a fish.** The client marks raw fish with the "Fish" pet-food type (`Item.ItemPetFoodID` 2),
+  but that also covers cooked dishes and brews, and `ExpansionID` is wrong for many fish. So the list is
+  curated: real fishing catches only. Junk (Old Boot, Weeds) is logged as loot and never collected.
+- **Zones are seeded, then learned.** Client tables don't say where a fish is caught. Seeds come from
+  warcraft.wiki.gg item pages (zones it names, nothing more). Where a page only gives general guidance, the
+  fish gets a `hint` line instead of invented zones. Real catches add zones (`learned.zones`, raw map IDs,
+  shown per zone in the journal) and pools (`learned.pools`, by loot game object; the bobber 35591 is open
+  water). `/fff export` prints all of it as Lua to feed back into `tools/packs/`.
+- **Zone maps.** Catch maps can be sub-zone maps (New Tinkertown, 469). `FFF.GetZoneMapID` climbs
+  `C_Map.GetMapInfo` parents to the zone map (type 3), so records and the journal group by zone.
+- **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
+  date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
+  Nothing is announced in chat: new fish and personal bests show in the collection and the tooltips only
+  (Jeremy, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
+- **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
+  weight range and times caught, on pack fish and on any fish you've caught. Dates are DD/MM/YYYY.
+- **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
+  journal shows each fish's best spots and, with nothing selected, your top spots. Character schema 2
+  backfills them from that character's saved sessions. Subzone names are the client's localized text (the
+  game gives no subzone ID for the player's position).
+- **Fishing log** (the session log window) looks like Blizzard's Reputation window: `ButtonFrameTemplate`
+  with the fishing icon as portrait, a skill bar where Reputation has its filter dropdown, and sections
+  (Session, Catches) with Reputation's header art and +/-: click to collapse, remembered in
+  `settings.log.collapsed`. Under the bar, a full-width title in the header font: where you're fishing
+  (the subzone only, or the zone when there is none; the last catch's spot once the session ended; where you stand with no session).
+  Session: one colored Status line (most important first: in combat, swimming / flying, applying lure (the
+  lure's cast is running), bobber out, moving away N / 100 yd, idle with a countdown to the timeout, lure on
+  next press (auto-lure queued), no fishing key, ready to cast; after
+  the session "Ended: moved away / idle / stopped"), then time | fish/hour and casts | caught in two columns,
+  then the pole and its own bonus (`Data/Lures.lua` FISHING_GEAR, from equip effects), the lure, and the
+  gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
+  Label/value rows copy the Character window's stats pane (`CharacterStatFrameTemplate`), but with white labels
+  (gold is for headers): labels end in a colon (`STAT_FORMAT`), values sit on the right, a `UI-Character-Info-Line-Bounce` stripe (30%) on
+  every other row. Stat labels never shorten; a long value does.
+  Catches: the session's top catches (default 5, setting 1-20), rarest first (item quality), then most
+  valuable (vendor sell price until the value system), then most caught.
+  It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
+  The skill bar is a StatusBar in the cast bar's art
+  (`ui-castingbar-background` / `-frame`, and `-filling-applyingcrafting`: the blue fill of a tradeskill cast like
+  applying a lure), no spark.
+- **Settings** (`Options.lua`, Options > AddOns, `/fff options`): a main category that expands to pages.
+  Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
+  skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).
+  Spot title color (the game's ColorPickerFrame; cancel restores; reset to gold) and catches shown (1-20).
+  Fishing Journal: own window, Opens to, Reveal all uncollected items. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
+  None, or its name, bonus and timer) and the gear bonus (only when above 0).
+- **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
+  poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
+  `C_PaperDollInfo.GetTemporaryEnchantmentInfo` on `"FishingToolSlot"`. `tools/build-core-data.lua` builds
+  `Data/Lures.lua` (enchant → bonus, items) from the client tables.
+- **Auto-lure** (setting, on by default): in fishing mode with a pole equipped and no lure on it, the
+  fishing key applies the best lure in your bags for this zone, and the next press casts. The cast button
+  switches to `type=item` + `target-slot=<pole slot>` (SecureActionButtonTemplate uses the item, then sends
+  its item-target to that slot). Lures tied to another expansion's line, equippable lures (fishing hats),
+  lures on cooldown and lures your skill is too low for are skipped. A press with a lure queued must start
+  the lure's cast (UNIT_SPELLCAST_START) within 2 s; if not, chat says so, that lure is skipped for 5 minutes
+  and the key casts again, so it's never stuck. Every press of the fishing key counts as session activity. Skill requirements come from
+  ItemSparse.RequiredSkill/RequiredSkillRank (`Data/Lures.lua` LURE_REQUIREMENTS): an expansion line
+  (Aquadynamic Fish Attractor: Classic Fishing 100) or Fishing itself, 356 (Nightcrawlers: 50). For 356 the
+  check uses the higher of what the game reports for 356 and your best expansion line (unverified: `/fff
+  debug` prints both); nothing is offered for 5 s after a lure lands. The log's Lure row shows
+  "<lure> (+N)  next press" while one is queued.
+- **Fishing skill** is per expansion (Classic Fishing ... Midnight Fishing). `Data/Zones.lua` maps every zone
+  to its expansion (`UiMap.ContentTuningID` → `ContentTuning.ExpansionID`; old capitals count as Classic), and
+  `C_TradeSkillUI.GetProfessionInfoBySkillLineID` gives level, max and the skill modifier. The gear bonus is
+  that modifier minus an active lure that raises the same line.
+
+## In-game test (Phase 2)
+
+1. `/xui fffJournal` (or the key binding) opens the game's Fishing window on a **Collection** tab (see 15).
+   Names and icons may take a moment to load. Click a few fish: the card shows the weight range and where
+   to find it.
+2. Fish somewhere with real fish. Each new species shows up in the Collection (no chat line, see 19).
+   The session log shows each fish's heaviest weight.
+3. Keep fishing until you land a heavier one of a species you've caught: its personal best goes up.
+4. Click that fish in the Collection: its card has the caught count, first-caught date, personal best.
+   The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
+5. Hover the fish in your bags: the tooltip shows the **XpieUI: Fishing For Fun** lines. Hover a fish
+   you haven't caught (Auction House or a link): weight range and "Times caught 0". Junk shows nothing.
+6. `/reload`: the journal, records and tooltips still have everything.
+7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with
+   Claude or a file, and it can go back into the pack.
+8. Key Bindings shows the third binding, **Show or hide the journal**.
+9. The window is titled "Fishing log": fishing icon in the portrait circle, a skill bar reading e.g.
+   "Classic Fishing 42/300", the spot title under it, and Session / Catches headers that collapse with +/-.
+   Drag it, resize it from the bottom-right grip (it stops at the min and max), `/reload`: same place and size.
+   `/fff options`: lock it (no drag, grip hidden), change each font size and watch the log follow, Reset.
+10. Lure: "None" without one. Apply a lure: its name, bonus and a counting-down timer. In Midnight or
+    Khaz Algar zones the bar switches to that expansion's fishing line.
+11. Gear bonus appears only with fishing gear on. `/fff debug` prints the raw skill modifier: check whether it
+    includes the lure (if a lure makes the gear bonus drop, tell Claude).
+13. Auto-lure: take the lure off (or let it run out) with a lure in your bags, fishing key set, fishing mode on.
+    The log reads "Lure: <name> (+N)  next press". Press the key: the lure goes onto the pole (no cursor
+    targeting). Press again: you cast. Try with the pole in the fishing tool slot and, if you have one, an old
+    pole in the main hand. Turn it off under `/fff options` > Fishing: the key just casts.
+12. The title under the bar reads only the subzone (the zone where there's none) and follows you into a
+    new subzone. A fish's card lists its best spots.
+14. `/xui fff` opens the settings; `/xui fffOptions journal` opens the Fishing Journal page; `/xui fffLog`
+    toggles the log; `/xui` alone lists the XpieUI addons. `/fff` still works.
+15. **Collection tab** (Collection.lua). Before testing, turn on taint logging: `/console taintLog 1`, then
+    `/reload`.
+    - `/xui fffJournal` opens the Fishing window on **Collection**; the bottom tabs read Journal, Collection.
+      Switching between them must not resize the window (both 942 wide; minimized mode hides the tabs).
+    - Same layout as Blizzard's Journal page: the left column (search and filter at its top, every other
+      row striped), Blizzard's own skill bar at the top (showing **Classic Fishing**, not whatever the
+      native page has selected), the expansion dropdown left of it (only "Classic" until more packs
+      exist; wide enough for "Wrath of the Lich King"), and Fish / Equipment / Recipes buttons right of it:
+      the selected one in full color, the others grayed. No counts in the corners.
+    - Fish: **All waters x/44** and a zone per water with caught/total. Toy Box-style slots: caught fish
+      with gold border, name, "Best x lb" under it with a little room. Three full columns.
+    - Uncollected items (all three kinds): a faded question mark and no name. Settings > Fishing
+      Journal > **Reveal all uncollected items** shows their icons and names, faded; search finds them
+      only then.
+    - Settings > Fishing Journal > **Opens to**: Journal (default) or Collection. Try both with the
+      journal key and by opening Fishing from the spellbook; with Journal, reopening after leaving it on
+      Collection goes back to Journal.
+    - Equipment: All / Fishing poles / Fishing gear / Lures. Tackle you carry, wear, or have in the bank
+      (open it once) shows collected. Just the name, no type line.
+      Click one: a card with its bonus.
+      Expansions come from the client data (by item ID for old items): tell me anything misplaced.
+    - Recipes: All recipes / Classic / Cataclysm, cooking recipes that use one of the pack's fish. Known
+      ones are collected; the card lists the fish each uses ("???" for fish you haven't caught).
+      **Please check:** open Cooking once, then the Collection's Recipes. Fish recipes you know should
+      show as known. If they don't, `/dump C_SpellBook.IsSpellKnown(7751)` with Brilliant Smallfish
+      known tells me which of the two checks works.
+    - Hover an uncaught slot: "Not caught yet / Lives in N waters / Click for its card". Hover a caught one:
+      its normal item tooltip (with our lines) plus "Click for its card".
+    - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape
+      closes it; so does leaving the tab.
+    - Search only finds fish you've caught. The filter button (top right) toggles Caught / Not caught yet.
+    - Open Cooking (or any other profession): no Collection tab. Back to Fishing: it's there again.
+    - `/xui fffJournal` again closes the window.
+    - **Taint check:** with the window opened through our tab, go into combat and open/close your bags,
+      spellbook and talents, and use action bars. Any "Interface action failed because of an AddOn" or a
+      red error naming XpieUI? Afterwards check `Logs/taint.log` in the WoW folder for `XpieUI-FishingForFun`.
+      If taint shows up: Settings > Fishing Journal > **Open in its own window** + `/reload` uses our own
+      window (same page) and leaves the Fishing window alone. Turn taint logging off: `/console taintLog 0`.
+16. **Travel checkbox** (fishing log title bar, left of the close button). Hover: "Check here to leave the fishing
+    log running while you travel." Checked: walk well past 100 yd; the session stays open and Status reads
+    "Traveling" (idle still ends it after the timeout). It stays checked through /reload until you uncheck it;
+    unchecked, moving away ends the session again. (New species no longer print a chat line.)
+17. **Every fishing key applies lures.** In fishing mode, with no lure on: press a key bound to the Fishing
+    button on an action bar (or to a Fishing macro on a bar, or bound straight to Fishing). It applies the
+    lure like the Fishing For Fun key, then casts. While the bobber is out those keys do what they do
+    natively. Clicking the bar button with the mouse can't be covered (only keys). Also check nothing else
+    on those keys breaks after fishing mode ends.
+18. **Closing the log ends fishing mode.** Click the log's close button while fishing: fishing mode ends
+    with the usual chat summary.
+19. **No announcements.** Catch a new fish and beat a personal best: no chat line for either (the collection
+    and tooltips still update). Settings > Fishing Journal has no announce option; `/fff announce` is gone.
+20. **Skill bar after a full client restart** (not `/reload`). Log in, open nothing, start fishing: the bar
+    should read e.g. "Classic Fishing 120/300". If it reads just "Fishing", run `/fff debug` and send the
+    "zone line" and "spellbook Fishing" lines, then see whether opening the Fishing window fixes the bar.
+21. **Collection on a fresh client start** (full restart, not `/reload`: after a reload item names are
+    already cached and none of this shows). With Settings > Fishing Journal > Opens to: Collection:
+    - The very first open (journal key, spellbook or action bar) lands on Collection, not Journal.
+    - Fish, then Equipment, then Recipes, without clicking anything else: each page already sorted with
+      every name showing, no visible redraw (names are loaded in the first seconds after login).
+    - Click a few groups on the left, back and forth: long names (Nat's ... FC-5000) keep both lines.
