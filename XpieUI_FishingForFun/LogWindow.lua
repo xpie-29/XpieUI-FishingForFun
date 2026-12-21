@@ -420,9 +420,13 @@ local function PlaceCell(row, label, value, data, leftAnchor, leftX, rightAnchor
 		value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
 	end
 	if data.stat and data.right then
+		-- "Label: value", the value left-justified after its label like the two-column rows;
+		-- any extra (a bonus, a timer) stays right-justified at the edge.
 		label:SetWidth((label:GetUnboundedStringWidth() or 0) + 1)
 		value:SetPoint("LEFT", label, "RIGHT", 8, 0)
+		value:SetJustifyH("LEFT")
 	else
+		value:SetJustifyH("RIGHT") -- frames are reused between row kinds
 		label:SetWidth(0)
 		label:SetPoint("RIGHT", value, "LEFT", data.right and -8 or 0, 0)
 	end

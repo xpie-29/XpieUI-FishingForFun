@@ -74,6 +74,7 @@ local function NewFrame(_, name, parent, template)
 		fs.points = {}
 		function fs:SetPoint(point, rel, relPoint) self.points[point] = { rel, relPoint } end
 		function fs:ClearAllPoints() self.points = {} end
+		function fs:SetJustifyH(j) self.justify = j end
 		function fs:SetShown(v) self.shown = v and true or false end
 		function fs:Show() self.shown = true end
 		function fs:Hide() self.shown = false end

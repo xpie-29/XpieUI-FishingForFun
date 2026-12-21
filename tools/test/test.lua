@@ -483,6 +483,12 @@ end
 check(poleRow and poleRow.Extra.shown and poleRow.Extra.points.RIGHT and poleRow.Extra.points.RIGHT[1] == poleRow
 	and poleRow.Right.points.RIGHT and poleRow.Right.points.RIGHT[1] == poleRow.Extra,
 	"the bonus sits at the row's right edge, and the name ends left of it (shortened, never the bonus)")
+check(poleRow.Right.justify == "LEFT" and poleRow.Extra.justify == "RIGHT", "name left-justified after the label, bonus right-justified")
+local catchJustify
+for _, r in ipairs(H.listRows) do
+	if not r.data.header and not r.data.stat and not r.data.cells and r.data.right then catchJustify = r.frame.Right.justify end
+end
+check(catchJustify == nil or catchJustify == "RIGHT", "catch rows keep their weight at the right")
 check(not Row("Gear bonus"), "the pole's bonus isn't counted again as gear")
 check(RowIndex("Pole:") < RowIndex("Lure") and RowIndex("Fish/hour") < RowIndex("Pole:"), "pole right above the lure")
 H.skills[2592].skillModifier = 12
