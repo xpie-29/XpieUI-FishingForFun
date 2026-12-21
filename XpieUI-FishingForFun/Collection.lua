@@ -32,6 +32,7 @@ local FFF = ns.FFF
 local Map = XpieUI:Lib("Map", 1)
 local Professions = XpieUI:Lib("Professions", 1)
 local L = ns.L
+local Notify = XpieUI:Lib("Notify", 1) -- messages shown like the game's own
 local Format = XpieUI:Lib("Format", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
 local CollectionGrid = XpieUI:Lib("CollectionGrid", 1)
@@ -821,7 +822,7 @@ function FFF:ShowJournal(itemID)
 		opened = journalTab:Open()
 	end
 	if not opened then
-		self:Print(L["The Fishing window didn't open. Do you know Fishing?"])
+		Notify.Alert(L["You can't open Fishing right now."])
 	end
 	if itemID then
 		ShowCard(itemID)
