@@ -4,8 +4,8 @@
 
 | Folder | Ships | What |
 |---|---|---|
-| `XpieUI_FishingForFun/` | yes | Core addon: logic, UI, SavedVariables, public API |
-| `XpieUI_FishingForFun_Classic/` | yes | Data pack: Vanilla + Cataclysm (old world on retail) |
+| `XpieUI-FishingForFun/` | yes | Core addon: logic, UI, SavedVariables, public API |
+| `XpieUI-FishingForFun-Classic/` | yes | Data pack: Vanilla + Cataclysm (old world on retail) |
 | `docs/` | no | Handoff, decisions, data notes |
 | `tools/` | no | Dev scripts (junctions, data builders) |
 | `references/` | no | Gitignored. Dev-only exports, notes, screenshots |
@@ -21,14 +21,14 @@ From the repo root in PowerShell:
 .\tools\link-addons.ps1 -WowPath "<your World of Warcraft folder>"
 ```
 
-The script makes one junction per `XpieUI_FishingForFun*` folder in `<WowPath>\_retail_\Interface\AddOns`.
+The script makes one junction per `XpieUI-FishingForFun*` folder in `<WowPath>\_retail_\Interface\AddOns`.
 It skips anything already there that isn't a junction. `-Unlink` removes only the junctions.
 
 Manual equivalent from `cmd`:
 
 ```bat
-mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI_FishingForFun" "<repo>\XpieUI_FishingForFun"
-mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI_FishingForFun_Classic" "<repo>\XpieUI_FishingForFun_Classic"
+mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun" "<repo>\XpieUI-FishingForFun"
+mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun-Classic" "<repo>\XpieUI-FishingForFun-Classic"
 ```
 
 If PowerShell blocks the script, run it once with
@@ -45,7 +45,7 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
 - **Public API global: `XpieFFF`.** Data packs are separate addons and can't see the core's private
   addon table, so the core publishes `XpieFFF` (matching the `XpieFFF_` SavedVariables prefix).
   Packs call `XpieFFF.RegisterPack(info)` and `XpieFFF.RegisterFish(packId, fishTable)`.
-- **Data packs load normally, not LoadOnDemand.** Each pack has `## Dependencies: XpieUI_FishingForFun`
+- **Data packs load normally, not LoadOnDemand.** Each pack has `## Dependencies: XpieUI-FishingForFun`
   and loads at login right after the core. Tooltips, the journal and catch logging all need fish data
   from the start, and pack data is small, so on-demand loading would add complexity for no real
   saving. Revisit only if packs get large enough to matter for memory.
@@ -56,7 +56,7 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
   constant and add `MIGRATIONS[n] = function(db) ... end`. Data saved by a newer build is left untouched,
   and `FFF.dbWritable` is set to false.
 - **Localization:** all user-facing strings go through `L["English text"]`. Missing keys fall back to
-  the English text. Locale files live in `XpieUI_FishingForFun/Locales/`.
+  the English text. Locale files live in `XpieUI-FishingForFun/Locales/`.
 
 ## Slash commands (XpieUI family rule)
 
@@ -74,7 +74,7 @@ so `Libs/XpieUI_Slash.lua` is shared: each addon ships the same file; the first 
 
 It has **not been dry-run**. It was checked against the packager's `release.sh` source (2026-12-20):
 - The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
-- Moving `XpieUI_FishingForFun/XpieUI_FishingForFun` up into its own parent is guarded:
+- Moving `XpieUI-FishingForFun/XpieUI-FishingForFun` up into its own parent is guarded:
   the source isn't deleted before the move.
 
 Both TOCs must keep the same `## Interface` flavor (retail). If they don't, the packager treats the
@@ -304,7 +304,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     - `/xui fffJournal` again closes the window.
     - **Taint check:** with the window opened through our tab, go into combat and open/close your bags,
       spellbook and talents, and use action bars. Any "Interface action failed because of an AddOn" or a
-      red error naming XpieUI? Afterwards check `Logs/taint.log` in the WoW folder for `XpieUI_FishingForFun`.
+      red error naming XpieUI? Afterwards check `Logs/taint.log` in the WoW folder for `XpieUI-FishingForFun`.
       If taint shows up: Settings > Fishing Journal > **Open in its own window** + `/reload` uses our own
       window (same page) and leaves the Fishing window alone. Turn taint logging off: `/console taintLog 0`.
 16. **Travel checkbox** (fishing log title bar, left of the close button). Hover: "Check here to leave the fishing

@@ -3,7 +3,7 @@
 ## Notes: Fish data for the old world on retail: Eastern Kingdoms, Kalimdor and Cataclysm zones.
 ## Author: Xpie
 ## Version: @project-version@
-## Dependencies: XpieUI_FishingForFun
+## Dependencies: XpieUI-FishingForFun
 
 Fish.lua
 Pack.lua

@@ -1,7 +1,7 @@
 # Fish weights
 
 Weights are our own invention, not game data. Every pack uses the same rules so records stay
-comparable across expansions. The code is in `XpieUI_FishingForFun/Weights.lua`.
+comparable across expansions. The code is in `XpieUI-FishingForFun/Weights.lua`.
 
 ## Size classes
 

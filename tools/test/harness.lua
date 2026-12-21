@@ -450,18 +450,18 @@ function H.Load(root)
 	end
 	H.settingsPages = nil
 	local ns = {}
-	for _, f in ipairs(ReadToc(root .. "/XpieUI_FishingForFun.toc")) do
-		assert(loadfile(root .. "/" .. f))("XpieUI_FishingForFun", ns)
+	for _, f in ipairs(ReadToc(root .. "/XpieUI-FishingForFun.toc")) do
+		assert(loadfile(root .. "/" .. f))("XpieUI-FishingForFun", ns)
 	end
 	if not H.noPacks then
-		local pack = root .. "/../XpieUI_FishingForFun_Classic/"
+		local pack = root .. "/../XpieUI-FishingForFun-Classic/"
 		local packNs = {}
-		for _, f in ipairs(ReadToc(pack .. "XpieUI_FishingForFun_Classic.toc")) do
-			assert(loadfile(pack .. f))("XpieUI_FishingForFun_Classic", packNs)
+		for _, f in ipairs(ReadToc(pack .. "XpieUI-FishingForFun-Classic.toc")) do
+			assert(loadfile(pack .. f))("XpieUI-FishingForFun-Classic", packNs)
 		end
 	end
 	H.FFF, H.ef = ns.FFF, H.frames[1]
-	H.Event("ADDON_LOADED", "XpieUI_FishingForFun")
+	H.Event("ADDON_LOADED", "XpieUI-FishingForFun")
 	H.Event("PLAYER_ENTERING_WORLD")
 	H.RunTimers()
 	return H.FFF

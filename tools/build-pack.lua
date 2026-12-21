@@ -238,7 +238,7 @@ for _, z in ipairs(legend) do
 end
 lines[#lines + 1] = ""
 
-local packFolder = source.folder or ("XpieUI_FishingForFun_" .. packName:sub(1, 1):upper() .. packName:sub(2))
+local packFolder = source.folder or ("XpieUI-FishingForFun-" .. packName:sub(1, 1):upper() .. packName:sub(2))
 local target = packFolder .. "/Fish.lua"
 local f = assert(io.open(target, "wb"))
 f:write(table.concat(lines, "\n"))

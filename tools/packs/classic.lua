@@ -2,7 +2,7 @@
 -- Edit this file, then run:  luajit tools/build-pack.lua classic
 -- The build checks every item ID and name against the client tables (wago.tools exports
 -- in references/wago/) and turns zone names into uiMapIDs. It writes
--- XpieUI_FishingForFun_Classic/Fish.lua. Never edit the generated file by hand.
+-- XpieUI-FishingForFun-Classic/Fish.lua. Never edit the generated file by hand.
 --
 -- Fields per fish:
 --   id, name   item ID and its enUS name. The name only checks the ID; the addon never stores names.

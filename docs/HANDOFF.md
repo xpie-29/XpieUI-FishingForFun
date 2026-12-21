@@ -62,9 +62,9 @@ One repo, several addon folders:
 
 ```
 XpieUI-FishingForFun/            (repo root)
-├─ XpieUI_FishingForFun/         core addon: logic, UI, SavedVariables, public API
-├─ XpieUI_FishingForFun_Classic/ data pack: Vanilla + Cataclysm (old world as it exists on retail)
-├─ XpieUI_FishingForFun_<Exp>/   later: Outland, Northrend, Pandaria, ... Midnight
+├─ XpieUI-FishingForFun/         core addon: logic, UI, SavedVariables, public API
+├─ XpieUI-FishingForFun-Classic/ data pack: Vanilla + Cataclysm (old world as it exists on retail)
+├─ XpieUI-FishingForFun-<Exp>/   later: Outland, Northrend, Pandaria, ... Midnight
 ├─ docs/                         this handoff, data notes, decisions
 ├─ tools/                        scripts that build data tables from wago.tools exports
 ├─ references/                   gitignored: dev-only notes, screenshots, exports
@@ -197,7 +197,7 @@ Work on a branch per phase and open a PR for Jeremy to review. Keep commits smal
 - **D3 – Ranks and titles: DECIDED.** See §10. Rank and titles are **account-wide** (one angler career across all characters, Warband-style).
 - **D4 – Public name: DECIDED.** Display name **"XpieUI: Fishing For Fun"** (TOC `## Title`; the family
   pattern is "XpieUI: <Name>", 2026-12-21; the Classic pack is "XpieUI: Fishing For Fun - Classic"); folder and
-  SavedVariables prefix `XpieUI_FishingForFun` / `XpieFFF_`. Note: a WoW: Forever-only addon called
+  SavedVariables prefix `XpieUI-FishingForFun` / `XpieFFF_`. Note: a WoW: Forever-only addon called
   "Fishing's Fun" exists. The XpieUI prefix and retail flavor keep them distinct. Always show the full name, never just "Fishing For Fun".
 
 ---

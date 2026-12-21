@@ -1,5 +1,5 @@
 -- Behavior tests against a fake WoW API (tools/test/harness.lua): Phase 1 core loop, Phase 2 records and journal.
--- From the repo root: luajit tools/test/test.lua XpieUI_FishingForFun
+-- From the repo root: luajit tools/test/test.lua XpieUI-FishingForFun
 local root = arg[1]
 local here = arg[0]:match("^(.*)[/\\]") or "."
 local H = dofile(here .. "/harness.lua")

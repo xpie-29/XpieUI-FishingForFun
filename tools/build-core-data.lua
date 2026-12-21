@@ -2,7 +2,7 @@
 --
 --   luajit tools/build-core-data.lua
 --
--- Writes XpieUI_FishingForFun/Data/Lures.lua:
+-- Writes XpieUI-FishingForFun/Data/Lures.lua:
 --   FFF.LURE_ENCHANTS[enchantID] = { skill = n, line = skillLineID|nil, items = { itemID, ... } }
 --     every temporary "Fishing Lure" enchant, its fishing skill bonus, the one expansion's fishing
 --     line it raises (nil: all fishing), and the items that apply it
@@ -19,7 +19,7 @@
 --     are gear, the rest lures. Expansion: ItemSparse.ExpansionID when it's above 0; old items carry
 --     0 or -3 whatever their expansion, so those go by item ID range instead (IDS_BEFORE: IDs roughly
 --     follow the patch an item was added in). Test items ("[DNT", "[PH]") are left out.
--- and XpieUI_FishingForFun/Data/Zones.lua:
+-- and XpieUI-FishingForFun/Data/Zones.lua:
 --   FFF.ZONE_EXPANSION[uiMapID] = expansionID   for every zone map (0 Classic ... 11 Midnight)
 --   FFF.FISHING_SKILL_LINES[expansionID] = skillLineID   (Classic Fishing, Outland Fishing, ...)
 -- Nothing here is fish data, so it lives in the core.
@@ -311,10 +311,10 @@ for _, item in ipairs(SortedKeys(requirements)) do
 end
 lines[#lines + 1] = "}"
 lines[#lines + 1] = ""
-local f = assert(io.open("XpieUI_FishingForFun/Data/Lures.lua", "wb"))
+local f = assert(io.open("XpieUI-FishingForFun/Data/Lures.lua", "wb"))
 f:write(table.concat(lines, "\n"))
 f:close()
-print(("wrote XpieUI_FishingForFun/Data/Lures.lua: %d lure enchants, %d fishing gear items, %d tackle items"):format(lureCount, gearCount, tackleCount))
+print(("wrote XpieUI-FishingForFun/Data/Lures.lua: %d lure enchants, %d fishing gear items, %d tackle items"):format(lureCount, gearCount, tackleCount))
 
 -- Zones -> expansion, through UiMap.ContentTuningID -> ContentTuning.ExpansionID.
 local tuningExpansion = {}
@@ -392,10 +392,10 @@ if #row > 0 then
 end
 lines[#lines + 1] = "}"
 lines[#lines + 1] = ""
-f = assert(io.open("XpieUI_FishingForFun/Data/Zones.lua", "wb"))
+f = assert(io.open("XpieUI-FishingForFun/Data/Zones.lua", "wb"))
 f:write(table.concat(lines, "\n"))
 f:close()
-print(("wrote XpieUI_FishingForFun/Data/Zones.lua: %d zones, %d fishing skill lines"):format(zoneCount, #SortedKeys(skillLines)))
+print(("wrote XpieUI-FishingForFun/Data/Zones.lua: %d zones, %d fishing skill lines"):format(zoneCount, #SortedKeys(skillLines)))
 
 -- Cooking recipes that may use fish, for the journal's Recipes collection:
 --   FFF.COOKING_RECIPES[recipeSpellID] = { expansion = n, item = createdItemID, reagents = { itemID, ... } }
@@ -472,7 +472,7 @@ for _, spell in ipairs(SortedKeys(recipes)) do
 end
 lines[#lines + 1] = "}"
 lines[#lines + 1] = ""
-f = assert(io.open("XpieUI_FishingForFun/Data/Recipes.lua", "wb"))
+f = assert(io.open("XpieUI-FishingForFun/Data/Recipes.lua", "wb"))
 f:write(table.concat(lines, "\n"))
 f:close()
-print(("wrote XpieUI_FishingForFun/Data/Recipes.lua: %d cooking recipes with meat or fish"):format(recipeCount))
+print(("wrote XpieUI-FishingForFun/Data/Recipes.lua: %d cooking recipes with meat or fish"):format(recipeCount))

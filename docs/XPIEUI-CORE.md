@@ -3,7 +3,7 @@
 Handoff from the Fishing For Fun project to the family core addon. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (README only, 2026-12-21). Fishing For Fun repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-FishingForFun` (branch `phase-2-classic-journal`; the files named
-below are in `XpieUI_FishingForFun/` and `tools/`). Nothing has moved yet: Fishing For Fun keeps working on
+below are in `XpieUI-FishingForFun/` and `tools/`). Nothing has moved yet: Fishing For Fun keeps working on
 its own until the core ships what it needs. Jeremy's decisions are at the end.
 
 ## What the core is for
@@ -129,9 +129,8 @@ category); moving under XpieUI means its top page becomes a subcategory of the c
 6. **Names.** The core's addon folder is `XpieUI-Core` and its title (TOC `## Title`) is **"XpieUI: Core"**.
    Every family addon's title follows the same pattern, "XpieUI: <Name>": this one is
    **"XpieUI: Fishing For Fun"** (its Classic data pack: "XpieUI: Fishing For Fun - Classic"). Fishing For
-   Fun's folder is still `XpieUI_FishingForFun` for now. Renaming it to `XpieUI-FishingForFun` to match
-   is possible while it's unpublished: the saved-data file is named after the folder, so only Jeremy's own
-   saved data would need moving once. Jeremy's call.
+   Fun's folders are `XpieUI-FishingForFun` and `XpieUI-FishingForFun-Classic` (renamed from the underscore
+   style 2026-12-21, before publishing): family folders use hyphens, `XpieUI-<Name>`.
 
 Still to settle when the core starts: how the other repos use the core's tooling (a git submodule, or a
 path to the core repo next to them: all XpieUI repos sit in `C:\Users\xanec\Documents\Projects\`).
