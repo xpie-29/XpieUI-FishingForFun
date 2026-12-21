@@ -568,7 +568,9 @@ local function Create()
 	ButtonFrameTemplate_HideButtonBar(frame)
 
 	-- Left of the close button: keep the session running while you travel between spots.
-	local travel = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+	-- Same parent and layer as the close button: the window's border is drawn above its other children.
+	local travel = CreateFrame("CheckButton", nil, frame.CloseButton:GetParent() or frame, "UICheckButtonTemplate")
+	travel:SetFrameLevel(frame.CloseButton:GetFrameLevel())
 	travel:SetSize(22, 22)
 	travel:SetPoint("RIGHT", frame.CloseButton, "LEFT", -2, 0)
 	travel:SetChecked(LogSettings().travel == true)

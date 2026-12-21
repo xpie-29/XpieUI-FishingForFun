@@ -751,6 +751,8 @@ H.Slash("mode on")
 H.Cast(); H.Reel()
 local travel = XpieFFF_LogFrame.travel
 check(travel and not travel:GetChecked(), "travel checkbox, unchecked by default")
+check(travel:GetFrameLevel() == XpieFFF_LogFrame.CloseButton:GetFrameLevel()
+	and travel:GetParent() == XpieFFF_LogFrame.CloseButton:GetParent(), "on the close button's layer, above the border")
 travel.scripts.OnEnter(travel)
 check(H.tooltip[1]:find("leave the fishing log running while you travel", 1, true), "its tooltip")
 travel.checked = true

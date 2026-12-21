@@ -37,8 +37,10 @@ for _, k in ipairs({ "Name", "Left", "Right", "Middle", "Inset", "Icon", "Border
 	"Sub", "Background", "Hover", "Count", "Status", "Text", "Stripe", "Bar" }) do
 	CHILD_FIELDS[k] = true
 end
-local function NewFrame(_, name, _, template)
-	local f = { events = {}, scripts = {}, shown = true, name = name }
+local function NewFrame(_, name, parent, template)
+	local f = { events = {}, scripts = {}, shown = true, name = name, parent = parent or false, level = 1 }
+	function f:GetParent() return self.parent or nil end
+	function f:SetFrameLevel(n) self.level = n end
 	function f:RegisterEvent(e) self.events[e] = true end
 	f.RegisterUnitEvent = f.RegisterEvent
 	function f:UnregisterEvent(e) self.events[e] = nil end
@@ -78,10 +80,16 @@ local function NewFrame(_, name, _, template)
 		end })
 	end
 	function f:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
-	function f:GetFrameLevel() return 1 end
+	function f:GetFrameLevel() return self.level end
 	function f:GetWidth() return 300 end
 	function f:GetHeight() return 400 end
-	if template == "ButtonFrameTemplate" then f.Inset = NewFrame() end
+	if template == "ButtonFrameTemplate" then
+		f.Inset = NewFrame()
+		local border = NewFrame(nil, nil, f)
+		border.level = 510
+		f.CloseButton = NewFrame(nil, nil, border)
+		f.CloseButton.level = 512
+	end
 	f.template = template
 	function f:SetupMenu(fn) self.menu = fn end
 	-- Blizzard's profession skill bar: H.rankBarInfo is the last profession info it showed.
