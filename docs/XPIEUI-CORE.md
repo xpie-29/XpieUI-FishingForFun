@@ -85,6 +85,10 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
    Style (the log's fonts) libs; its settings sit under XpieUI; the tests run on the core's harness. The one-key
    binding logic stays here (it's tuned for fishing: cast/reel states, extra fishing keys, soft-target CVars).
 2. UI pieces: stats-pane rows and window chrome, then the collection grid and the Blizzard-tab host.
+   **2a built** (branch `core-step2a-log-ui`, with the core's `xpie-29/fff-step2a-ui`): the fishing log's window is
+   the core's `Window` and its sections list the core's `StatsList`. The log keeps its content, skill bar, spot
+   title, travel checkbox and font settings. **2b** is next: the collection grid and list column, the rank bar
+   and the Blizzard-tab host.
 3. Data: zones and expansions, generalized skill lines.
 
 Each step is a branch and PR in each repo, with `/reload` vs restart noted (adding the core is a restart).

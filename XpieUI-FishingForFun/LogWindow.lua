@@ -11,11 +11,10 @@
 --            then the pole and its bonus, the lure and its timer, and the gear bonus
 --   Catches: the session's top catches (settings.log.catchLines, default 5), rarest first, then
 --            most valuable (CompareCatches)
--- Label/value rows look like the Character window's stats pane (CharacterStatFrameTemplate,
--- CharacterFrame.xml 12.1.7): labels ending in a colon (STAT_FORMAT), values on the right, and a
--- faint UI-Character-Info-Line-Bounce stripe behind every other row. Labels stay white here (the
--- stats pane's are gold): gold is for the headers.
--- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
+-- The window (place, size, lock, corner grip) is XpieUI: Core's Window, and the sections list its
+-- StatsList: Reputation-style headers and stats-pane rows ("Label: value", every other row striped).
+-- Labels stay white here (the stats pane's are gold): gold is for the headers.
+-- Header, text and bar font sizes and line spacing are settings (Options.lua).
 -- Text follows the XpieUI font (XpieUI: Core's Style lib: the XpieUI settings page's Font and Text
 -- size), so the log's own sizes are sizes at the default Text size, with its offset added on top.
 --
@@ -31,9 +30,6 @@ FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT = 260, 200
 FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT = 600, 900
 FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX = 8, 20
 FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX = 0, 16
-local ROW_INDENT = 18 -- rows start a character past their header's text (which sits 10 in)
-local ROW_PAD = 4    -- right edge
-local COLUMN_GAP = 12 -- between the two columns of a two-column row
 local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
 local TITLE_SIDE = 12 -- the spot title runs the full width under the bar
 FFF.LOG_CATCHES_MIN, FFF.LOG_CATCHES_MAX = 1, 20
@@ -42,7 +38,9 @@ local FISHING_ICON = 4620674 -- the fishing profession icon (SkillLine.SpellIcon
 
 local GRAY = "|cff999999"
 
-local frame, scrollView, skillBar, resizeButton, ticker
+local Window = XpieUI:Lib("Window", 1)
+local StatsList = XpieUI:Lib("StatsList", 1)
+local frame, list, skillBar, ticker
 
 local function LogSettings()
 	return FFF.db.settings.log
@@ -74,14 +72,14 @@ local function FontSize(key)
 	return select(2, fonts[key]:GetFont())
 end
 
--- Sizes in use, from the fonts. Rows and headers are their font plus the line spacing (default 8,
--- which gives the Reputation window's 26 px headers at 12 pt); the bar grows with its font.
+local function LineSpacing()
+	return Size(LogSettings().lineSpacing, FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX, 8)
+end
+
+-- Sizes in use above the list, from the fonts (the list's own line heights are StatsList's: font plus
+-- line spacing). The bar grows with its font.
 local function Metrics()
-	local log = LogSettings()
-	local spacing = Size(log.lineSpacing, FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX, 8)
 	local m = {
-		header = math.max(16, FontSize("header") + spacing + 6),
-		row = FontSize("text") + spacing,
 		bar = math.max(16, FontSize("bar") + 6),
 		-- The spot title sits below the bar (and the portrait circle) and uses the header font.
 		title = FontSize("header") + 6,
@@ -159,12 +157,7 @@ function FFF:GetSessionStatus(s)
 	return Color("ready", L["Ready to cast"])
 end
 
--- A stat label, with Blizzard's own "%s:" (STAT_FORMAT) so it reads as a changing value.
-local function Label(text)
-	return (STAT_FORMAT or "%s:"):format(text)
-end
-
-local STRIPE_ATLAS, STRIPE_ALPHA = "UI-Character-Info-Line-Bounce", 0.3
+local Label = StatsList.Label -- "Pole:" (Blizzard's STAT_FORMAT)
 
 -- The log's content: { { id, title, rows = { row, ... } }, ... }. A row is { left, right|nil }
 -- (stat rows may add extra: text kept whole at the row's right edge, such as a pole's "+5"), or
@@ -349,135 +342,6 @@ local function UpdateSkillBar()
 end
 
 ---------------------------------------------------------------------------
--- List elements
----------------------------------------------------------------------------
-
-local CAP_WIDTH = 12
-
--- Width of an atlas at its own size, so caps keep their shape when the header's height changes.
-local function AtlasWidth(atlas)
-	local info = C_Texture.GetAtlasInfo(atlas)
-	return info and info.width or CAP_WIDTH
-end
-
-local function InitHeader(header, data)
-	if not header.Name then
-		-- The Reputation header art: left cap, stretched middle, and a right cap carrying the +/-.
-		header.Left = header:CreateTexture(nil, "BACKGROUND")
-		header.Left:SetAtlas("Options_ListExpand_Left")
-		header.Left:SetPoint("TOPLEFT")
-		header.Left:SetPoint("BOTTOMLEFT")
-		header.Left:SetWidth(AtlasWidth("Options_ListExpand_Left"))
-		header.Right = header:CreateTexture(nil, "BACKGROUND")
-		header.Right:SetPoint("TOPRIGHT")
-		header.Right:SetPoint("BOTTOMRIGHT")
-		header.Highlight = header:CreateTexture(nil, "HIGHLIGHT")
-		header.Highlight:SetAllPoints()
-		header.Highlight:SetColorTexture(1, 1, 1, 0.06)
-		header.Middle = header:CreateTexture(nil, "BACKGROUND")
-		header.Middle:SetAtlas("_Options_ListExpand_Middle")
-		header.Middle:SetPoint("TOPLEFT", header.Left, "TOPRIGHT")
-		header.Middle:SetPoint("BOTTOMRIGHT", header.Right, "BOTTOMLEFT")
-		header.Name = header:CreateFontString(nil, "OVERLAY")
-		header.Name:SetFontObject(fonts.header)
-		header.Name:SetJustifyH("LEFT")
-		header.Name:SetWordWrap(false)
-		header.Name:SetPoint("LEFT", 10, 0)
-		header.Name:SetPoint("RIGHT", header.Right, "LEFT")
-		header:SetScript("OnClick", function(self)
-			local collapsed = Collapsed()
-			collapsed[self.sectionID] = not collapsed[self.sectionID] or nil
-			FFF:RefreshLog()
-		end)
-	end
-	header.sectionID = data.id
-	header.Name:SetText(data.title)
-	-- The right cap shows + when collapsed, - when open (as on the Reputation headers).
-	local cap = data.collapsed and "Options_ListExpand_Right" or "Options_ListExpand_Right_Expanded"
-	header.Right:SetAtlas(cap)
-	header.Right:SetWidth(AtlasWidth(cap))
-end
-
-local function RowText(row, justify)
-	local text = row:CreateFontString(nil, "OVERLAY")
-	text:SetFontObject(fonts.text)
-	text:SetJustifyH(justify)
-	text:SetWordWrap(false)
-	return text
-end
-
--- One label + value pair between two x offsets from the row's left and right edges (a value of
--- nil leaves the label the whole width).
--- Stat rows (data.stat) keep the label whole and shorten a long value; other rows (catches: item
--- name and weight) keep the value whole and shorten the text on the left.
-local function PlaceCell(row, label, value, data, leftAnchor, leftX, rightAnchor, rightX)
-	label:ClearAllPoints()
-	value:ClearAllPoints()
-	label:SetText(data.left or "")
-	value:SetText(data.right or "")
-	label:SetPoint("LEFT", row, leftAnchor, leftX, 0)
-	-- extra stays whole at the right edge; the value ends just left of it.
-	local extra = row.Extra
-	if extra then
-		extra:ClearAllPoints()
-		extra:SetText(data.extra or "")
-		extra:SetShown(data.extra ~= nil)
-		if data.extra then
-			extra:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
-			extra:SetWidth((extra:GetUnboundedStringWidth() or 0) + 1)
-		end
-	end
-	if data.extra and extra then
-		value:SetPoint("RIGHT", extra, "LEFT", -8, 0)
-	else
-		value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
-	end
-	if data.stat and data.right then
-		-- "Label: value", the value left-justified after its label like the two-column rows;
-		-- any extra (a bonus, a timer) stays right-justified at the edge.
-		label:SetWidth((label:GetUnboundedStringWidth() or 0) + 1)
-		value:SetPoint("LEFT", label, "RIGHT", 8, 0)
-		value:SetJustifyH("LEFT")
-	else
-		value:SetJustifyH("RIGHT") -- frames are reused between row kinds
-		label:SetWidth(0)
-		label:SetPoint("RIGHT", value, "LEFT", data.right and -8 or 0, 0)
-	end
-	label:Show()
-	value:Show()
-end
-
-local function InitRow(row, data)
-	if not row.Left then
-		row.Left, row.Right = RowText(row, "LEFT"), RowText(row, "RIGHT")
-		row.Left2, row.Right2 = RowText(row, "LEFT"), RowText(row, "RIGHT")
-		row.Extra = RowText(row, "RIGHT")
-		row.Stripe = row:CreateTexture(nil, "BACKGROUND")
-		row.Stripe:SetAtlas(STRIPE_ATLAS)
-		row.Stripe:SetAlpha(STRIPE_ALPHA)
-		row.Stripe:SetAllPoints()
-	end
-	row.Stripe:SetShown(data.stripe == true)
-	if data.cells then
-		-- Two columns split at the middle, each "Label: value" left-justified (the value follows
-		-- its label after a space rather than sitting at the column's right edge).
-		for i, cell in ipairs(data.cells) do
-			local text = i == 1 and row.Left or row.Left2
-			local unused = i == 1 and row.Right or row.Right2
-			PlaceCell(row, text, unused, { left = cell.right and (cell.left .. " " .. cell.right) or cell.left },
-				i == 1 and "LEFT" or "CENTER", i == 1 and ROW_INDENT or COLUMN_GAP / 2,
-				i == 1 and "CENTER" or "RIGHT", i == 1 and -COLUMN_GAP / 2 or -ROW_PAD)
-			unused:Hide()
-		end
-		row.Extra:Hide()
-	else
-		PlaceCell(row, row.Left, row.Right, data, "LEFT", ROW_INDENT, "RIGHT", -ROW_PAD)
-		row.Left2:Hide()
-		row.Right2:Hide()
-	end
-end
-
----------------------------------------------------------------------------
 -- Window
 ---------------------------------------------------------------------------
 
@@ -487,50 +351,11 @@ local function Refresh()
 	end
 	UpdateSkillBar()
 	frame.spotTitle:SetText(FFF:GetLogTitle())
-	local collapsed = Collapsed()
-	local elements = {}
-	for _, section in ipairs(FFF:GetLogSections()) do
-		local isCollapsed = collapsed[section.id] == true
-		elements[#elements + 1] = { header = true, id = section.id, title = section.title, collapsed = isCollapsed }
-		if not isCollapsed then
-			for i, row in ipairs(section.rows) do
-				elements[#elements + 1] = { left = row.left, right = row.right, extra = row.extra, cells = row.cells, stat = row.stat, stripe = i % 2 == 0 }
-			end
-		end
-	end
-	scrollView:SetDataProvider(CreateDataProvider(elements), ScrollBoxConstants.RetainScrollPosition)
+	list:SetSections(FFF:GetLogSections())
 end
 
 function FFF:RefreshLog()
 	Refresh()
-end
-
-local function SavePosition()
-	local point, _, relativePoint, x, y = frame:GetPoint(1)
-	local pos = LogSettings()
-	pos.point, pos.relativePoint, pos.x, pos.y = point, relativePoint, x, y
-end
-
-local function SaveSize()
-	local log = LogSettings()
-	log.width, log.height = math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5)
-	SavePosition() -- sizing from the corner can move the anchor point
-end
-
-local function Clamp(value, low, high)
-	return math.min(high, math.max(low, value))
-end
-
-local function RestorePosition()
-	local pos = LogSettings()
-	frame:SetSize(Clamp(pos.width or WIDTH, FFF.LOG_MIN_WIDTH, FFF.LOG_MAX_WIDTH),
-		Clamp(pos.height or HEIGHT, FFF.LOG_MIN_HEIGHT, FFF.LOG_MAX_HEIGHT))
-	frame:ClearAllPoints()
-	if pos.point then
-		frame:SetPoint(pos.point, UIParent, pos.relativePoint, pos.x, pos.y)
-	else
-		frame:SetPoint("RIGHT", UIParent, "RIGHT", -60, 80)
-	end
 end
 
 -- Applies lock, fonts and sizes from settings. Options.lua calls this when one changes. The fonts
@@ -557,7 +382,7 @@ local function LayOut()
 	if frame.Inset then
 		frame.Inset:SetPoint("TOPLEFT", 4, -(m.titleTop + m.title + 4))
 	end
-	resizeButton:SetShown(not log.locked)
+	frame:ApplyLock()
 	Refresh()
 end
 FFF:On("core.STYLE_CHANGED", LayOut)
@@ -566,7 +391,7 @@ function FFF:ResetLogWindow()
 	local log = LogSettings()
 	log.point, log.relativePoint, log.x, log.y, log.width, log.height = nil, nil, nil, nil, nil, nil
 	if frame then
-		RestorePosition()
+		frame:ResetPlace()
 		self:ApplyLogSettings()
 	end
 end
@@ -586,27 +411,13 @@ local function StopTicker()
 end
 
 local function Create()
-	frame = CreateFrame("Frame", "XpieFFF_LogFrame", UIParent, "ButtonFrameTemplate")
-	frame:SetSize(WIDTH, HEIGHT)
-	frame:SetFrameStrata("MEDIUM")
-	frame:SetClampedToScreen(true)
-	frame:SetMovable(true)
-	frame:SetResizable(true)
-	frame:SetResizeBounds(FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT, FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT)
-	frame:EnableMouse(true)
-	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", function(f)
-		if not LogSettings().locked then
-			f:StartMoving()
-		end
-	end)
-	frame:SetScript("OnDragStop", function(f)
-		f:StopMovingOrSizing()
-		SavePosition()
-	end)
-	frame:SetTitle(L["Fishing log"])
-	frame:SetPortraitToAsset(FISHING_ICON)
-	ButtonFrameTemplate_HideButtonBar(frame)
+	frame = Window:Create("XpieFFF_LogFrame", {
+		title = L["Fishing log"], portrait = FISHING_ICON,
+		width = WIDTH, height = HEIGHT,
+		minWidth = FFF.LOG_MIN_WIDTH, minHeight = FFF.LOG_MIN_HEIGHT, maxWidth = FFF.LOG_MAX_WIDTH, maxHeight = FFF.LOG_MAX_HEIGHT,
+		point = { "RIGHT", "RIGHT", -60, 80 },
+		saved = LogSettings, -- point, relativePoint, x, y, width, height, locked
+	})
 
 	-- Left of the close button: keep the session running while you travel between spots.
 	-- Closing the log by hand ends fishing mode (the log closing itself when a session ends doesn't
@@ -644,37 +455,12 @@ local function Create()
 	frame.spotTitle:SetJustifyH("CENTER")
 	frame.spotTitle:SetWordWrap(false)
 
-	-- Blizzard's corner grip (the chat frame's), hidden while locked.
-	resizeButton = CreateFrame("Button", nil, frame, "PanelResizeButtonTemplate")
-	resizeButton:SetPoint("BOTTOMRIGHT", -3, 3)
-	resizeButton:SetFrameLevel(frame:GetFrameLevel() + 10)
-	resizeButton:Init(frame, FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT, FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT)
-	resizeButton.resizeStoppedCallback = SaveSize
-
-	local inset = frame.Inset or frame
-	local scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
-	scrollBox:SetPoint("TOPLEFT", 4, -4)
-	scrollBox:SetPoint("BOTTOMRIGHT", -22, 4)
-	local scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
-	scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 6, -2)
-	scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 6, 2)
-	scrollBar:SetHideIfUnscrollable(true)
-
-	scrollView = CreateScrollBoxListLinearView(6, 6, 6, 4, 3)
-	scrollView:SetElementFactory(function(factory, data)
-		-- Headers and rows need different templates: the list recycles frames per template, and a
-		-- header's Left (a texture) must never come back as a row's Left (text).
-		if data.header then
-			factory("Button", InitHeader)
-		else
-			factory("Frame", InitRow)
-		end
-	end)
-	scrollView:SetElementExtentCalculator(function(_, data)
-		local m = Metrics()
-		return data.header and m.header or m.row
-	end)
-	ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, scrollView)
+	list = StatsList:Create(frame.Inset or frame, {
+		fonts = fonts, -- header and text (bar is ours)
+		spacing = LineSpacing,
+		collapsed = Collapsed, -- settings.log.collapsed
+		onToggle = Refresh,
+	})
 
 	frame:SetScript("OnShow", function()
 		StartTicker()
@@ -682,9 +468,7 @@ local function Create()
 	end)
 	frame:SetScript("OnHide", StopTicker)
 
-	RestorePosition()
 	FFF:ApplyLogSettings()
-	frame:Hide()
 end
 
 function FFF:ShowLog()

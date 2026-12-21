@@ -364,3 +364,18 @@ parts that moved:
    line" line names the zone's line, e.g. `2592 (Classic Fishing)`, and "spellbook Fishing" should show the
    same name.
 8. BugSack shows no errors from XpieUI: Core or either Fishing For Fun addon.
+
+## In-game test (XpieUI: Core, step 2a)
+
+The fishing log's window and its sections list are now XpieUI: Core's (`Window`, `StatsList`). Needs a **full
+client restart** (new core files). The log should look and behave exactly as before:
+
+1. Open the log (`/fff log`): same rock window, fishing portrait, title, skill bar, spot title, travel checkbox.
+2. Session and Catches headers: gold, Reputation-style, with - when open. Click each: it collapses (+), click
+   again: it opens. `/reload`: the collapsed state is remembered.
+3. Rows: "Status: Ready to cast", Time / Fish per hour and Casts / Caught in two columns, Pole and Lure with
+   their bonus at the right edge, every other row striped. A long pole name is shortened, never its bonus.
+4. Drag the window and resize it from the corner grip; `/reload`: same place and size. Lock it in Settings >
+   Fishing Log: the grip goes and it won't drag. Reset (Window position and size): back to the default place.
+5. Text font size and Line spacing still change the row heights; the XpieUI Text size too (step 1, step 4).
+6. BugSack: no errors.
