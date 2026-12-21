@@ -9,6 +9,7 @@
 
 Locales\Locales.lua
 Locales\enUS.lua
+Libs\XpieUI_Slash.lua
 Core.lua
 Database.lua
 API.lua

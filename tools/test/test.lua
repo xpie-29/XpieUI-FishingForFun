@@ -617,6 +617,48 @@ check(XpieFFF_DB.settings.log.spotColor == nil, "reset goes back to gold")
 H.Slash("mode off")
 H.quality, H.sellPrice = {}, {}
 
+-- 44. XpieUI family slash command: /xui fff opens settings, /xui fffJournal etc., shared by addons
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+FFF = H.Load(root)
+H.openedCategory = nil
+H.Xui("fff")
+check(H.openedCategory == 77, "/xui fff opens the settings")
+H.Xui("fffOptions journal")
+check(H.openedCategory == 102, "/xui fffOptions journal opens the Fishing Journal page")
+H.Xui("FFFOPTIONS Log")
+check(H.openedCategory == 101, "names and commands ignore case")
+local shown = FFF.journalShown
+FFF.ToggleJournal = function() H.journalToggled = (H.journalToggled or 0) + 1 end
+H.Xui("fffJournal")
+H.Xui("fff journal")
+check(H.journalToggled == 2, "/xui fffJournal and /xui fff journal both run the journal command")
+H.Xui("fffKey SPACE")
+check(XpieFFF_CharDB.oneKey == "SPACE" or (XpieFFF_DB.settings.oneKey == "SPACE") or H.bindings.SPACE ~= nil, "arguments pass through: /xui fffKey SPACE")
+H.Xui("")
+check(H.LastChat():find("/xui fff - ", 1, true), "bare /xui lists the XpieUI addons: " .. H.LastChat())
+H.Xui("nosuchaddon")
+check(H.LastChat():find("/xui fff - ", 1, true), "an unknown name lists them too")
+-- Another XpieUI addon shipping the same file: an older copy doesn't replace a newer one, and both
+-- addons keep their names.
+local libSource = root .. "/Libs/XpieUI_Slash.lua"
+XpieUI_Slash.version = 99
+local newerRun = XpieUI_Slash.Run
+assert(loadfile(libSource))()
+check(XpieUI_Slash.Run == newerRun and XpieUI_Slash.version == 99, "an older copy loading later changes nothing")
+XpieUI_Slash.version = 0
+assert(loadfile(libSource))()
+check(XpieUI_Slash.version == 1 and XpieUI_Slash.modules.fff, "a newer copy upgrades and keeps registered addons")
+local other
+XpieUI_Slash:Register("ffx", "Other addon", function(msg) other = msg end)
+H.Xui("ffxBars 3")
+check(other == "bars 3", "each addon gets its own commands: " .. tostring(other))
+H.openedCategory = nil
+H.Xui("fff")
+check(H.openedCategory == 77, "and fff still works beside it")
+H.Slash("")
+check(table.concat(H.chat, "\n"):find("/xui fffJournal", 1, true), "/fff on its own lists the commands, /xui form")
+
 -- 39. Settings page: registered in Options > AddOns, values reach the log
 H.settingsPages = {}
 FFF = H.Load(root)

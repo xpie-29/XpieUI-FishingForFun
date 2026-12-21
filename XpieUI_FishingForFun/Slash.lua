@@ -11,23 +11,25 @@ BINDING_NAME_XPIEFFF_TOGGLE_JOURNAL = L["Show or hide the journal"]
 local commands = {}
 
 function commands.help()
-	FFF:Print(L["Version %s. Commands:"]:format(FFF.version))
-	print("  /fff log - " .. L["Show or hide the fishing log"])
-	print("  /fff options - " .. L["Open the settings"])
-	print("  /fff mode - " .. L["Start or stop fishing mode"])
-	print("  /fff key SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /fff key clear removes it"])
-	print("  /fff distance 100 - " .. L["How far (yards) you can move from your last cast before fishing mode ends"])
-	print("  /fff journal - " .. L["Show or hide the journal"])
-	print("  /fff export - " .. L["Export learned fishing data"])
-	print("  /fff announce - " .. L["Turn chat lines for new fish and personal bests on or off"])
+	FFF:Print(L["Version %s. Commands (/fff works in place of /xui fff):"]:format(FFF.version))
+	print("  /xui fff - " .. L["Open the settings"])
+	print("  /xui fffOptions log|journal|other - " .. L["Open a settings page"])
+	print("  /xui fffLog - " .. L["Show or hide the fishing log"])
+	print("  /xui fffJournal - " .. L["Show or hide the journal"])
+	print("  /xui fffMode - " .. L["Start or stop fishing mode"])
+	print("  /xui fffKey SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /xui fffKey clear removes it"])
+	print("  /xui fffDistance 100 - " .. L["How far (yards) you can move from your last cast before fishing mode ends"])
+	print("  /xui fffExport - " .. L["Export learned fishing data"])
+	print("  /xui fffAnnounce - " .. L["Turn chat lines for new fish and personal bests on or off"])
+	print("  /xui fffHelp - " .. L["This list"])
 end
 
 function commands.log()
 	FFF:ToggleLog()
 end
 
-function commands.options()
-	FFF:OpenOptions()
+function commands.options(arg)
+	FFF:OpenOptions(arg)
 end
 commands.config = commands.options
 
@@ -115,9 +117,17 @@ function commands.announce()
 		or L["New fish and personal bests are no longer announced in chat."])
 end
 
-SLASH_XPIEFFF1 = "/fff"
-SlashCmdList.XPIEFFF = function(msg)
+local function Run(msg, default)
 	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	if cmd == "" then
+		cmd = default
+	end
 	local handler = commands[cmd:lower()] or commands.help
 	handler(arg)
 end
+
+-- The XpieUI family's shared command (Libs/XpieUI_Slash.lua): /xui fff opens the settings,
+-- /xui fffJournal runs "journal", and so on. /fff stays as a shortcut (bare /fff lists commands).
+XpieUI_Slash:Register("fff", FFF.DISPLAY_NAME, function(msg) Run(msg, "options") end)
+SLASH_XPIEFFF1 = "/fff"
+SlashCmdList.XPIEFFF = function(msg) Run(msg, "help") end

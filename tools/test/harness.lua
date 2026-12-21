@@ -211,7 +211,8 @@ _G.Settings = {
 	RegisterVerticalLayoutSubcategory = function(parent, name)
 		H.settingsPages = H.settingsPages or {}
 		H.settingsPages[#H.settingsPages + 1] = name
-		return { name = name, parent = parent }, { AddInitializer = noop }
+		local id = 100 + #H.settingsPages
+		return { name = name, parent = parent, GetID = function() return id end }, { AddInitializer = noop }
 	end,
 	RegisterProxySetting = function(_, variable, _, _, default, get, set)
 		H.settings[variable] = { get = get, set = set, default = default }
@@ -275,6 +276,8 @@ end
 function H.Load(root)
 	H.frames, H.bindings, H.timers, H.tickers = {}, {}, {}, {}
 	H.logShown = false
+	_G.XpieUI_Slash = nil -- globals start empty after a reload
+	H.settingsPages = nil
 	local ns = {}
 	for _, f in ipairs(ReadToc(root .. "/XpieUI_FishingForFun.toc")) do
 		assert(loadfile(root .. "/" .. f))("XpieUI_FishingForFun", ns)
@@ -296,6 +299,7 @@ end
 function H.Event(ev, ...) H.ef.scripts.OnEvent(H.ef, ev, ...) end
 function H.RunTimers() local t = H.timers; H.timers = {}; for _, fn in ipairs(t) do fn() end end
 function H.Slash(msg) SlashCmdList.XPIEFFF(msg) end
+function H.Xui(msg) SlashCmdList.XPIEUI(msg) end
 
 -- Advances game time by n * 0.2 s and runs live tickers whose interval has elapsed.
 function H.Step(n)

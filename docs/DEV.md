@@ -58,6 +58,15 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
 - **Localization:** all user-facing strings go through `L["English text"]`. Missing keys fall back to
   the English text. Locale files live in `XpieUI_FishingForFun/Locales/`.
 
+## Slash commands (XpieUI family rule)
+
+Every XpieUI addon uses `/xui <name><Command>`: this addon is `fff`, so `/xui fff` opens its settings and
+`/xui fffJournal`, `/xui fffLog`, `/xui fffKey SPACE` run its commands (case-insensitive; `/xui fff journal`
+works too). Bare `/xui` lists the installed XpieUI addons. The game allows one handler per slash command,
+so `Libs/XpieUI_Slash.lua` is shared: each addon ships the same file; the first copy loaded creates
+`/xui`, a newer copy (higher `VERSION`) upgrades it, and each addon calls
+`XpieUI_Slash:Register(name, title, handler)`. `/fff` stays as a shortcut for this addon's commands.
+
 ## Packaging
 
 `.pkgmeta` targets the BigWigs packager. It builds one zip with both addon folders at its root
@@ -89,7 +98,8 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 | `Session.lua` | Session model, inactivity timeout, learned zone/pool data and collection counts. |
 | `OneKey.lua` | One-key cast and reel through override bindings, and fishing mode. |
 | `LogWindow.lua` | The Fishing log window (session log): Reputation-window look, skill bar, sections. |
-| `Options.lua` | Settings page in Options > AddOns (`/fff options`). |
+| `Options.lua` | Settings page in Options > AddOns (`/xui fff`; one page: `/xui fffOptions log`, `journal`, `other`). |
+| `Libs/XpieUI_Slash.lua` | The XpieUI family's shared `/xui` command. Copied unchanged into every XpieUI addon. |
 | `Bindings.xml` | Key Bindings entries: toggle fishing mode, show/hide the log. |
 
 - **Internal messages:** each game event has one handler (`FFF:EVENT_NAME`). Modules talk through
@@ -255,3 +265,5 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     pole in the main hand. Turn it off under `/fff options` > Fishing: the key just casts.
 12. The title under the bar reads "Zone: Subzone" and follows you into a new subzone. Open the journal with nothing selected to see your
     all-time top spots, and on a fish for its best spots.
+14. `/xui fff` opens the settings; `/xui fffOptions journal` opens the Fishing Journal page; `/xui fffLog`
+    toggles the log; `/xui` alone lists the XpieUI addons. `/fff` still works.

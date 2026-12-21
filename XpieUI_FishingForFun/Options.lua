@@ -121,24 +121,30 @@ local function BuildOther(_, layout)
 	Header(layout, L["Nothing here yet."])
 end
 
+local subCategories = {} -- page key -> settings category
+
 local function Build()
 	Bool, Number = Settings.VarType.Boolean, Settings.VarType.Number
 	local layout
 	mainCategory, layout = Settings.RegisterVerticalLayoutCategory(FFF.DISPLAY_NAME)
 	BuildMain(mainCategory, layout)
 	for _, page in ipairs({
-		{ name = L["Fishing Log"], build = BuildLog },
-		{ name = L["Fishing Journal"], build = BuildJournal },
-		{ name = L["Other"], build = BuildOther },
+		{ key = "log", name = L["Fishing Log"], build = BuildLog },
+		{ key = "journal", name = L["Fishing Journal"], build = BuildJournal },
+		{ key = "other", name = L["Other"], build = BuildOther },
 	}) do
-		page.build(Settings.RegisterVerticalLayoutSubcategory(mainCategory, page.name))
+		local category, pageLayout = Settings.RegisterVerticalLayoutSubcategory(mainCategory, page.name)
+		page.build(category, pageLayout)
+		subCategories[page.key] = category
 	end
 	Settings.RegisterAddOnCategory(mainCategory)
 end
 
-function FFF:OpenOptions()
-	if mainCategory then
-		Settings.OpenToCategory(mainCategory:GetID())
+-- Opens the settings, or one page of them: "log", "journal" or "other" (anything else: the main page).
+function FFF:OpenOptions(page)
+	local category = subCategories[(page or ""):lower()] or mainCategory
+	if category then
+		Settings.OpenToCategory(category:GetID())
 	end
 end
 
