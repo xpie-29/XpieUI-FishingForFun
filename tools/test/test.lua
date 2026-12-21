@@ -383,6 +383,13 @@ for _, row in ipairs(H.listRows) do
 	if not row.data.header then striped[#striped + 1] = row.frame.Stripe and row.data.stripe and "s" or "-" end
 end
 check(table.concat(striped):sub(1, 4) == "-s-s", "every other row is striped, like the stats pane: " .. table.concat(striped))
+for _, row in ipairs(H.listRows) do
+	if row.data.cells then
+		check(row.frame.Left.text:find("Time:|r ", 1, true) and row.frame.Left2.text:find("Casts:|r ", 1, true),
+			"two-column cells render 'Label: value' left-justified: " .. tostring(row.frame.Left.text))
+		break
+	end
+end
 -- Clicking a header collapses its section, and again opens it; remembered in settings.
 local function HeaderFrame(id)
 	for _, row in ipairs(H.listRows) do

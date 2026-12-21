@@ -56,7 +56,7 @@ local function NewFrame(_, name, _, template)
 	function f:IsShown() return self.shown end
 	function f:CreateFontString()
 		local fs = {}
-		function fs:SetText(t) H.logText = t end
+		function fs:SetText(t) self.text = t; H.logText = t end
 		function fs:GetStringHeight() return 100 end
 		return setmetatable(fs, { __index = function() return noop end })
 	end

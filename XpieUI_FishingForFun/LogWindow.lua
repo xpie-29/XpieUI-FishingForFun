@@ -27,7 +27,7 @@ FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT = 260, 200
 FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT = 600, 900
 FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX = 8, 20
 FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX = 0, 16
-local ROW_INDENT = 4 -- rows line up with their header's edge: width goes to the text
+local ROW_INDENT = 18 -- rows start a character past their header's text (which sits 10 in)
 local ROW_PAD = 4    -- right edge
 local COLUMN_GAP = 12 -- between the two columns of a two-column row
 local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
@@ -381,9 +381,16 @@ local function InitRow(row, data)
 	end
 	row.Stripe:SetShown(data.stripe == true)
 	if data.cells then
-		-- Two columns split at the middle.
-		PlaceCell(row, row.Left, row.Right, data.cells[1], "LEFT", ROW_INDENT, "CENTER", -COLUMN_GAP / 2)
-		PlaceCell(row, row.Left2, row.Right2, data.cells[2], "CENTER", COLUMN_GAP / 2, "RIGHT", -ROW_PAD)
+		-- Two columns split at the middle, each "Label: value" left-justified (the value follows
+		-- its label after a space rather than sitting at the column's right edge).
+		for i, cell in ipairs(data.cells) do
+			local text = i == 1 and row.Left or row.Left2
+			local unused = i == 1 and row.Right or row.Right2
+			PlaceCell(row, text, unused, { left = cell.right and (cell.left .. " " .. cell.right) or cell.left },
+				i == 1 and "LEFT" or "CENTER", i == 1 and ROW_INDENT or COLUMN_GAP / 2,
+				i == 1 and "CENTER" or "RIGHT", i == 1 and -COLUMN_GAP / 2 or -ROW_PAD)
+			unused:Hide()
+		end
 	else
 		PlaceCell(row, row.Left, row.Right, data, "LEFT", ROW_INDENT, "RIGHT", -ROW_PAD)
 		row.Left2:Hide()
