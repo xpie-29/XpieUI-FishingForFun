@@ -856,6 +856,13 @@ for _, f in ipairs(H.frames) do
 	if f.menu and f.template == "WowStyle1DropdownTemplate" then f.menu(f, menuRoot) end
 end
 check(#radios == 1 and radios[1].text:find("Classic", 1, true) and radios[1].selected, "expansion dropdown: Classic, selected")
+local expansionDropdown
+for _, f in ipairs(H.frames) do
+	if f.template == "WowStyle1DropdownTemplate" then expansionDropdown = f end
+end
+expansionDropdown.GetHeight = function() return 25 end
+local dropdownWidth = FFF.ExpansionDropdownWidth(expansionDropdown)
+check(dropdownWidth >= 200 and dropdownWidth <= 203, "dropdown fills portrait ring to skill bar, 12 from each: " .. dropdownWidth)
 check(H.gridStride == 3 and H.gridCellSize[1] * 3 + H.gridSpacing[1] * 2 <= 626, "three full columns fit the grid")
 local rankBar
 for _, f in ipairs(H.frames) do

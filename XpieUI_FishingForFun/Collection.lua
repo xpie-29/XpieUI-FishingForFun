@@ -57,6 +57,14 @@ local CELL_WIDTH, CELL_HEIGHT = 206, 50
 local CELL_SPACING = 4
 local ICON_SIZE = 40
 local DROPDOWN_PADDING = 40 -- the dropdown's text inset and arrow
+-- The skill bar: the native page's spot (crafting.xml RankBar, TOPLEFT 280, -40; 18 tall).
+local RANK_BAR_X, RANK_BAR_Y = 280, -40
+-- The expansion dropdown fills the space between the window's round portrait and the skill bar, the
+-- same gap on both sides: its right edge DROPDOWN_GAP left of the bar, its top-left corner
+-- DROPDOWN_GAP from the portrait's ring. Portrait (SharedUIPanelTemplates.xml, PortraitContainer):
+-- 62 square at TOPLEFT -5, 7, so centered at 26, -24 with radius 31. 2 below the bar's middle.
+local DROPDOWN_GAP, DROPDOWN_DROP = 12, 2
+local PORTRAIT_X, PORTRAIT_Y, PORTRAIT_RADIUS = 26, -24, 31
 -- Category buttons sit where the native Journal page has its fishing tool slot
 -- (crafting.xml: ProfessionsGearSlotTemplate item buttons, 37 square, TOPRIGHT -26, -31, 5 apart).
 local CATEGORY_SIZE, CATEGORY_RIGHT, CATEGORY_TOP, CATEGORY_GAP = 37, -26, -31, 5
@@ -729,9 +737,20 @@ function FFF:SetCollectionCategory(categoryID)
 	Refresh()
 end
 
--- Wide enough for the longest expansion name (and pack name) in the dropdown's own font, so the
--- title is never cut off whichever pack is chosen.
+-- A fixed width: from its right edge (DROPDOWN_GAP left of the skill bar) out to where its top-left
+-- corner is DROPDOWN_GAP from the portrait ring. Never narrower than the longest expansion name.
 function FFF.ExpansionDropdownWidth(dropdown)
+	local right = RANK_BAR_X - DROPDOWN_GAP
+	local height = dropdown:GetHeight() or 0
+	local top = RANK_BAR_Y - 9 - DROPDOWN_DROP + height / 2 -- bar middle, lowered, then up half its height
+	local reach = PORTRAIT_RADIUS + DROPDOWN_GAP
+	local dy = top - PORTRAIT_Y
+	local left = PORTRAIT_X + math.sqrt(math.max(0, reach * reach - dy * dy))
+	return math.max(math.floor(right - left), FFF.LongestExpansionNameWidth(dropdown))
+end
+
+-- Wide enough for the longest expansion name (and pack name) in the dropdown's own font.
+function FFF.LongestExpansionNameWidth(dropdown)
 	local measure = dropdown:CreateFontString(nil, "OVERLAY")
 	local text = dropdown.Text
 	measure:SetFontObject(text and text.GetFontObject and text:GetFontObject() or "GameFontHighlight")
@@ -810,11 +829,11 @@ local function CreatePage(parent)
 	page:Hide()
 
 	rankBar = CreateRankBar(page)
-	rankBar:SetPoint("TOPLEFT", 280, -40)
+	rankBar:SetPoint("TOPLEFT", RANK_BAR_X, RANK_BAR_Y)
 
 	expansionDropdown = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate")
+	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -DROPDOWN_GAP, -DROPDOWN_DROP)
 	expansionDropdown:SetWidth(FFF.ExpansionDropdownWidth(expansionDropdown))
-	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -12, -2)
 	SetupExpansionDropdown(expansionDropdown)
 
 	-- Right to left from the tool slot's spot: the last category takes it exactly.
