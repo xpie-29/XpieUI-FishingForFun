@@ -195,7 +195,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Nothing is announced in chat: new fish and personal bests show in the collection and the tooltips only
   (Jeremy, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
-  weight range and times caught, on pack fish and on any fish you've caught. Dates are DD/MM/YYYY.
+  weight range and times caught, on pack fish and on any fish you've caught. No real-world dates or addon title.
 - **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
   journal shows each fish's best spots and, with nothing selected, your top spots. Character schema 2
   backfills them from that character's saved sessions. Subzone names are the client's localized text (the
