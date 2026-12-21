@@ -6,7 +6,7 @@ local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 
 -- Key Bindings UI labels for Bindings.xml.
-BINDING_HEADER_XPIEFFF = FFF.title
+BINDING_HEADER_XPIEFFF = L["Fishing"] -- no addon name in game; the Options > AddOns page also has these
 BINDING_NAME_XPIEFFF_TOGGLE_MODE = L["Toggle fishing mode"]
 BINDING_NAME_XPIEFFF_TOGGLE_LOG = L["Show or hide the fishing log"]
 BINDING_NAME_XPIEFFF_TOGGLE_JOURNAL = L["Show or hide the journal"]

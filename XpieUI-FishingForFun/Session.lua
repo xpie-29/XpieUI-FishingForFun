@@ -18,6 +18,7 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Notify = XpieUI:Lib("Notify", 1) -- messages shown like the game's own
 local Format = XpieUI:Lib("Format", 1)
 
 local TICK_SECONDS = 1
@@ -133,7 +134,7 @@ local function PrintSummary(s)
 	for _, c in ipairs(s.catches) do
 		fish = fish + c.qty
 	end
-	FFF:Print(L["You stopped fishing. This session was %s and you caught %d fish."]:format(
+	Notify.System(L["You stopped fishing. This session was %s and you caught %d fish."]:format(
 		Format.Duration(s.ended - s.start), fish))
 end
 

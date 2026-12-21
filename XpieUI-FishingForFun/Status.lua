@@ -16,6 +16,7 @@ local _, ns = ...
 local FFF = ns.FFF
 local Professions = XpieUI:Lib("Professions", 1)
 local L = ns.L
+local Notify = XpieUI:Lib("Notify", 1) -- messages shown like the game's own
 
 local fishingToolSlot
 local lureAppliedAt -- GetTime() of the last lure you applied (auto-lure waits a moment after one)
@@ -211,7 +212,7 @@ function FFF:NoteLurePress(item)
 		pendingPress = nil
 		failedLures[item] = GetTime()
 		local name = C_Item.GetItemNameByID(item) or ("item:" .. item)
-		self:Print(L["%s didn't go on your pole, so the fishing key casts again. It's skipped for 5 minutes."]:format(name))
+		Notify.Alert(L["%s didn't go on your pole. Fishing without it for 5 minutes."]:format(name))
 		self:Fire("STATUS_CHANGED")
 	end)
 end

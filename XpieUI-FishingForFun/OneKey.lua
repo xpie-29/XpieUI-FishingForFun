@@ -17,6 +17,7 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Notify = XpieUI:Lib("Notify", 1) -- messages shown like the game's own
 
 local owner = CreateFrame("Frame")
 
@@ -220,7 +221,7 @@ function FFF:UpdateOneKey()
 		return
 	end
 	if not InCombatLockdown() then
-		UpdateSoftTarget(self.db.settings.oneKey ~= nil and self:IsFishingModeActive())
+		UpdateSoftTarget(self.db.settings.oneKey and self:IsFishingModeActive() or false)
 	end
 	local key = self.db.settings.oneKey
 	-- Fishing mode covers our key and every other key that casts Fishing (GetFishingKeys).
@@ -270,14 +271,12 @@ function FFF:SetFishingMode(enabled)
 		if self.session then
 			return
 		end
-		if not self.db.settings.oneKey then
-			self:Print(L["No fishing key set. Use /fff key, for example /fff key BUTTON4."])
-		end
-		self:Print(L["Fishing mode on."])
+		-- Shown like the game's own notices (no addon name: the "no XpieUI in game" rule).
+		Notify.Alert(self.db.settings.oneKey and L["Fishing mode on."] or L["Fishing mode on. No fishing key is set."])
 		self:StartSession()
 	else
 		if not self.session then
-			self:Print(L["You aren't fishing."])
+			Notify.Alert(L["You aren't fishing."])
 			return
 		end
 		self:EndSession("manual")
@@ -296,7 +295,7 @@ local NormalizeKey = XpieUI:Lib("Keys", 1).NormalizeKey
 function FFF:SetFishingKey(input)
 	local clear = (input or ""):upper():gsub("[<>%s]", "")
 	if clear == "" or clear == "CLEAR" or clear == "NONE" then
-		self.db.settings.oneKey = nil
+		self.db.settings.oneKey = false -- not nil: that would bring back the default, Space
 		self:UpdateOneKey()
 		return false
 	end
