@@ -242,9 +242,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 1. `/xui fffJournal` (or the key binding) opens the game's Fishing window on a **Collection** tab (see 15).
    Names and icons may take a moment to load. Click a few fish: the card shows the weight range and where
    to find it.
-2. Fish somewhere with real fish. The first catch of each species prints "New fish for your journal".
+2. Fish somewhere with real fish. Each new species shows up in the Collection (no chat line, see 19).
    The session log shows each fish's heaviest weight.
-3. Keep fishing until a heavier one prints "New personal best".
+3. Keep fishing until you land a heavier one of a species you've caught: its personal best goes up.
 4. Click that fish in the Collection: its card has the caught count, first-caught date, personal best.
    The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
 5. Hover the fish in your bags: the tooltip shows the **XpieUI: Fishing For Fun** lines. Hover a fish
