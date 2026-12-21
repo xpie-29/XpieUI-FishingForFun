@@ -61,8 +61,10 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
    something changes that addons rely on).
 3. **Register.** Each addon introduces itself as its first line of code:
    `local FFF = XpieUI:NewAddon("fff", { title = "XpieUI: Fishing For Fun", needs = 1, savedVariables = "XpieFFF_DB" })`.
-   If the core is older than `needs`, it says once in chat which addon needs a newer core, and that addon
-   doesn't start (no half-working state).
+   If the core is older than `needs`, or lacks a lib in `libs` (every lib the addon uses, with its minimum
+   version; core `Addon` v2), it says once in chat which addon needs a newer core, and that addon doesn't
+   start (no half-working state, no Lua error): each of its files after `Core.lua` begins with
+   `if not FFF then return end`, before it looks up a lib.
 4. **Libraries by name and version.** `XpieUI:Lib("Slash", 1)` returns the library if it's at least that
    version. Same idea as LibStub, but inside the family.
 5. **Messages across addons.** The message bus becomes family-wide with a prefix per addon:

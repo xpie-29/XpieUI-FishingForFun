@@ -16,6 +16,7 @@
 -- The key is also released while swimming or flying (see Poll).
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 
 local owner = CreateFrame("Frame")

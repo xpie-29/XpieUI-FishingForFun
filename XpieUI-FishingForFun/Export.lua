@@ -5,6 +5,7 @@
 -- (Blizzard_SharedXML/SecureUIPanelTemplates.xml, 12.1.7).
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 
 local POOL_BOBBER = 35591

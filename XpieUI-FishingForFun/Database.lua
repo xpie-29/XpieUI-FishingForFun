@@ -5,7 +5,6 @@
 --                                so it survives /reload
 -- To change a schema: bump its number and add migrations[n] (upgrades schema n-1 to n).
 local _, ns = ...
-local Map = XpieUI:Lib("Map", 1)
 
 local ACCOUNT_DEFAULTS = {
 	settings = {
@@ -57,6 +56,7 @@ local CHAR_MIGRATIONS = {
 	-- The account table is set up first, so XpieFFF_DB is ready here.
 	[2] = function(charDB)
 		local FFF = ns.FFF
+		local Map = XpieUI:Lib("Map", 1) -- looked up here: this file loads before Core.lua checks the libs
 		XpieFFF_DB.spots = XpieFFF_DB.spots or {}
 		for _, session in ipairs(charDB.sessions or {}) do
 			for _, catch in ipairs(session.catches or {}) do

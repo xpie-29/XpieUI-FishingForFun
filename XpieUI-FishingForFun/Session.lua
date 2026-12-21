@@ -17,6 +17,7 @@
 --   SESSION_END (session, reason)   reason: "manual", "left", "timeout"
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 

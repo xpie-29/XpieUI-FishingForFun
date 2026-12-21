@@ -23,6 +23,7 @@
 -- Blizzard_UIPanels_Game CastingBarFrame.xml).
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 
 local WIDTH, HEIGHT = 330, 440

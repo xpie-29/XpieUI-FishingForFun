@@ -21,6 +21,7 @@
 --   NEW_RECORD (catch, previous) beat the species record; previous is the old weight
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
 
