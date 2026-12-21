@@ -11,8 +11,9 @@
 --            then the pole and its bonus, the lure and its timer, and the gear bonus
 --   Catches
 -- Label/value rows look like the Character window's stats pane (CharacterStatFrameTemplate,
--- CharacterFrame.xml 12.1.7): gold labels ending in a colon (STAT_FORMAT), white values on the
--- right, and a faint UI-Character-Info-Line-Bounce stripe behind every other row.
+-- CharacterFrame.xml 12.1.7): labels ending in a colon (STAT_FORMAT), values on the right, and a
+-- faint UI-Character-Info-Line-Bounce stripe behind every other row. Labels stay white here (the
+-- stats pane's are gold): gold is for the headers.
 -- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
@@ -140,9 +141,9 @@ function FFF:GetSessionStatus(s)
 	return Color("ready", L["Ready to cast"])
 end
 
--- A stat label: gold, with Blizzard's own "%s:" (STAT_FORMAT) so it reads as a changing value.
+-- A stat label, with Blizzard's own "%s:" (STAT_FORMAT) so it reads as a changing value.
 local function Label(text)
-	return "|cffffd100" .. (STAT_FORMAT or "%s:"):format(text) .. "|r" -- the gold of GameFontNormal
+	return (STAT_FORMAT or "%s:"):format(text)
 end
 
 local STRIPE_ATLAS, STRIPE_ALPHA = "UI-Character-Info-Line-Bounce", 0.3

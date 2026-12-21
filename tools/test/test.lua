@@ -333,7 +333,7 @@ end
 check(Row("Lure") and Row("Lure").right:find("None", 1, true), "no lure shows None")
 H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
 local lure = Row("Lure:")
-check(lure and lure.left == "|cffffd100Lure:|r", "gold label with a colon")
+check(lure and lure.left == "Lure:", "white label with a colon")
 check(lure.right:find("Fish6533|r (+9)  5:00", 1, true), "lure with timer: " .. lure.right)
 H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 45731) -- Sharpened Fish Hook, also enchant 266
 check(Row("Lure:").right:find("Fish34861", 1, true), "lure named by the item you used")
@@ -385,7 +385,7 @@ end
 check(table.concat(striped):sub(1, 4) == "-s-s", "every other row is striped, like the stats pane: " .. table.concat(striped))
 for _, row in ipairs(H.listRows) do
 	if row.data.cells then
-		check(row.frame.Left.text:find("Time:|r ", 1, true) and row.frame.Left2.text:find("Fish/hour:|r ", 1, true),
+		check(row.frame.Left.text:find("Time: ", 1, true) and row.frame.Left2.text:find("Fish/hour: ", 1, true),
 			"two-column cells render 'Label: value' left-justified: " .. tostring(row.frame.Left.text))
 		break
 	end

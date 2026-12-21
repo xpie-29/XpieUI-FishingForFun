@@ -189,8 +189,8 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   the session "Ended: moved away / idle / stopped"), then time | fish/hour and casts | caught in two columns,
   then the pole and its own bonus (`Data/Lures.lua` FISHING_GEAR, from equip effects), the lure, and the
   gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
-  Label/value rows copy the Character window's stats pane (`CharacterStatFrameTemplate`): gold labels with
-  a colon (`STAT_FORMAT`), white values on the right, a `UI-Character-Info-Line-Bounce` stripe (30%) on
+  Label/value rows copy the Character window's stats pane (`CharacterStatFrameTemplate`), but with white labels
+  (gold is for headers): labels end in a colon (`STAT_FORMAT`), values sit on the right, a `UI-Character-Info-Line-Bounce` stripe (30%) on
   every other row.
   It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
   The skill bar is a StatusBar in the cast bar's art
