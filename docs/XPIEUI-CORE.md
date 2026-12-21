@@ -1,7 +1,10 @@
 # XpieUI Core: what moves out of Fishing For Fun, and how the two talk
 
-A proposal for the family core addon (`XpieUI-Core`, still empty: README only, 2026-12-21). Nothing has
-moved yet. Fishing For Fun keeps working on its own until the core ships what it needs.
+Handoff from the Fishing For Fun project to the family core addon. Core repo:
+`C:\Users\xanec\Documents\Projects\XpieUI-Core` (README only, 2026-12-21). Fishing For Fun repo:
+`C:\Users\xanec\Documents\Projects\XpieUI-FishingForFun` (branch `phase-2-classic-journal`; the files named
+below are in `XpieUI_FishingForFun/` and `tools/`). Nothing has moved yet: Fishing For Fun keeps working on
+its own until the core ships what it needs. Jeremy's decisions are at the end.
 
 ## What the core is for
 
@@ -68,7 +71,7 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
 6. **Public API.** Fishing For Fun's API (`API.lua`, the `XpieFFF` global for data packs) is registered with
    the core too: `XpieUI:GetAddon("fff").api`. Data packs keep calling `XpieFFF.RegisterPack`.
 7. **Settings.** The core owns the **XpieUI** category in Options > AddOns. Fishing For Fun adds its pages
-   (main, Fishing Log, Fishing Journal, Other) under it. `/xui fff` still opens them.
+   under it (see "Settings layout" below). `/xui fff` still opens them.
 8. **Family-wide settings**, if wanted: one place for things every addon shares (a debug switch, maybe a
    font or accent color), in the core's own saved data.
 
@@ -82,12 +85,47 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
 
 Each step is a branch and PR in each repo, with `/reload` vs restart noted (adding the core is a restart).
 
-## Open decisions (Jeremy)
+## Settings layout: what Blizzard's Options > AddOns allows
 
-1. **Required or optional core?** Required: simpler code, one more addon to install (CurseForge installs
-   it automatically as a dependency). Optional: every addon keeps a small fallback copy of what it uses.
-   My suggestion: required.
-2. **One XpieUI settings category** for the whole family, with each addon as a page under it?
-3. **Family-wide settings** (debug, font, accent color): wanted now, later, or never?
-4. **Where dev tooling lives:** the core repo, used by the others as a submodule or a copy?
-5. **Name of the core's folder and TOC title:** `XpieUI_Core` / "XpieUI - Core"?
+Checked against the 12.1.7 UI source (`Blizzard_Settings_Shared`: `Blizzard_Settings.lua`,
+`Blizzard_CategoryList.lua`, `Blizzard_Category.lua`):
+
+- **Pages nest to any depth.** `Settings.RegisterVerticalLayoutSubcategory(parent, name)` makes a page under
+  a page; the AddOns list builds its tree recursively (`CreateSection` calls itself, indenting 10 per level)
+  and each page with children gets an expand arrow. So XpieUI > Fishing For Fun > Fishing Log works natively.
+- **No tabs inside a page.** A vertical-layout page is one list: section headers
+  (`CreateSettingsListSectionHeaderInitializer`), checkboxes, sliders, dropdowns, buttons, top to bottom.
+  Tabs would need a canvas page (`RegisterCanvasLayoutCategory`: any frame we build), i.e. custom UI, which
+  Jeremy doesn't want.
+- So the layout is pages for the big parts and headers within a page:
+
+```
+Options > AddOns
+  XpieUI                      core page: family-wide settings (debug, font, ...)
+    Fishing For Fun           main fishing settings (fishing key, auto-lure, ...)
+      Fishing Log             headers: Window, Fonts, Spot title, Catches
+      Fishing Journal         headers: Window, Collection
+      Other
+    (next XpieUI addon)
+```
+
+Fishing For Fun already builds the inner three pages this way today (as subcategories of its own top-level
+category); moving under XpieUI means its top page becomes a subcategory of the core's.
+
+## Decisions (Jeremy, 2026-12-21)
+
+1. **The core is required.** Every family addon lists `## Dependencies: XpieUI_Core`; CurseForge installs it
+   automatically. No fallback copies in the addons.
+2. **One settings interface, Blizzard's own.** Everything stays in the game's Options > AddOns menu (no
+   custom settings windows), so settings are easy to find. The core has the **XpieUI** page with the
+   family-wide settings; each addon is a page under it, its own parts as pages under that, headers within
+   (layout above).
+3. **Family-wide settings: prepare for them.** Debug and font to start; the rest isn't known yet, so the
+   core keeps a place for family settings (its own saved data, its XpieUI page) that's easy to add to.
+4. **Dev tooling lives in the core repo** (`tools/`: the wago fetch and CSV reader, the test harness).
+5. **Each new addon is developed in parallel with what it needs from the core.** When an addon needs
+   something shared, it's built in the core at the same time, not copied into the addon first.
+
+Still to settle when the core starts: the folder and TOC title (`XpieUI_Core` / "XpieUI - Core" suggested),
+and how the other repos use the core's tooling (a git submodule, or a path to the core repo next to them:
+all XpieUI repos sit in `C:\Users\xanec\Documents\Projects\`).
