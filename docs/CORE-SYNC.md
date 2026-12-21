@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `835a20a` (step 1 foundation: every lib adopted, see below)
+Last reviewed core commit: `e2f064a` (core PR #2 merged: step 1 foundation plus the fixes below, all adopted)
 
 ## How to catch up
 
@@ -16,7 +16,7 @@ Last reviewed core commit: `835a20a` (step 1 foundation: every lib adopted, see 
 
 ## Adopted from the core
 
-- Step 1 (core `835a20a`, plus the core branch `xpie-29/fff-step1-fixes`: ItemCache hears
+- Step 1 (core `835a20a`, plus core PR #2 `e2f064a`: ItemCache hears
   `ITEM_DATA_LOAD_RESULT`, Style v2 `GetBaseSize`, two harness fakes): `XpieUI:NewAddon`, DB, Settings (pages
   under XpieUI), Slash (`/xui`), Locale, Format, ItemCache, Keys.NormalizeKey, Style (log fonts), the test
   harness, the link script, the wago fetch and the CSV reader. Fishing For Fun's copies are gone.
