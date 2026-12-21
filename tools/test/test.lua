@@ -335,7 +335,7 @@ check(FFF:GetRecord(6303).best.w == 1.94, "records persist")
 -- Saved data from before announcements were removed loses those settings
 XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
 FFF = Load()
-check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 2,
+check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 3,
 	"old announce settings cleared")
 check(FFF:GetRecord(6303).best.w == 1.94, "and nothing else touched")
 
@@ -827,13 +827,17 @@ check(ProfessionsFrame.tabShown[2] == true, "Fishing again: the tab is back")
 ProfessionsFrame:SetTab(2)
 FFF:ToggleJournal()
 check(not ProfessionsFrame:IsShown(), "the journal key closes it again")
--- Own window instead (setting), after a reload
-XpieFFF_DB.settings.journal.standalone = true
+-- Saved data from when the journal could open in its own window loses that setting and its place
+XpieFFF_DB.schemaVersion = 2
+XpieFFF_DB.settings.journal.standalone, XpieFFF_DB.settings.journal.point, XpieFFF_DB.settings.journal.x = true, "CENTER", 10
+XpieFFF_DB.settings.journal.page = "journal"
 FFF = Load()
+local journalSettings = XpieFFF_DB.settings.journal
+check(XpieFFF_DB.schemaVersion == 3 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
+	and journalSettings.page == "journal", "own-window setting and place cleared; Opens to kept")
 FFF:ShowJournal()
-check(XpieFFF_JournalFrame and XpieFFF_JournalFrame:IsShown() and ProfessionsFrame == nil, "own window when set; Fishing window untouched")
-check(H.gridCells and #H.gridCells == 44, "with the same page")
-XpieFFF_DB.settings.journal.standalone = nil
+check(XpieFFF_JournalFrame == nil and ProfessionsFrame:IsShown(), "the journal key opens the Fishing window")
+FFF:HideJournal()
 H.noFishing = true
 FFF = Load()
 FFF:ShowJournal()

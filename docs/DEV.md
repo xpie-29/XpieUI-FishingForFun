@@ -108,7 +108,7 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 | `Session.lua` | Session model, inactivity timeout, learned zone/pool data and collection counts. |
 | `OneKey.lua` | One-key cast and reel through override bindings, and fishing mode. |
 | `LogWindow.lua` | The Fishing log window (session log): Reputation-window look, skill bar, sections. |
-| `Collection.lua` | The journal's Collection page: a tab on the game's Fishing window (or its own window, a setting). `Journal.lua` holds the journal data. |
+| `Collection.lua` | The journal's Collection page: a tab on the game's Fishing window. `Journal.lua` holds the journal data. |
 | `Options.lua` | Settings page in Options > AddOns (`/xui fff`; one page: `/xui fffOptions log`, `journal`, `other`). |
 | `Libs/XpieUI_Slash.lua` | The XpieUI family's shared `/xui` command. Copied unchanged into every XpieUI addon. |
 | `Bindings.xml` | Key Bindings entries: toggle fishing mode, show/hide the log. |
@@ -224,7 +224,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
   skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).
   Spot title color (the game's ColorPickerFrame; cancel restores; reset to gold) and catches shown (1-20).
-  Fishing Journal: own window, Opens to, Reveal all uncollected items. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
+  Fishing Journal: Opens to, Reveal all uncollected items. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
   None, or its name, bonus and timer) and the gear bonus (only when above 0).
 - **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
   poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
@@ -315,8 +315,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     - **Taint check:** with the window opened through our tab, go into combat and open/close your bags,
       spellbook and talents, and use action bars. Any "Interface action failed because of an AddOn" or a
       red error naming XpieUI? Afterwards check `Logs/taint.log` in the WoW folder for `XpieUI-FishingForFun`.
-      If taint shows up: Settings > Fishing Journal > **Open in its own window** + `/reload` uses our own
-      window (same page) and leaves the Fishing window alone. Turn taint logging off: `/console taintLog 0`.
+      Turn taint logging off afterwards: `/console taintLog 0`.
 16. **Travel checkbox** (fishing log title bar, left of the close button). Hover: "Check here to leave the fishing
     log running while you travel." Checked: walk well past 100 yd; the session stays open and Status reads
     "Traveling" (idle still ends it after the timeout). It stays checked through /reload until you uncheck it;
@@ -379,3 +378,23 @@ client restart** (new core files). The log should look and behave exactly as bef
    Fishing Log: the grip goes and it won't drag. Reset (Window position and size): back to the default place.
 5. Text font size and Line spacing still change the row heights; the XpieUI Text size too (step 1, step 4).
 6. BugSack: no errors.
+
+## In-game test (XpieUI: Core, step 2b)
+
+The journal's list column, slot grid, skill bar and Fishing window tab are now XpieUI: Core's
+(`CollectionGrid`, `RankBar`, `ProfessionTab`). Needs a **full client restart** (new core files). The
+journal should look and behave exactly as before:
+
+1. **Fresh start, Opens to Journal** (the default): the journal key opens Blizzard's Journal page. Click the
+   Collection tab: the page, with the skill bar filled for the pack and no window resize.
+2. List column: search box and filter at its top, waters with x/y counts, every other row striped, the picked
+   water gold. Pick one: the grid narrows. Type in search: only caught fish match. Filter: Caught / Not caught yet.
+3. Grid: three columns of slots, caught fish with their border, gold name and "Best ..." line; uncaught a faded
+   question mark with no name. Long names wrap to two lines. Hover: tooltip; click: the card opens beside the window.
+4. Equipment and Recipes buttons: their lists and slots; names arrive without a visible redraw.
+5. Open Cooking: no Collection tab. Back to Fishing: it's there.
+6. Settings > Fishing Journal > Opens to **Collection**, then close and open Fishing any way (key, spellbook):
+   it opens on Collection. Set it back to Journal.
+7. Settings > Fishing Journal has no "Open in its own window" any more (removed: the journal is always the
+   Fishing window's tab). If you had it on, the journal key now opens the Fishing window.
+8. BugSack: no errors.

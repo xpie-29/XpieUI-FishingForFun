@@ -16,8 +16,7 @@ local ACCOUNT_DEFAULTS = {
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
-		-- journal: standalone (own window instead of a tab in the Fishing window) and its position;
-		-- page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
+		-- journal: page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
 		-- reveal (uncollected items show their icon and name)
 		journal = {},
 		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).
@@ -44,6 +43,13 @@ local ACCOUNT_MIGRATIONS = {
 			db.settings.announce, db.settings.announceTo = nil, nil
 		end
 	end,
+	-- 3: the journal's own window is gone (it's always a tab on the Fishing window): its setting and place.
+	[3] = function(db)
+		local journal = db.settings and db.settings.journal
+		if journal then
+			journal.standalone, journal.point, journal.relativePoint, journal.x, journal.y = nil, nil, nil, nil, nil
+		end
+	end,
 }
 local CHAR_MIGRATIONS = {
 	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
@@ -64,7 +70,7 @@ local CHAR_MIGRATIONS = {
 ns.SAVED_DATA = {
 	savedVariables = "XpieFFF_DB",
 	defaults = ACCOUNT_DEFAULTS,
-	schema = 2,
+	schema = 3,
 	migrations = ACCOUNT_MIGRATIONS,
 	charVariables = "XpieFFF_CharDB",
 	charDefaults = CHAR_DEFAULTS,
