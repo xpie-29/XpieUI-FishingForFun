@@ -55,6 +55,25 @@ local function BuildMain(category, layout)
 		GeneralValue("autoLure")), L["With no lure on your fishing pole, the fishing key applies the best lure in your bags for this zone first, then casts on the next press."])
 end
 
+-- The spot title's color, through the game's color picker. Cancel puts the old color back.
+local function PickSpotColor()
+	local log = FFF.db.settings.log
+	local old = log.spotColor or FFF.LOG_SPOT_COLOR
+	local function Apply(r, g, b)
+		log.spotColor = { r = r, g = g, b = b }
+		FFF:ApplyLogSettings()
+	end
+	ColorPickerFrame:SetupColorPickerAndShow({
+		r = old.r, g = old.g, b = old.b,
+		swatchFunc = function()
+			Apply(ColorPickerFrame:GetColorRGB())
+		end,
+		cancelFunc = function(previous)
+			Apply(previous.r, previous.g, previous.b)
+		end,
+	})
+end
+
 local function BuildLog(category, layout)
 	Header(layout, L["Window"])
 	Settings.CreateCheckbox(category, Proxy(category, "LOG_LOCKED", Bool, L["Lock window"], false, LogValue("locked")),
@@ -63,6 +82,19 @@ local function BuildLog(category, layout)
 		GeneralValue("autoShowLog")), L["Opens the fishing log when a fishing session starts."])
 	layout:AddInitializer(CreateSettingsButtonInitializer(L["Window position and size"], L["Reset"],
 		function() FFF:ResetLogWindow() end, L["Puts the fishing log back at its default place and size."], true))
+
+	Header(layout, L["Spot title"])
+	layout:AddInitializer(CreateSettingsButtonInitializer(L["Spot title color"], L["Choose..."], PickSpotColor,
+		L["The color of the spot name under the skill bar."], true))
+	layout:AddInitializer(CreateSettingsButtonInitializer(L["Default spot title color"], L["Reset"], function()
+		FFF.db.settings.log.spotColor = nil
+		FFF:ApplyLogSettings()
+	end, L["Puts the spot name back to gold."], true))
+
+	Header(layout, L["Catches"])
+	Settings.CreateSlider(category, Proxy(category, "LOG_CATCH_LINES", Number, L["Catches shown"], 5, LogValue("catchLines")),
+		WholeNumbers(FFF.LOG_CATCHES_MIN, FFF.LOG_CATCHES_MAX),
+		L["How many catches the log lists: rarest first, then most valuable."])
 
 	Header(layout, L["Text"])
 	local sizes = WholeNumbers(FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX)
@@ -77,6 +109,7 @@ local function BuildLog(category, layout)
 		WholeNumbers(FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX),
 		L["Space between lines. Less spacing fits more lines in a shorter window."])
 end
+
 
 local function BuildJournal(category, layout)
 	Header(layout, L["Chat"])

@@ -9,7 +9,8 @@
 -- Sections:
 --   Session: status (one colored line), then time / fish per hour and casts / caught in two columns,
 --            then the pole and its bonus, the lure and its timer, and the gear bonus
---   Catches
+--   Catches: the session's top catches (settings.log.catchLines, default 5), rarest first, then
+--            most valuable (CompareCatches)
 -- Label/value rows look like the Character window's stats pane (CharacterStatFrameTemplate,
 -- CharacterFrame.xml 12.1.7): labels ending in a colon (STAT_FORMAT), values on the right, and a
 -- faint UI-Character-Info-Line-Bounce stripe behind every other row. Labels stay white here (the
@@ -33,7 +34,8 @@ local ROW_PAD = 4    -- right edge
 local COLUMN_GAP = 12 -- between the two columns of a two-column row
 local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
 local TITLE_SIDE = 12 -- the spot title runs the full width under the bar
-local MAX_FISH_LINES = 15
+FFF.LOG_CATCHES_MIN, FFF.LOG_CATCHES_MAX = 1, 20
+FFF.LOG_SPOT_COLOR = { r = 1, g = 0.82, b = 0 } -- default spot title color: GameFontNormal's gold
 local FISHING_ICON = 4620674 -- the fishing profession icon (SkillLine.SpellIconFileID)
 
 local GRAY = "|cff999999"
@@ -158,7 +160,7 @@ function FFF:GetLogSections()
 		session.rows[#session.rows + 1] = { left = left, right = right }
 	end
 	local function AddStat(label, value)
-		Add(Label(label), value)
+		session.rows[#session.rows + 1] = { left = Label(label), right = value, stat = true }
 	end
 	local function AddPair(label1, value1, label2, value2)
 		session.rows[#session.rows + 1] = { cells = { { left = Label(label1), right = value1 }, { left = Label(label2), right = value2 } } }
@@ -190,8 +192,8 @@ function FFF:GetLogSections()
 	elseif self:GetPendingLure() then
 		-- Auto-lure: the fishing key's next press applies this one.
 		local auto = self:GetAutoLure()
-		AddStat(L["Lure"], L["%s (+%d)"]:format(ItemText(self:GetPendingLure()), auto and auto.skill or 0)
-			.. "  " .. GRAY .. L["next press"] .. "|r")
+		-- Gray: not on the pole yet (Status says "Lure on next press").
+		AddStat(L["Lure"], GRAY .. L["%s (+%d)"]:format(C_Item.GetItemNameByID(self:GetPendingLure()) or "?", auto and auto.skill or 0) .. "|r")
 	else
 		AddStat(L["Lure"], GRAY .. L["None"] .. "|r")
 	end
@@ -202,13 +204,16 @@ function FFF:GetLogSections()
 
 	if stats and #stats.byItem > 0 then
 		local catches = { id = "catches", title = L["Catches"], rows = {} }
-		for i = 1, math.min(#stats.byItem, MAX_FISH_LINES) do
-			local entry = stats.byItem[i]
+		local top = {}
+		for i, entry in ipairs(stats.byItem) do
+			top[i] = entry
+		end
+		table.sort(top, self.CompareCatches)
+		local limit = math.min(FFF.LOG_CATCHES_MAX, math.max(FFF.LOG_CATCHES_MIN, self.db.settings.log.catchLines or 5))
+		for i = 1, math.min(#top, limit) do
+			local entry = top[i]
 			catches.rows[i] = { left = ("%d x %s"):format(entry.count, ItemText(entry.item)),
 				right = entry.best and (GRAY .. self.FormatWeight(entry.best) .. "|r") or nil }
-		end
-		if #stats.byItem > MAX_FISH_LINES then
-			catches.rows[#catches.rows + 1] = { left = GRAY .. L["...and %d more"]:format(#stats.byItem - MAX_FISH_LINES) .. "|r" }
 		end
 		sections[#sections + 1] = catches
 	end
@@ -232,6 +237,26 @@ local function Collapsed()
 	local log = FFF.db.settings.log
 	log.collapsed = log.collapsed or {}
 	return log.collapsed
+end
+
+-- Order of the log's catch list: rarest first (item quality), then most valuable, then most caught.
+-- Value is the vendor sell price for now; the value system will replace it.
+local function CatchValue(item)
+	return select(11, C_Item.GetItemInfo(item)) or 0
+end
+function FFF.CompareCatches(a, b)
+	local qa, qb = C_Item.GetItemQualityByID(a.item) or 0, C_Item.GetItemQualityByID(b.item) or 0
+	if qa ~= qb then
+		return qa > qb
+	end
+	local va, vb = CatchValue(a.item), CatchValue(b.item)
+	if va ~= vb then
+		return va > vb
+	end
+	if a.count ~= b.count then
+		return a.count > b.count
+	end
+	return a.item < b.item
 end
 
 -- Flat rows (section titles included), for tests and anything that wants plain text.
@@ -359,14 +384,22 @@ end
 
 -- One label + value pair between two x offsets from the row's left and right edges (a value of
 -- nil leaves the label the whole width).
+-- Stat rows (data.stat) keep the label whole and shorten a long value; other rows (catches: item
+-- name and weight) keep the value whole and shorten the text on the left.
 local function PlaceCell(row, label, value, data, leftAnchor, leftX, rightAnchor, rightX)
 	label:ClearAllPoints()
 	value:ClearAllPoints()
-	label:SetPoint("LEFT", row, leftAnchor, leftX, 0)
-	value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
-	label:SetPoint("RIGHT", value, "LEFT", data.right and -8 or 0, 0)
 	label:SetText(data.left or "")
 	value:SetText(data.right or "")
+	label:SetPoint("LEFT", row, leftAnchor, leftX, 0)
+	value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
+	if data.stat and data.right then
+		label:SetWidth((label:GetUnboundedStringWidth() or 0) + 1)
+		value:SetPoint("LEFT", label, "RIGHT", 8, 0)
+	else
+		label:SetWidth(0)
+		label:SetPoint("RIGHT", value, "LEFT", data.right and -8 or 0, 0)
+	end
 	label:Show()
 	value:Show()
 end
@@ -416,7 +449,7 @@ local function Refresh()
 		elements[#elements + 1] = { header = true, id = section.id, title = section.title, collapsed = isCollapsed }
 		if not isCollapsed then
 			for i, row in ipairs(section.rows) do
-				elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells, stripe = i % 2 == 0 }
+				elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells, stat = row.stat, stripe = i % 2 == 0 }
 			end
 		end
 	end
@@ -471,6 +504,8 @@ function FFF:ApplyLogSettings()
 	frame.spotTitle:SetPoint("TOPLEFT", TITLE_SIDE, -m.titleTop)
 	frame.spotTitle:SetPoint("TOPRIGHT", -TITLE_SIDE, -m.titleTop)
 	frame.spotTitle:SetHeight(m.title)
+	local color = log.spotColor or FFF.LOG_SPOT_COLOR
+	frame.spotTitle:SetTextColor(color.r, color.g, color.b)
 	-- The list starts below the bar; at default sizes that's where ButtonFrameTemplate puts its inset.
 	if frame.Inset then
 		frame.Inset:SetPoint("TOPLEFT", 4, -(m.titleTop + m.title + 4))

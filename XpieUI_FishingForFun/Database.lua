@@ -22,7 +22,8 @@ local ACCOUNT_DEFAULTS = {
 		announce = true,        -- chat lines for new fish and new personal bests
 		journal = {},           -- journal window position
 		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).
-		log = { locked = false, headerSize = 12, textSize = 12, barSize = 12, lineSpacing = 8 },
+		-- spotColor: { r, g, b } of the spot title; unset = gold.
+		log = { locked = false, headerSize = 12, textSize = 12, barSize = 12, lineSpacing = 8, catchLines = 5 },
 	},
 	-- zones[itemID][mapID] = times caught; pools[gameObjectID][itemID] = times caught
 	learned = { zones = {}, pools = {} },

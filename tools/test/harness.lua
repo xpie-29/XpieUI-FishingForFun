@@ -99,16 +99,29 @@ _G.C_Item = {
 		local class = H.itemClass[id] or { 15, 0 }
 		return id, "", "", "", 134400, class[1], class[2]
 	end,
-	GetItemInfo = function(id) return "Fish" .. id, "|Hitem:" .. id .. "|h[Fish" .. id .. "]|h" end,
+	-- 11th return: vendor sell price (H.sellPrice[id], else 0).
+	GetItemInfo = function(id)
+		return "Fish" .. id, "|Hitem:" .. id .. "|h[Fish" .. id .. "]|h", nil, nil, nil, nil, nil, nil, nil, nil, H.sellPrice[id] or 0
+	end,
 	GetItemIconByID = function() return 134400 end,
 	GetItemNameByID = function(id) return "Fish" .. id end,
-	GetItemQualityByID = function() return 1 end,
+	GetItemQualityByID = function(id) return H.quality[id] or 1 end,
 	RequestLoadItemDataByID = noop,
 	GetItemCount = function(id) return H.bags[id] or 0 end,
 	IsEquippableItem = function(id) return H.equippable[id] == true end,
 }
 -- Auto-lure fakes: H.bags[itemID] = count, H.equipped[slot] = itemID, H.cooldowns[itemID] = { start, duration }.
 H.bags, H.equipped, H.equippable, H.cooldowns = {}, {}, {}, {}
+H.quality, H.sellPrice = {}, {}
+-- The game's color picker: H.colorPicker is the info it was opened with; H.PickColor(r, g, b) picks.
+_G.ColorPickerFrame = {
+	SetupColorPickerAndShow = function(_, info) H.colorPicker = info end,
+	GetColorRGB = function() return H.pickedColor[1], H.pickedColor[2], H.pickedColor[3] end,
+}
+function H.PickColor(r, g, b)
+	H.pickedColor = { r, g, b }
+	H.colorPicker.swatchFunc()
+end
 _G.GetInventoryItemID = function(_, slot) return H.equipped[slot] end
 _G.C_Container = { GetItemCooldown = function(id) local c = H.cooldowns[id] or { 0, 0 }; return c[1], c[2], true end }
 -- A press of the fishing key: the cast button's PreClick hook on key down (the secure action
@@ -188,7 +201,8 @@ _G.CreateFont = FakeFont
 H.settings = {}
 _G.MinimalSliderWithSteppersMixin = { Label = { Right = 2 } }
 _G.CreateSettingsListSectionHeaderInitializer = function(name) return { header = name } end
-_G.CreateSettingsButtonInitializer = function(name, text, click) H.settingsButton = click; return {} end
+H.settingsButtons = {}
+_G.CreateSettingsButtonInitializer = function(name, text, click) H.settingsButtons[name] = click; return {} end
 _G.Settings = {
 	VarType = { Boolean = "boolean", Number = "number" },
 	RegisterVerticalLayoutCategory = function(name)

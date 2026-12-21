@@ -507,7 +507,7 @@ H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.type == "item" and button.attrs.item == "item:6533" and button.attrs["target-slot"] == H.FISHING_TOOL_SLOT,
 	"pole equipped: the key applies the best lure to the pole: " .. tostring(button.attrs.item))
 local lureRow = Row("Lure:")
-check(lureRow and lureRow.right:find("Fish6533", 1, true) and lureRow.right:find("next press", 1, true), "log shows the lure about to go on")
+check(lureRow and lureRow.right:find("|cff999999Fish6533 (+9)", 1, true), "log shows the lure about to go on, in gray: " .. tostring(lureRow and lureRow.right))
 H.cooldowns[6533] = { 100, 60 }
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.item == "item:6529", "a lure on cooldown is skipped")
@@ -578,6 +578,45 @@ check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), 
 H.Slash("mode off")
 H.bags, H.equipped, H.skills = {}, {}, {}
 
+-- 43. Catch list: top N (default 5), rarest first, then most valuable, whatever the counts
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.quality = { [8000] = 0, [8001] = 0, [8002] = 1, [8003] = 1, [8004] = 2, [8005] = 3, [8006] = 1 }
+H.sellPrice = { [8000] = 50, [8001] = 5, [8002] = 10, [8003] = 40, [8004] = 1, [8005] = 1, [8006] = 25 }
+for _, catch in ipairs({ { 8000, 9 }, { 8001, 8 }, { 8002, 1 }, { 8003, 1 }, { 8004, 1 }, { 8005, 1 }, { 8006, 3 } }) do
+	CatchWith(catch[1], 0.5, catch[2])
+end
+local function CatchOrder()
+	local order = {}
+	for _, section in ipairs(FFF:GetLogSections()) do
+		if section.id == "catches" then
+			for _, row in ipairs(section.rows) do order[#order + 1] = row.left:match("Fish(%d+)") end
+		end
+	end
+	return table.concat(order, ",")
+end
+check(CatchOrder() == "8005,8004,8003,8006,8002", "top 5: rarest, then most valuable, counts ignored: " .. CatchOrder())
+H.Slash("options")
+H.settings.XPIEFFF_LOG_CATCH_LINES.set(7)
+check(CatchOrder() == "8005,8004,8003,8006,8002,8000,8001", "catches shown is a setting; junk last: " .. CatchOrder())
+H.settings.XPIEFFF_LOG_CATCH_LINES.set(5)
+-- Stat rows keep their labels whole: their rows say so.
+check(FFF:GetLogSections()[1].rows[1].stat, "stat rows are marked to keep their labels")
+-- Spot title color
+H.Slash("log")
+H.settingsButtons["Spot title color"]()
+check(H.colorPicker and H.colorPicker.r == 1 and H.colorPicker.b == 0, "the picker opens on the current (gold) color")
+H.PickColor(0.2, 0.6, 1)
+check(XpieFFF_DB.settings.log.spotColor.b == 1, "picked color saved")
+H.colorPicker.cancelFunc({ r = 1, g = 0.82, b = 0 })
+check(XpieFFF_DB.settings.log.spotColor.r == 1 and XpieFFF_DB.settings.log.spotColor.b == 0, "cancel puts the old color back")
+H.settingsButtons["Default spot title color"]()
+check(XpieFFF_DB.settings.log.spotColor == nil, "reset goes back to gold")
+H.Slash("mode off")
+H.quality, H.sellPrice = {}, {}
+
 -- 39. Settings page: registered in Options > AddOns, values reach the log
 H.settingsPages = {}
 FFF = H.Load(root)
@@ -611,7 +650,7 @@ check(XpieFFF_DB.settings.log.locked == true, "lock saved")
 H.Slash("log")
 local log = XpieFFF_DB.settings.log
 log.point, log.width, log.height = "TOPLEFT", 400, 500
-H.settingsButton()
+H.settingsButtons["Window position and size"]()
 check(log.point == nil and log.width == nil and log.height == nil and log.locked == true, "reset clears position and size, keeps lock")
 FFF = H.Load(root)
 check(XpieFFF_DB.settings.log.textSize == 99 and H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "sizes survive reload")

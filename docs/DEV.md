@@ -191,7 +191,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
   Label/value rows copy the Character window's stats pane (`CharacterStatFrameTemplate`), but with white labels
   (gold is for headers): labels end in a colon (`STAT_FORMAT`), values sit on the right, a `UI-Character-Info-Line-Bounce` stripe (30%) on
-  every other row.
+  every other row. Stat labels never shorten; a long value does.
+  Catches: the session's top catches (default 5, setting 1-20), rarest first (item quality), then most
+  valuable (vendor sell price until the value system), then most caught.
   It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
   The skill bar is a StatusBar in the cast bar's art
   (`ui-castingbar-background` / `-frame`, and `-filling-applyingcrafting`: the blue fill of a tradeskill cast like
@@ -199,6 +201,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - **Settings** (`Options.lua`, Options > AddOns, `/fff options`): a main category that expands to pages.
   Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
   skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).
+  Spot title color (the game's ColorPickerFrame; cancel restores; reset to gold) and catches shown (1-20).
   Fishing Journal: announcements. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
   None, or its name, bonus and timer) and the gear bonus (only when above 0).
 - **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
