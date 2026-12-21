@@ -84,7 +84,7 @@ function commands.debug()
 	local lure = FFF:GetLure()
 	print("  lure:", lure and ("enchant %d item %s +%d %s"):format(lure.enchant, tostring(lure.item), lure.skill,
 		lure.remaining and FFF.FormatDuration(lure.remaining) or "no timer") or "none",
-		"| fishing tool slot", tostring((pcall(C_PaperDollInfo.GetInventorySlotInfo, "FishingToolSlot"))))
+		"| fishing tool slot", tostring(select(2, pcall(C_PaperDollInfo.GetInventorySlotInfo, "FishingToolSlot"))))
 	local distance = FFF:GetDistanceFromSpot()
 	print("  yards from last cast:", distance and ("%.1f"):format(distance) or "n/a",
 		"/ leave at", FFF.db.settings.leaveDistance)
