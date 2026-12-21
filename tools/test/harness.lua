@@ -293,9 +293,10 @@ function H.MakeProfessionsFrame()
 		local page = self.elements[id - 1]
 		self.width = page and page:GetDesiredPageWidth() or self.CraftingPage:GetDesiredPageWidth()
 	end
-	-- H.professionUnknown: the first moments of the first open, before the window has its profession.
+	-- H.professionUnknown: the first moments of the first open, before the window has its data. The
+	-- game answers professionID 0 then (Professions.GetProfessionInfo, Blizzard_Professions 12.1.7).
 	function pf:GetProfessionInfo()
-		if H.professionUnknown then return nil end
+		if H.professionUnknown then return { professionID = 0 } end
 		return { professionID = H.professionID or 2592, parentProfessionID = (H.professionID or 2592) == 2592 and 356 or nil }
 	end
 	function pf:UpdateTabs()

@@ -910,6 +910,13 @@ H.RunTimers()
 check(ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "waits while the window doesn't know its profession yet")
 H.professionUnknown = nil
 ProfessionsFrame:UpdateTabs() -- the window learns it's Fishing
+check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID, "then opens to Collection (first open of the session)")
+FFF:HideJournal()
+H.professionID = 2550 -- still naming Cooking, opened before
+C_TradeSkillUI.OpenTradeSkill(356)
+H.RunTimers()
+H.professionID = nil
+ProfessionsFrame:UpdateTabs() -- now it's Fishing
 check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID and FFF:IsJournalShown(), "Opens to Collection: any way you open Fishing")
 FFF:HideJournal()
 H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")

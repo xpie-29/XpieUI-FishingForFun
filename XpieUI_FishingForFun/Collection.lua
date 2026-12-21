@@ -979,13 +979,14 @@ local function AfterUpdateTabs(professionsFrame)
 	if host.kind ~= "tab" or not (professionsFrame.TabSystem and professionsFrame:IsVisible()) then
 		return
 	end
-	-- On the very first open the window shows before it knows its profession: wait for that.
-	local info = professionsFrame.GetProfessionInfo and professionsFrame:GetProfessionInfo()
-	if host.justOpened and info and info.professionID then
+	-- Wait until the window shows Fishing: on the first open it shows before its data arrives
+	-- (GetProfessionInfo gives professionID 0 then, which Blizzard's own Refresh treats as not ready),
+	-- and it can still name the profession opened before. Closing the window stops the wait.
+	if host.justOpened and IsFishingShown(professionsFrame) then
 		host.justOpened = false
-		if IsFishingShown(professionsFrame) and DefaultPage() == "collection" then
+		if DefaultPage() == "collection" then
 			host.pending = true
-		elseif IsFishingShown(professionsFrame) and not host.pending and professionsFrame:GetTab() == host.tabID then
+		elseif not host.pending and professionsFrame:GetTab() == host.tabID then
 			-- It remembered our tab from last time; the setting says Journal.
 			professionsFrame:SetTab(professionsFrame.recipesTabID)
 		end
@@ -1019,6 +1020,9 @@ local function AttachToFishingWindow()
 	hooksecurefunc(ProfessionsFrame, "UpdateTabs", AfterUpdateTabs)
 	-- Opened any way (spellbook, profession button, our key): the next UpdateTabs picks the page.
 	-- OnShow may come before or after the window's own UpdateTabs, so check once more next frame.
+	ProfessionsFrame:HookScript("OnHide", function()
+		host.justOpened = false
+	end)
 	ProfessionsFrame:HookScript("OnShow", function(professionsFrame)
 		host.justOpened = true
 		C_Timer.After(0, function()
