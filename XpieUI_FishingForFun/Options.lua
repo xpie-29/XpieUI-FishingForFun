@@ -117,6 +117,26 @@ local function BuildJournal(category, layout)
 		function() return FFF.db.settings.journal.standalone == true end,
 		function(value) FFF.db.settings.journal.standalone = value or nil end),
 		L["The journal opens in a window of its own instead of as a tab on the game's Fishing window. Takes effect after /reload."])
+	Settings.CreateDropdown(category, Proxy(category, "JOURNAL_PAGE", Settings.VarType.String, L["Opens to"], "journal",
+		function() return FFF.db.settings.journal.page or "journal" end,
+		function(value) FFF.db.settings.journal.page = value end),
+		function()
+			local options = Settings.CreateControlTextContainer()
+			options:Add("journal", L["Journal"])
+			options:Add("collection", L["Collection"])
+			return options:GetData()
+		end, L["The page the Fishing window opens to."])
+
+	Header(layout, L["Collection"])
+	Settings.CreateCheckbox(category, Proxy(category, "JOURNAL_REVEAL", Bool, L["Reveal all uncollected items"], false,
+		function() return FFF.db.settings.journal.reveal == true end,
+		function(value)
+			FFF.db.settings.journal.reveal = value or nil
+			if FFF.RefreshJournal then
+				FFF.RefreshJournal()
+			end
+		end),
+		L["Uncollected fish, equipment and recipes show their icon and name, faded. Off: a question mark."])
 
 	Header(layout, L["Chat"])
 	Settings.CreateCheckbox(category, Proxy(category, "ANNOUNCE", Bool, L["Announce new fish and personal bests"], true,

@@ -322,7 +322,16 @@ _G.CreateSettingsListSectionHeaderInitializer = function(name) return { header =
 H.settingsButtons = {}
 _G.CreateSettingsButtonInitializer = function(name, text, click) H.settingsButtons[name] = click; return {} end
 _G.Settings = {
-	VarType = { Boolean = "boolean", Number = "number" },
+	VarType = { Boolean = "boolean", Number = "number", String = "string" },
+	-- H.settingsOptions[variable]: the dropdown's choices, as { value, label }
+	CreateDropdown = function(_, variable, options)
+		H.settingsOptions = H.settingsOptions or {}
+		H.settingsOptions[variable] = options()
+	end,
+	CreateControlTextContainer = function()
+		local data = {}
+		return { Add = function(_, value, label) data[#data + 1] = { value = value, label = label } end, GetData = function() return data end }
+	end,
 	RegisterVerticalLayoutCategory = function(name)
 		return { name = name, GetID = function() return 77 end }, { AddInitializer = noop }
 	end,
@@ -357,7 +366,9 @@ _G.C_TradeSkillUI = {
 			H.loadedAddons.Blizzard_Professions = true
 			H.Event("ADDON_LOADED", "Blizzard_Professions")
 		end
+		local opening = not ProfessionsFrame.shown
 		ProfessionsFrame.shown = true
+		if opening and ProfessionsFrame.hooks.OnShow then ProfessionsFrame.hooks.OnShow(ProfessionsFrame) end
 		ProfessionsFrame:UpdateTabs()
 		return true
 	end,

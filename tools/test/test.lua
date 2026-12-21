@@ -713,6 +713,7 @@ check(FFF:GetCollectionCard(6291).title == "Fish6291", "caught card has the fish
 
 -- The tab: /xui fffJournal opens the Fishing window (loading its code) on our tab, same width
 check(ProfessionsFrame == nil, "Fishing window code not loaded yet")
+XpieFFF_DB.settings.journal.page = "collection" -- Settings: Opens to Collection
 FFF:ToggleJournal()
 check(H.openedTradeSkill == 356 and ProfessionsFrame and ProfessionsFrame.tabs[1] == "Collection", "the journal key opens Fishing with a Collection tab")
 check(ProfessionsFrame:GetTab() == 2 and FFF:IsJournalShown(), "and on our tab")
@@ -722,7 +723,7 @@ local cellCaught, cellMissing
 for _, c in ipairs(H.gridCells) do
 	if c.data.caught then cellCaught = c.frame else cellMissing = cellMissing or c.frame end
 end
-check(cellCaught.Name.text == "Fish6291" and cellMissing.Name.text == "???", "caught slot named, uncaught '???'")
+check(cellCaught.Name.text == "Fish6291" and cellMissing.Name.text == "", "caught slot named, uncaught has no name")
 cellMissing.scripts.OnEnter(cellMissing)
 check(H.tooltip[1] == "Not caught yet", "hovering an uncaught slot")
 cellCaught.scripts.OnEnter(cellCaught)
@@ -813,11 +814,17 @@ check(not hasWrath, "another expansion's tackle isn't in Classic")
 FFF:ScanTackle()
 check(XpieFFF_DB.tackle[6530] and XpieFFF_DB.tackle[6365], "bags and worn gear count as collected")
 check(#FFF:GetTackleItems("classic", "pole", true, false, "") == 1, "one pole collected")
-check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 1, "tackle search finds uncollected items too (no secret)")
+check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 0, "search doesn't find hidden uncollected tackle")
+XpieFFF_DB.settings.journal.reveal = true
+check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 1, "with reveal on, it does")
+check(FFF:GetCollectionCard(6529).title == "Fish6529", "revealed tackle card has its name")
+XpieFFF_DB.settings.journal.reveal = nil
+check(FFF:GetCollectionCard(6529).title == "???" and #FFF:GetCollectionCard(6529).lines == 0, "hidden tackle card: no name, no bonus")
 local tackleCard = FFF:GetCollectionCard(6365)
 check(tackleCard.caught and table.concat(tackleCard.lines, " "):find("Fishing +5 while equipped", 1, true), "pole card: its bonus")
 check(FFF:GetCollectionCard(6529).status:find("Not collected yet", 1, true), "uncollected tackle card says how it counts")
 
+XpieFFF_DB.settings.journal.page = "collection"
 FFF:ShowJournal()
 check(H.rankBarInfo and H.rankBarInfo.professionName == "Classic Fishing" and H.rankBarInfo.skillLevel == 88,
 	"the native skill bar shows the pack's skill")
@@ -850,11 +857,32 @@ for _, c in ipairs(H.gridCells) do
 	if c.frame.Sub.shown then tackleSub = true end
 end
 check(not tackleSub, "equipment cards have no type line")
-local namedMissing = false
-for _, c in ipairs(H.gridCells) do
-	if not c.data.caught and c.frame.Name.text ~= "???" then namedMissing = true end
+local function MissingNamed()
+	local named = false
+	for _, c in ipairs(H.gridCells) do
+		if not c.data.caught and c.frame.Name.text ~= "" then named = true end
+	end
+	return named
 end
-check(namedMissing, "uncollected tackle keeps its name")
+check(not MissingNamed(), "uncollected tackle: a question mark, no name")
+H.settings.XPIEFFF_JOURNAL_REVEAL.set(true)
+check(MissingNamed(), "Reveal all uncollected items: names show (the page refreshes)")
+H.settings.XPIEFFF_JOURNAL_REVEAL.set(false)
+check(not MissingNamed(), "and hide again")
+-- The page the Fishing window opens to
+local pageChoices = H.settingsOptions.XPIEFFF_JOURNAL_PAGE
+check(#pageChoices == 2 and pageChoices[1].value == "journal" and pageChoices[2].value == "collection", "Opens to: Journal, Collection")
+XpieFFF_DB.settings.journal.page = nil
+check(H.settings.XPIEFFF_JOURNAL_PAGE.get() == "journal", "Blizzard's Journal by default")
+FFF:HideJournal()
+FFF:ShowJournal()
+check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetTab() == ProfessionsFrame.recipesTabID, "the journal key opens Blizzard's Journal")
+FFF:HideJournal()
+H.settings.XPIEFFF_JOURNAL_PAGE.set("collection")
+C_TradeSkillUI.OpenTradeSkill(356) -- opened some other way (spellbook, profession button)
+check(ProfessionsFrame:GetTab() ~= ProfessionsFrame.recipesTabID and FFF:IsJournalShown(), "Opens to Collection: any way you open Fishing")
+FFF:HideJournal()
+H.settings.XPIEFFF_JOURNAL_PAGE.set("journal")
 local rows = {}
 for _, r in ipairs(H.listRows) do rows[#rows + 1] = r.data.id end
 check(table.concat(rows, ",") == "all,pole,gear,lure", "left column: equipment groups")

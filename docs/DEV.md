@@ -278,9 +278,15 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
       exist; wide enough for "Wrath of the Lich King"), and Fish / Equipment / Recipes buttons right of it:
       the selected one in full color, the others grayed. No counts in the corners.
     - Fish: **All waters x/44** and a zone per water with caught/total. Toy Box-style slots: caught fish
-      with gold border, name, "Best x lb"; uncaught: dark slot, "???". Three full columns.
+      with gold border, name, "Best x lb" under it with a little room. Three full columns.
+    - Uncollected items (all three kinds): a faded question mark and no name. Settings > Fishing
+      Journal > **Reveal all uncollected items** shows their icons and names, faded; search finds them
+      only then.
+    - Settings > Fishing Journal > **Opens to**: Journal (default) or Collection. Try both with the
+      journal key and by opening Fishing from the spellbook; with Journal, reopening after leaving it on
+      Collection goes back to Journal.
     - Equipment: All / Fishing poles / Fishing gear / Lures. Tackle you carry, wear, or have in the bank
-      (open it once) shows collected; the rest keep their names, grayed. Just the name, no type line.
+      (open it once) shows collected. Just the name, no type line.
       Click one: a card with its bonus.
       Expansions come from the client data (by item ID for old items): tell me anything misplaced.
     - Recipes: All recipes / Classic / Cataclysm, cooking recipes that use one of the pack's fish. Known

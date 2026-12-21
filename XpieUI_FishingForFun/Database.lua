@@ -20,7 +20,10 @@ local ACCOUNT_DEFAULTS = {
 		autoShowLog = true,     -- show the session log when a session starts
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
 		announce = true,        -- chat lines for new fish and new personal bests
-		journal = {},           -- standalone: own window instead of a tab in the Fishing window; its position
+		-- journal: standalone (own window instead of a tab in the Fishing window) and its position;
+		-- page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
+		-- reveal (uncollected items show their icon and name)
+		journal = {},
 		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).
 		-- spotColor: { r, g, b } of the spot title; unset = gold.
 		log = { locked = false, headerSize = 12, textSize = 12, barSize = 12, lineSpacing = 8, catchLines = 5 },

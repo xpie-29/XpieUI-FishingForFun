@@ -17,6 +17,11 @@
 -- bar, the Fish / Equipment / Recipes buttons right of it. Rows alternate the stats-pane stripe
 -- (UI-Character-Info-Line-Bounce), like the fishing log.
 --
+-- Uncollected items of all three kinds are a faded question mark with no name, unless
+-- Settings > Fishing Journal > "Reveal all uncollected items" (settings.journal.reveal) is on. Search
+-- only finds what you can see. settings.journal.page picks the page the Fishing window opens to
+-- ("journal": Blizzard's, the default; "collection": ours).
+--
 -- Where it lives: a tab of its own on the game's Fishing window (ProfessionsFrame), next to
 -- Blizzard's "Journal" tab. Settings > Fishing Journal can put it in a window of its own instead
 -- (settings.journal.standalone).
@@ -75,6 +80,11 @@ local state = { pack = nil, category = "fish", group = "all", showCaught = true,
 ---------------------------------------------------------------------------
 -- Data (plain Lua; tests read these)
 ---------------------------------------------------------------------------
+
+-- Uncollected items show their icon and name only with "Reveal all uncollected items" on.
+local function Revealed()
+	return FFF.db.settings.journal.reveal == true
+end
 
 local function ItemName(itemID)
 	local name = C_Item.GetItemNameByID(itemID)
@@ -180,7 +190,7 @@ function FFF:GetCollectionItems(packId, water, showCaught, showMissing, search)
 			keep = FishZones(itemID)[water] == true
 		end
 		if keep and search then
-			local name = caught and ItemName(itemID)
+			local name = (caught or Revealed()) and ItemName(itemID)
 			keep = name and name:lower():find(search, 1, true) ~= nil or false
 		end
 		if keep then
@@ -228,7 +238,7 @@ function FFF:GetTackleGroups(packId)
 	return groups
 end
 
--- The Equipment grid: { item, caught } (caught = collected). Names aren't secret: search finds all.
+-- The Equipment grid: { item, caught } (caught = collected).
 function FFF:GetTackleItems(packId, kind, showCollected, showMissing, search)
 	search = search and search ~= "" and search:lower() or nil
 	local items = {}
@@ -239,7 +249,7 @@ function FFF:GetTackleItems(packId, kind, showCollected, showMissing, search)
 			keep = FFF.TACKLE[itemID].kind == kind
 		end
 		if keep and search then
-			local name = ItemName(itemID)
+			local name = (have or Revealed()) and ItemName(itemID)
 			keep = name and name:lower():find(search, 1, true) ~= nil or false
 		end
 		if keep then
@@ -275,7 +285,10 @@ function FFF:ScanTackle()
 end
 
 -- Tooltip lines for a fish you haven't caught (a caught fish shows its own item tooltip).
-function FFF:GetMysteryTooltip(itemID)
+function FFF:GetMysteryTooltip(itemID, kind)
+	if kind == "tackle" or kind == "recipe" then
+		return { kind == "tackle" and L["Not collected yet"] or L["Not known yet"], L["Click for its card"] }
+	end
 	local lines = { L["Not caught yet"] }
 	local zones = 0
 	for _ in pairs(FishZones(itemID)) do
@@ -369,7 +382,7 @@ function FFF:GetRecipeGroups(packId)
 	return groups
 end
 
--- The Recipes grid: { item = created item, recipe = spell, caught = known }. Recipe names aren't secret.
+-- The Recipes grid: { item = created item, recipe = spell, caught = known }.
 function FFF:GetRecipeItems(packId, expansion, showKnown, showMissing, search)
 	search = search and search ~= "" and search:lower() or nil
 	local items = {}
@@ -381,7 +394,7 @@ function FFF:GetRecipeItems(packId, expansion, showKnown, showMissing, search)
 			keep = recipe.expansion == expansion
 		end
 		if keep and search then
-			local name = ItemName(recipe.item)
+			local name = (known or Revealed()) and ItemName(recipe.item)
 			keep = name and name:lower():find(search, 1, true) ~= nil or false
 		end
 		if keep then
@@ -401,9 +414,10 @@ function FFF:GetCollectionCard(itemID, recipe)
 			-- A fish you haven't caught stays a mystery here too.
 			lines[#lines + 1] = "  " .. (IsCaught(fish) and (ItemName(fish) or "") or MYSTERY)
 		end
+		local shown = known or Revealed()
 		return {
-			title = ItemName(itemID) or ("item:%d"):format(itemID),
-			icon = C_Item.GetItemIconByID(itemID),
+			title = shown and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
+			icon = shown and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 			caught = known ~= nil,
 			status = known and L["Known since %s"]:format(self.FormatDate(known))
 				or L["Not known yet. It counts once one of your characters learns it."],
@@ -429,13 +443,14 @@ function FFF:GetCollectionCard(itemID, recipe)
 		if req and req.rank > 0 then
 			lines[#lines + 1] = L["Needs %d fishing skill"]:format(req.rank)
 		end
+		local shown = have or Revealed()
 		return {
-			title = ItemName(itemID) or ("item:%d"):format(itemID),
-			icon = C_Item.GetItemIconByID(itemID),
+			title = shown and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
+			icon = shown and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 			caught = have ~= nil,
 			status = have and L["Collected %s"]:format(self.FormatDate(have))
 				or L["Not collected yet. It counts once it's in your bags, worn, or in your bank."],
-			lines = lines,
+			lines = shown and lines or {}, -- its bonus would give it away
 		}
 	end
 	local caught = IsCaught(itemID)
@@ -445,8 +460,8 @@ function FFF:GetCollectionCard(itemID, recipe)
 		lines = { unpack(lines, 2) }
 	end
 	return {
-		title = caught and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
-		icon = caught and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
+		title = (caught or Revealed()) and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
+		icon = (caught or Revealed()) and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 		caught = caught,
 		status = not caught and L["Not caught yet. Land one to turn this card over."] or nil,
 		lines = lines,
@@ -566,16 +581,18 @@ local ShowCard -- defined with the card, below
 
 local function CellOnEnter(cell)
 	GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-	if cell.caught or cell.tackle or cell.recipe then
+	if cell.caught or Revealed() then
 		GameTooltip:SetItemByID(cell.itemID)
 		if cell.tackle and not cell.caught then
 			GameTooltip:AddLine(L["Not collected yet"], 1, 0.82, 0)
 		elseif cell.recipe and not cell.caught then
 			GameTooltip:AddLine(L["Not known yet"], 1, 0.82, 0)
+		elseif not cell.caught then
+			GameTooltip:AddLine(L["Not caught yet"], 1, 0.82, 0)
 		end
 		GameTooltip:AddLine(L["Click for its card"], 0.4, 0.73, 1)
 	else
-		local lines = FFF:GetMysteryTooltip(cell.itemID)
+		local lines = FFF:GetMysteryTooltip(cell.itemID, cell.tackle and "tackle" or cell.recipe and "recipe" or "fish")
 		GameTooltip:SetText(lines[1], 1, 1, 1)
 		for i = 2, #lines - 1 do
 			GameTooltip:AddLine(lines[i], 1, 1, 1)
@@ -604,11 +621,11 @@ local function InitCell(cell, data)
 		cell.Selected:SetTexture("Interface\\Buttons\\CheckButtonHilight")
 		cell.Selected:SetBlendMode("ADD")
 		cell.Selected:SetAllPoints(cell.Icon)
-		cell.Name = cell:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		cell.Name = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		cell.Name:SetJustifyH("LEFT")
 		cell.Name:SetMaxLines(2)
 		cell.Sub = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		cell.Sub:SetPoint("TOPLEFT", cell.Name, "BOTTOMLEFT", 0, -2)
+		cell.Sub:SetPoint("TOPLEFT", cell.Name, "BOTTOMLEFT", 0, -4)
 		cell.Sub:SetPoint("RIGHT", -2, 0)
 		cell.Sub:SetJustifyH("LEFT")
 		cell:SetScript("OnEnter", CellOnEnter)
@@ -632,7 +649,7 @@ local function InitCell(cell, data)
 	end
 	cell.Name:ClearAllPoints()
 	if sub then
-		cell.Name:SetPoint("TOPLEFT", cell.Icon, "TOPRIGHT", 8, 0)
+		cell.Name:SetPoint("TOPLEFT", cell.Icon, "TOPRIGHT", 8, -3)
 	else
 		cell.Name:SetPoint("LEFT", cell.Icon, "RIGHT", 8, 0)
 	end
@@ -648,16 +665,18 @@ local function InitCell(cell, data)
 		cell.Border:SetSize(ICON_SIZE * 56 / 42, ICON_SIZE * 56 / 42)
 		cell.Glow:Hide()
 		cell.Name:SetText(ItemName(itemID) or "")
-		cell.Name:SetFontObject("GameFontNormal")
+		cell.Name:SetFontObject("GameFontNormalSmall")
 	else
+		-- Hidden: a faded question mark and no name. Revealed: its own icon and name, faded.
+		local shown = Revealed()
+		cell.Icon:SetTexture(shown and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON)
 		cell.Icon:SetDesaturated(true)
-		cell.Icon:SetAlpha(named and 0.5 or 0.18)
+		cell.Icon:SetAlpha(shown and 0.5 or 0.35)
 		cell.Border:SetAtlas("collections-itemborder-uncollected")
 		cell.Border:SetSize(ICON_SIZE * 50 / 42, ICON_SIZE * 50 / 42)
 		cell.Glow:Show()
-		-- Tackle isn't a secret: its name shows, grayed. Fish stay "???".
-		cell.Name:SetText(named and (ItemName(itemID) or "") or MYSTERY)
-		cell.Name:SetFontObject("GameFontDisable")
+		cell.Name:SetText(shown and (ItemName(itemID) or "") or "")
+		cell.Name:SetFontObject("GameFontDisableSmall")
 	end
 end
 
@@ -926,10 +945,25 @@ local function IsFishingShown(professionsFrame)
 	return info ~= nil and (info.professionID == FISHING_SKILL_LINE or info.parentProfessionID == FISHING_SKILL_LINE)
 end
 
--- After each UpdateTabs: our tab only for Fishing, and open it if the journal key asked for it.
+-- The page the Fishing window opens to: "journal" (Blizzard's) or "collection".
+local function DefaultPage()
+	return FFF.db.settings.journal.page == "collection" and "collection" or "journal"
+end
+
+-- After each UpdateTabs: our tab only for Fishing, and open it if the journal key asked for it, or
+-- if the window just opened and the Collection is the page it opens to.
 local function AfterUpdateTabs(professionsFrame)
 	if host.kind ~= "tab" or not (professionsFrame.TabSystem and professionsFrame:IsVisible()) then
 		return
+	end
+	if host.justOpened then
+		host.justOpened = false
+		if IsFishingShown(professionsFrame) and DefaultPage() == "collection" then
+			host.pending = true
+		elseif IsFishingShown(professionsFrame) and not host.pending and professionsFrame:GetTab() == host.tabID then
+			-- It remembered our tab from last time; the setting says Journal.
+			professionsFrame:SetTab(professionsFrame.recipesTabID)
+		end
 	end
 	if not IsFishingShown(professionsFrame) then
 		professionsFrame.TabSystem:SetTabShown(host.tabID, false)
@@ -958,6 +992,16 @@ local function AttachToFishingWindow()
 	host.kind, host.frame = "tab", ProfessionsFrame
 	host.tabID = ProfessionsFrame:AddNamedTab(L["Collection"], page)
 	hooksecurefunc(ProfessionsFrame, "UpdateTabs", AfterUpdateTabs)
+	-- Opened any way (spellbook, profession button, our key): the next UpdateTabs picks the page.
+	-- OnShow may come before or after the window's own UpdateTabs, so check once more next frame.
+	ProfessionsFrame:HookScript("OnShow", function(professionsFrame)
+		host.justOpened = true
+		C_Timer.After(0, function()
+			if host.justOpened then
+				AfterUpdateTabs(professionsFrame)
+			end
+		end)
+	end)
 	if ProfessionsFrame:IsVisible() then
 		ProfessionsFrame:UpdateTabs()
 	end
@@ -1025,6 +1069,13 @@ function FFF:ShowJournal(itemID)
 	if host.kind == "window" then
 		host.frame:Show()
 		Refresh()
+	elseif host.kind ~= "window" and not itemID and DefaultPage() == "journal" then
+		-- Blizzard's Journal page: the window opens to it on its own.
+		if ProfessionsFrame and ProfessionsFrame:IsShown() and IsFishingShown(ProfessionsFrame) then
+			ProfessionsFrame:SetTab(ProfessionsFrame.recipesTabID)
+		elseif not C_TradeSkillUI.OpenTradeSkill(FISHING_SKILL_LINE) then
+			self:Print(L["The Fishing window didn't open. Do you know Fishing?"])
+		end
 	elseif host.kind == "tab" and ProfessionsFrame:IsShown() and IsFishingShown(ProfessionsFrame) then
 		ProfessionsFrame:SetTab(host.tabID)
 	else
