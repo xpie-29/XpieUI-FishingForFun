@@ -150,3 +150,43 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - The full Phase 1 loop: casting and reeling with the key, the action bar and right-click, swimming with Space,
   repositioning, and fishing mode ending with the chat summary when riding away. A 100 yd leave distance feels
   right as the default.
+
+## Data packs, journal and records (Phase 2)
+
+- **Pack source → generated table.** Each pack's fish list is written by hand in `tools/packs/<pack>.lua`
+  with enUS item and zone names for review. `luajit tools/build-pack.lua <pack>` checks every item ID and
+  name against the client tables (wago.tools exports, fetched by `tools/fetch-wago.ps1` into the
+  gitignored `references/wago/`), turns zone names into uiMapIDs, and writes the pack's `Fish.lua`.
+  It also lists every fish-type item it didn't use in `references/<pack>-candidates.txt`.
+- **What's a fish.** The client marks raw fish with the "Fish" pet-food type (`Item.ItemPetFoodID` 2),
+  but that also covers cooked dishes and brews, and `ExpansionID` is wrong for many fish. So the list is
+  curated: real fishing catches only. Junk (Old Boot, Weeds) is logged as loot and never collected.
+- **Zones are seeded, then learned.** Client tables don't say where a fish is caught. Seeds come from
+  warcraft.wiki.gg item pages (zones it names, nothing more). Where a page only gives general guidance, the
+  fish gets a `hint` line instead of invented zones. Real catches add zones (`learned.zones`, raw map IDs,
+  shown per zone in the journal) and pools (`learned.pools`, by loot game object; the bobber 35591 is open
+  water). `/fff export` prints all of it as Lua to feed back into `tools/packs/`.
+- **Zone maps.** Catch maps can be sub-zone maps (New Tinkertown, 469). `FFF.GetZoneMapID` climbs
+  `C_Map.GetMapInfo` parents to the zone map (type 3), so records and the journal group by zone.
+- **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
+  date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
+  Chat announces a new fish and a new personal best (`/fff announce` toggles it).
+- **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
+  weight range and times caught, on pack fish and on any fish you've caught.
+
+## In-game test (Phase 2)
+
+1. `/fff journal` (or the new key binding): the window lists **Classic (Vanilla + Cataclysm)** with
+   0 / 44 at first. Names and icons may take a moment to load. Click a few fish: the detail shows the
+   weight range and where to find it. Try the search box and the filter button.
+2. Fish somewhere with real fish. The first catch of each species prints "New fish for your journal".
+   The session log shows each fish's heaviest weight.
+3. Keep fishing until a heavier one prints "New personal best".
+4. Open the journal on that fish: caught count, first-caught date, personal best with zone and date.
+   The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
+5. Hover the fish in your bags: the tooltip shows the **XpieUI - Fishing For Fun** lines. Hover a fish
+   you haven't caught (Auction House or a link): weight range and "Times caught 0". Junk shows nothing.
+6. `/reload`: the journal, records and tooltips still have everything.
+7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with
+   Claude or a file, and it can go back into the pack.
+8. Key Bindings shows the third binding, **Show or hide the journal**.

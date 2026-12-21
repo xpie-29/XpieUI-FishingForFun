@@ -7,6 +7,24 @@ local H = {
 	mv = { swim = false, fly = false },
 	pos = { y = 0, x = 0, instance = 0 },
 	cvars = { SoftTargetInteract = "1", SoftTargetInteractRange = "10" },
+	map = 37,          -- C_Map.GetBestMapForUnit("player")
+	lootItem = 6303,   -- item in loot slot 1 (slot 2 is coins)
+	lootQty = 1,
+}
+
+-- Fake client item data: [itemID] = { classID, subclassID }.
+-- 6303 Raw Slitherskin Mackerel and 6291 Raw Brilliant Smallfish are cooking trade goods
+-- (and in the Classic pack); 45198 Weeds is junk; 41812 Barrelhead Goby is a fish no
+-- loaded pack knows.
+H.itemClass = { [6303] = { 7, 8 }, [6291] = { 7, 8 }, [45198] = { 15, 0 }, [41812] = { 7, 8 }, [2589] = { 7, 5 } }
+
+-- Fake maps: 469 New Tinkertown (micro) sits in 27 Dun Morogh (zone) in 13 Eastern Kingdoms.
+H.maps = {
+	[13] = { mapType = 2, parentMapID = 947, name = "Eastern Kingdoms" },
+	[27] = { mapType = 3, parentMapID = 13, name = "Dun Morogh" },
+	[469] = { mapType = 5, parentMapID = 27, name = "New Tinkertown" },
+	[37] = { mapType = 3, parentMapID = 13, name = "Elwynn Forest" },
+	[48] = { mapType = 3, parentMapID = 13, name = "Loch Modan" },
 }
 
 local function noop() end
@@ -45,9 +63,21 @@ _G.time = function() return H.clock end
 _G.GetTime = function() return H.gtime end
 _G.C_AddOns = { GetAddOnMetadata = function() return "@project-version@" end }
 _G.C_Spell = { GetSpellName = function(id) return (id == 131474 or id == 131476 or id == 999) and "Fishing" or "Other" end }
-_G.C_Map = { GetBestMapForUnit = function() return 1429 end }
+_G.C_Map = {
+	GetBestMapForUnit = function() return H.map end,
+	GetMapInfo = function(id)
+		local m = H.maps[id]
+		return m and { mapID = id, mapType = m.mapType, parentMapID = m.parentMapID, name = m.name }
+	end,
+}
 _G.C_Item = {
-	GetItemInfoInstant = function(link) return tonumber(link:match("item:(%d+)")) end,
+	GetItemInfoInstant = function(item)
+		local id = type(item) == "number" and item or tonumber(item:match("item:(%d+)"))
+		local class = H.itemClass[id] or { 15, 0 }
+		return id, "", "", "", 134400, class[1], class[2]
+	end,
+	GetItemInfo = function(id) return "Fish" .. id, "|Hitem:" .. id .. "|h[Fish" .. id .. "]|h" end,
+	GetItemIconByID = function() return 134400 end,
 	GetItemNameByID = function(id) return "Fish" .. id end,
 	GetItemQualityByID = function() return 1 end,
 	RequestLoadItemDataByID = noop,
@@ -62,7 +92,11 @@ _G.C_Timer = {
 		return t
 	end,
 }
-_G.Enum = { LootSlotType = { Item = 1 } }
+_G.Enum = { LootSlotType = { Item = 1 }, UIMapType = { Zone = 3 }, TooltipDataType = { Item = 0 } }
+_G.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) H.tooltipPostCall = fn end }
+_G.UnitFullName = function() return "Tester", "TestRealm" end
+_G.date = os.date
+_G.UISpecialFrames = {}
 _G.InCombatLockdown = function() return false end
 _G.ClearOverrideBindings = function() H.bindings = {} end
 _G.SetOverrideBindingClick = function(_, _, key, btn) H.bindings[key] = "CLICK " .. btn end
@@ -72,8 +106,8 @@ _G.GetZoneText = function() return "Redridge" end
 _G.IsFishingLoot = function() return true end
 _G.GetNumLootItems = function() return 2 end
 _G.GetLootSlotType = function(i) return i == 1 and 1 or 2 end
-_G.GetLootSlotLink = function() return "|Hitem:6303::|h[x]|h" end
-_G.GetLootSlotInfo = function() return nil, nil, 1 end
+_G.GetLootSlotLink = function() return "|Hitem:" .. H.lootItem .. "::|h[x]|h" end
+_G.GetLootSlotInfo = function() return nil, nil, H.lootQty end
 _G.GetLootSourceInfo = function() return "GameObject-0-1-2-3-35591-0001" end
 _G.GetCVar = function(n) return H.cvars[n] end
 _G.C_CVar = { GetCVar = function(n) return H.cvars[n] end, SetCVar = function(n, v) H.cvars[n] = v end }
@@ -95,16 +129,32 @@ _G.print = function(...)
 	if H.verbose then io.write(line, "\n") end
 end
 
-local FILES = { "Locales/Locales.lua", "Locales/enUS.lua", "Core.lua", "Database.lua", "API.lua",
-	"Fishing.lua", "Session.lua", "OneKey.lua", "LogWindow.lua", "Slash.lua" }
+-- Core files in TOC order, then the Classic pack (a separate addon with its own namespace).
+local function ReadToc(path)
+	local list = {}
+	for line in io.lines(path) do
+		line = line:gsub("\r$", "")
+		if line ~= "" and not line:find("^##") then
+			list[#list + 1] = (line:gsub("\\", "/"))
+		end
+	end
+	return list
+end
 
 -- Loads (or reloads, keeping SavedVariables) the addon, like a login or /reload.
 function H.Load(root)
 	H.frames, H.bindings, H.timers, H.tickers = {}, {}, {}, {}
 	H.logShown = false
 	local ns = {}
-	for _, f in ipairs(FILES) do
+	for _, f in ipairs(ReadToc(root .. "/XpieUI_FishingForFun.toc")) do
 		assert(loadfile(root .. "/" .. f))("XpieUI_FishingForFun", ns)
+	end
+	if not H.noPacks then
+		local pack = root .. "/../XpieUI_FishingForFun_Classic/"
+		local packNs = {}
+		for _, f in ipairs(ReadToc(pack .. "XpieUI_FishingForFun_Classic.toc")) do
+			assert(loadfile(pack .. f))("XpieUI_FishingForFun_Classic", packNs)
+		end
 	end
 	H.FFF, H.ef = ns.FFF, H.frames[1]
 	H.Event("ADDON_LOADED", "XpieUI_FishingForFun")

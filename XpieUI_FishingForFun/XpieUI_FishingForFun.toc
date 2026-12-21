@@ -12,8 +12,13 @@ Locales\enUS.lua
 Core.lua
 Database.lua
 API.lua
+Weights.lua
 Fishing.lua
 Session.lua
+Records.lua
 OneKey.lua
 LogWindow.lua
+Tooltip.lua
+Journal.lua
+Export.lua
 Slash.lua

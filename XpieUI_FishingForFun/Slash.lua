@@ -6,10 +6,7 @@ local L = ns.L
 BINDING_HEADER_XPIEFFF = FFF.DISPLAY_NAME
 BINDING_NAME_XPIEFFF_TOGGLE_MODE = L["Toggle fishing mode"]
 BINDING_NAME_XPIEFFF_TOGGLE_LOG = L["Show or hide the session log"]
-
-local function NotBuiltYet(feature)
-	FFF:Print(L["%s isn't built yet."]:format(feature))
-end
+BINDING_NAME_XPIEFFF_TOGGLE_JOURNAL = L["Show or hide the journal"]
 
 local commands = {}
 
@@ -19,8 +16,9 @@ function commands.help()
 	print("  /fff mode - " .. L["Start or stop fishing mode"])
 	print("  /fff key SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /fff key clear removes it"])
 	print("  /fff distance 100 - " .. L["How far (yards) you can move from your last cast before fishing mode ends"])
-	print("  /fff journal - " .. L["Open the journal"])
+	print("  /fff journal - " .. L["Show or hide the journal"])
 	print("  /fff export - " .. L["Export learned fishing data"])
+	print("  /fff announce - " .. L["Turn chat lines for new fish and personal bests on or off"])
 end
 
 function commands.log()
@@ -85,11 +83,18 @@ function commands.debug()
 end
 
 function commands.journal()
-	NotBuiltYet(L["The journal"])
+	FFF:ToggleJournal()
 end
 
 function commands.export()
-	NotBuiltYet(L["Export"])
+	FFF:ShowExport()
+end
+
+function commands.announce()
+	local settings = FFF.db.settings
+	settings.announce = not settings.announce
+	FFF:Print(settings.announce and L["New fish and personal bests are announced in chat."]
+		or L["New fish and personal bests are no longer announced in chat."])
 end
 
 SLASH_XPIEFFF1 = "/fff"
