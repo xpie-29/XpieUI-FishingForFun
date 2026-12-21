@@ -40,6 +40,8 @@ end
 local function NewFrame(_, name, parent, template)
 	local f = { events = {}, scripts = {}, shown = true, name = name, parent = parent or false, level = 1 }
 	function f:GetParent() return self.parent or nil end
+	function f:SetFrameStrata(strata) self.strata = strata end
+	function f:GetFrameStrata() return rawget(self, "strata") or "MEDIUM" end
 	function f:SetFrameLevel(n) self.level = n end
 	function f:RegisterEvent(e) self.events[e] = true end
 	f.RegisterUnitEvent = f.RegisterEvent
@@ -224,8 +226,11 @@ _G.CreateScrollBoxListLinearView = function()
 	return setmetatable(view, { __index = function() return noop end })
 end
 -- A grid view: H.gridCells holds { frame, data } of its last data set (frames recycled, like the list).
-_G.CreateScrollBoxListGridView = function()
+-- H.gridStride: columns of the last grid made; H.gridCellSize: { w, h }; H.gridSpacing: { h, v }.
+_G.CreateScrollBoxListGridView = function(stride, _, _, _, _, hSpacing, vSpacing)
+	H.gridStride, H.gridSpacing = stride, { hSpacing, vSpacing }
 	local view, pool, used = {}, {}, {}
+	function view:SetElementSize(w, h) H.gridCellSize = { w, h } end
 	function view:SetElementInitializer(_, init) self.init = init end
 	function view:SetDataProvider(provider)
 		for _, frame in ipairs(used) do pool[#pool + 1] = frame end

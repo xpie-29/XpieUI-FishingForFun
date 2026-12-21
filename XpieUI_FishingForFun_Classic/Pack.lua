@@ -8,7 +8,7 @@ local PACK_ID = "classic"
 
 FFF.RegisterPack({
 	id = PACK_ID,
-	name = L["Classic (Vanilla + Cataclysm)"],
+	name = L["Classic"], -- Classic and Cataclysm waters
 	order = 1,
 	expansions = { 0, 3 }, -- Classic, Cataclysm
 })

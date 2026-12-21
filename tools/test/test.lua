@@ -828,8 +828,28 @@ for _, f in ipairs(H.frames) do
 	if f.menu and f.template == "WowStyle1DropdownTemplate" then f.menu(f, menuRoot) end
 end
 check(#radios == 1 and radios[1].text:find("Classic", 1, true) and radios[1].selected, "expansion dropdown: Classic, selected")
+check(H.gridStride == 3 and H.gridCellSize[1] * 3 + H.gridSpacing[1] * 2 <= 626, "three full columns fit the grid")
+local rankBar
+for _, f in ipairs(H.frames) do
+	if f.template == "ProfessionsRankBarTemplate" then rankBar = f end
+end
+check(rankBar and rawget(rankBar, "strata") == rankBar.parent:GetFrameStrata() and rankBar.level > rankBar.parent.level,
+	"the skill bar is lifted out of its template's BACKGROUND layer, above the page")
+XpieFFF_DB.collection[6291], XpieFFF_DB.records[6291] = { count = 1 }, { best = { w = 1.5 } }
+FFF.RefreshJournal()
+local fishSub = false
+for _, c in ipairs(H.gridCells) do
+	if c.data.caught then fishSub = c.frame.Sub.shown and c.frame.Sub.text:find("Best", 1, true) ~= nil end
+end
+check(fishSub, "a caught fish shows its best weight under its name")
+XpieFFF_DB.collection[6291], XpieFFF_DB.records[6291] = nil, nil
 FFF:SetCollectionCategory("tackle")
 check(#H.gridCells == byKind.all.total, "Equipment: the pack's tackle")
+local tackleSub = false
+for _, c in ipairs(H.gridCells) do
+	if c.frame.Sub.shown then tackleSub = true end
+end
+check(not tackleSub, "equipment cards have no type line")
 local namedMissing = false
 for _, c in ipairs(H.gridCells) do
 	if not c.data.caught and c.frame.Name.text ~= "???" then namedMissing = true end

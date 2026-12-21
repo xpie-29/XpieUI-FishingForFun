@@ -33,7 +33,9 @@
 --     collections-background-tile in an InsetFrameTemplate. List rows: Options_List_Active / _Hover.
 --   WowStyle1DropdownTemplate / WowStyle1FilterDropdownTemplate (DropdownButton) with SetupMenu,
 --     rootDescription:CreateRadio / CreateCheckbox.
---   WowScrollBoxList + MinimalScrollBar; CreateScrollBoxListGridView (SetElementSize, SetStrideExtent).
+--   WowScrollBoxList + MinimalScrollBar; CreateScrollBoxListGridView (stride = columns, SetElementSize).
+--   ProfessionsRankBarTemplate is frameStrata="BACKGROUND"; the native page lifts its bar to HIGH
+--   (crafting.xml), and ours does the same or the window's art covers it.
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -43,15 +45,20 @@ local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
 local STANDALONE_WIDTH, STANDALONE_HEIGHT = 942, 658 -- the Fishing window's own size
 local LIST_WIDTH = 274
 local LIST_ROW_HEIGHT = 24
-local CELL_WIDTH, CELL_HEIGHT = 208, 62
-local CELL_SPACING = 8
+-- Three columns fill the grid: the page is the native Journal width (942), the grid area 626 wide
+-- inside its inset and scroll bar, so (626 - 2 * 4) / 3 = 206.
+local GRID_COLUMNS = 3
+local CELL_WIDTH, CELL_HEIGHT = 206, 50
+local CELL_SPACING = 4
+local ICON_SIZE = 40
+local DROPDOWN_PADDING = 40 -- the dropdown's text inset and arrow
 local CARD_WIDTH = 320
 local STRIPE_ATLAS = "UI-Character-Info-Line-Bounce"
 local GRAY = "|cff999999"
 local MYSTERY = "???"
 
 local CATEGORIES = {
-	{ id = "fish", name = L["Fish"], icon = "Interface\\Icons\\INV_Misc_Fish_02" },
+	{ id = "fish", name = L["Fish"], iconItem = 6291 }, -- Raw Brilliant Smallfish
 	{ id = "tackle", name = L["Equipment"], icon = "Interface\\Icons\\INV_Fishingpole_02" },
 	{ id = "recipes", name = L["Recipes"], icon = "Interface\\Icons\\INV_Misc_Food_15" },
 }
@@ -487,7 +494,10 @@ local function Refresh()
 		expansionDropdown:GenerateMenu()
 	end
 	for _, button in ipairs(categoryButtons) do
-		button:SetChecked(button.categoryID == state.category)
+		local selected = button.categoryID == state.category
+		button:SetChecked(selected)
+		button.Icon:SetDesaturated(not selected)
+		button.Icon:SetAlpha(selected and 1 or 0.6)
 	end
 
 	local groups, items = {}, {}
@@ -578,8 +588,8 @@ end
 local function InitCell(cell, data)
 	if not cell.Icon then
 		cell.Icon = cell:CreateTexture(nil, "ARTWORK")
-		cell.Icon:SetSize(42, 42)
-		cell.Icon:SetPoint("LEFT", 11, 0)
+		cell.Icon:SetSize(ICON_SIZE, ICON_SIZE)
+		cell.Icon:SetPoint("LEFT", 6, 0)
 		cell.Border = cell:CreateTexture(nil, "OVERLAY")
 		cell.Border:SetPoint("CENTER", cell.Icon)
 		cell.Glow = cell:CreateTexture(nil, "OVERLAY", nil, 1)
@@ -595,13 +605,11 @@ local function InitCell(cell, data)
 		cell.Selected:SetBlendMode("ADD")
 		cell.Selected:SetAllPoints(cell.Icon)
 		cell.Name = cell:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		cell.Name:SetPoint("TOPLEFT", cell.Icon, "TOPRIGHT", 12, 0)
-		cell.Name:SetPoint("RIGHT", -4, 0)
 		cell.Name:SetJustifyH("LEFT")
 		cell.Name:SetMaxLines(2)
 		cell.Sub = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		cell.Sub:SetPoint("BOTTOMLEFT", cell.Icon, "BOTTOMRIGHT", 12, 0)
-		cell.Sub:SetPoint("RIGHT", -4, 0)
+		cell.Sub:SetPoint("TOPLEFT", cell.Name, "BOTTOMLEFT", 0, -2)
+		cell.Sub:SetPoint("RIGHT", -2, 0)
 		cell.Sub:SetJustifyH("LEFT")
 		cell:SetScript("OnEnter", CellOnEnter)
 		cell:SetScript("OnLeave", GameTooltip_Hide)
@@ -613,36 +621,43 @@ local function InitCell(cell, data)
 	cell.itemID, cell.caught, cell.tackle = itemID, data.caught == true, data.tackle == true
 	cell.recipe = data.recipe or false
 	local named = data.tackle or data.recipe -- tackle and recipes aren't secrets
-	local sub = data.tackle and KIND_NAMES[FFF.TACKLE[itemID].kind]
-		or data.recipe and ExpansionName(FFF.COOKING_RECIPES[data.recipe].expansion)
+	-- Only a caught fish has a second line (its best weight); names get two lines, centered on the
+	-- icon when there's nothing under them.
+	local sub
+	if data.caught and not named then
+		local record = FFF.db.records[itemID]
+		local entry = FFF.db.collection[itemID]
+		sub = record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
+			or L["Caught %d"]:format(entry.count)
+	end
+	cell.Name:ClearAllPoints()
+	if sub then
+		cell.Name:SetPoint("TOPLEFT", cell.Icon, "TOPRIGHT", 8, 0)
+	else
+		cell.Name:SetPoint("LEFT", cell.Icon, "RIGHT", 8, 0)
+	end
+	cell.Name:SetPoint("RIGHT", -2, 0)
+	cell.Sub:SetText(sub or "")
+	cell.Sub:SetShown(sub ~= nil)
 	cell.Icon:SetTexture(C_Item.GetItemIconByID(itemID))
 	cell.Selected:SetShown(state.card == itemID)
 	if data.caught then
 		cell.Icon:SetDesaturated(false)
 		cell.Icon:SetAlpha(1)
 		cell.Border:SetAtlas("collections-itemborder-collected")
-		cell.Border:SetSize(56, 56)
+		cell.Border:SetSize(ICON_SIZE * 56 / 42, ICON_SIZE * 56 / 42)
 		cell.Glow:Hide()
 		cell.Name:SetText(ItemName(itemID) or "")
 		cell.Name:SetFontObject("GameFontNormal")
-		if named then
-			cell.Sub:SetText(sub)
-		else
-			local record = FFF.db.records[itemID]
-			local entry = FFF.db.collection[itemID]
-			cell.Sub:SetText(record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
-				or L["Caught %d"]:format(entry.count))
-		end
 	else
 		cell.Icon:SetDesaturated(true)
 		cell.Icon:SetAlpha(named and 0.5 or 0.18)
 		cell.Border:SetAtlas("collections-itemborder-uncollected")
-		cell.Border:SetSize(50, 50)
+		cell.Border:SetSize(ICON_SIZE * 50 / 42, ICON_SIZE * 50 / 42)
 		cell.Glow:Show()
 		-- Tackle isn't a secret: its name shows, grayed. Fish stay "???".
 		cell.Name:SetText(named and (ItemName(itemID) or "") or MYSTERY)
 		cell.Name:SetFontObject("GameFontDisable")
-		cell.Sub:SetText(named and sub or "")
 	end
 end
 
@@ -692,6 +707,28 @@ function FFF:SetCollectionCategory(categoryID)
 	Refresh()
 end
 
+-- Wide enough for the longest expansion name (and pack name) in the dropdown's own font, so the
+-- title is never cut off whichever pack is chosen.
+function FFF.ExpansionDropdownWidth(dropdown)
+	local measure = dropdown:CreateFontString(nil, "OVERLAY")
+	local text = dropdown.Text
+	measure:SetFontObject(text and text.GetFontObject and text:GetFontObject() or "GameFontHighlight")
+	local widest = 0
+	local names = {}
+	for e = 0, 20 do
+		names[#names + 1] = _G["EXPANSION_NAME" .. e]
+	end
+	for _, pack in ipairs(FFF:GetCollectionPacks()) do
+		names[#names + 1] = pack.name
+	end
+	for _, name in ipairs(names) do
+		measure:SetText(name)
+		widest = math.max(widest, measure:GetUnboundedStringWidth() or 0)
+	end
+	measure:Hide()
+	return math.ceil(widest) + DROPDOWN_PADDING
+end
+
 local function SetupExpansionDropdown(dropdown)
 	dropdown:SetupMenu(function(_, rootDescription)
 		for _, pack in ipairs(FFF:GetCollectionPacks()) do
@@ -706,6 +743,8 @@ local function CreateRankBar(parent)
 	if ProfessionsRankBarMixin then
 		local bar = CreateFrame("Frame", nil, parent, "ProfessionsRankBarTemplate")
 		bar.ownerManagesEvents = true -- it shows our pack's skill, not the native page's
+		bar:SetFrameStrata(parent:GetFrameStrata())
+		bar:SetFrameLevel(parent:GetFrameLevel() + 10)
 		if bar.ExpansionDropdownButton then
 			bar.ExpansionDropdownButton:Hide()
 		end
@@ -725,10 +764,11 @@ local function CreateCategoryButton(parent, category)
 	local button = CreateFrame("CheckButton", nil, parent)
 	button:SetSize(30, 30)
 	button.categoryID = category.id
-	button:SetNormalTexture(category.icon)
+	button.Icon = button:CreateTexture(nil, "ARTWORK")
+	button.Icon:SetAllPoints()
+	button.Icon:SetTexture(category.iconItem and C_Item.GetItemIconByID(category.iconItem) or category.icon)
 	button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
 	button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-	button:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
 	button:SetScript("OnClick", function(self)
 		FFF:SetCollectionCategory(self.categoryID)
 	end)
@@ -751,7 +791,7 @@ local function CreatePage(parent)
 	rankBar:SetPoint("TOPLEFT", 280, -40)
 
 	expansionDropdown = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate")
-	expansionDropdown:SetWidth(190)
+	expansionDropdown:SetWidth(FFF.ExpansionDropdownWidth(expansionDropdown))
 	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -12, -2)
 	SetupExpansionDropdown(expansionDropdown)
 
@@ -812,9 +852,8 @@ local function CreatePage(parent)
 	gridBar:SetPoint("TOPLEFT", gridBox, "TOPRIGHT", 4, 0)
 	gridBar:SetPoint("BOTTOMLEFT", gridBox, "BOTTOMRIGHT", 4, 0)
 	gridBar:SetHideIfUnscrollable(true)
-	gridView = CreateScrollBoxListGridView(1, 0, 0, 0, 0, CELL_SPACING, CELL_SPACING)
+	gridView = CreateScrollBoxListGridView(GRID_COLUMNS, 0, 0, 0, 0, CELL_SPACING, CELL_SPACING)
 	gridView:SetElementSize(CELL_WIDTH, CELL_HEIGHT)
-	gridView:SetStrideExtent(CELL_WIDTH)
 	gridView:SetElementInitializer("Button", InitCell)
 	ScrollUtil.InitScrollBoxListWithScrollBar(gridBox, gridBar, gridView)
 
