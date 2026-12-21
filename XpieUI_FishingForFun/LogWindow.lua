@@ -5,7 +5,10 @@
 --     the game shows while you apply a lure, without its spark), after the fishing journal's bar
 --   - a scroll list of section headers (the Options_ListExpand_* art ReputationHeaderTemplate uses,
 --     without the +/- since sections don't collapse) with data rows below them
--- Sections: Session (status, time, casts, fish, fish/hour, lure, gear bonus), Catches, Current Spot.
+-- Sections:
+--   Session: status (one colored line), then time / casts / fish / fish per hour in two columns,
+--            then the pole and its bonus, the lure and its timer, and the gear bonus
+--   Catches, and Current Spot (the subzone, with the session's catches there)
 -- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
@@ -20,7 +23,9 @@ FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT = 260, 200
 FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT = 600, 900
 FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX = 8, 20
 FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX = 0, 16
-local ROW_INDENT = 22
+local ROW_INDENT = 4 -- rows line up with their header's edge: width goes to the text
+local ROW_PAD = 4    -- right edge
+local COLUMN_GAP = 12 -- between the two columns of a two-column row
 local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
 local MAX_FISH_LINES = 15
 local FISHING_ICON = 4620674 -- the fishing profession icon (SkillLine.SpellIconFileID)
@@ -74,13 +79,67 @@ local function ItemText(itemID)
 	return color and (color.hex .. name .. "|r") or name
 end
 
--- The log's content: { { id, title, rows = { { left, right|nil }, ... } }, ... }.
+-- Status colors.
+local STATUS_COLORS = {
+	ready = "|cff33ff33",   -- green
+	fishing = "|cff4da6ff", -- blue: bobber out
+	lure = "|cff66e0ff",    -- light blue: the next press applies a lure
+	warn = "|cffffd100",    -- yellow: about to end, key released, no key
+	combat = "|cffff4040",  -- red
+	ended = GRAY,
+}
+local END_REASONS = { left = L["moved away"], timeout = L["idle"], manual = L["stopped"] }
+local IDLE_WARNING_SECONDS = 60  -- idle this long: count down to the timeout
+local AWAY_WARNING_SHARE = 0.5   -- this share of the leave distance away: show the distance
+
+-- The session's state for the Status line, colored. Most important first: combat, swimming or
+-- flying (the key is released), bobber out, about to end (moving away, idle), a lure queued, no
+-- key set, ready.
+function FFF:GetSessionStatus(s)
+	local function Color(kind, text)
+		return STATUS_COLORS[kind] .. text .. "|r"
+	end
+	if s.ended then
+		local why = END_REASONS[s.endReason]
+		return Color("ended", why and L["Ended: %s"]:format(why) or L["Ended"])
+	end
+	if InCombatLockdown() then
+		return Color("combat", L["In combat"])
+	elseif IsSwimming() then
+		return Color("warn", L["Swimming"])
+	elseif IsFlying() then
+		return Color("warn", L["Flying"])
+	elseif self.isFishing then
+		return Color("fishing", L["Bobber out"])
+	end
+	local leave = self.GetLeaveDistance()
+	local distance = self:GetDistanceFromSpot()
+	if distance and distance >= leave * AWAY_WARNING_SHARE and distance < math.huge then
+		return Color("warn", L["Moving away %d / %d yd"]:format(math.floor(distance), leave))
+	end
+	local idle = time() - (s.last or s.start)
+	if idle >= IDLE_WARNING_SECONDS then
+		return Color("warn", L["Idle, ends in %s"]:format(FormatDuration(math.max(0, self.GetSessionTimeout() - idle))))
+	end
+	if self:GetPendingLure() then
+		return Color("lure", L["Applying lure"])
+	elseif not self.db.settings.oneKey then
+		return Color("warn", L["No fishing key set"])
+	end
+	return Color("ready", L["Ready to cast"])
+end
+
+-- The log's content: { { id, title, rows = { row, ... } }, ... }. A row is { left, right|nil }, or
+-- { cells = { { left, right }, { left, right } } } for two columns.
 -- Sections with nothing to show are left out, except Session.
 function FFF:GetLogSections()
 	local sections = {}
 	local session = { id = "session", title = L["Session"], rows = {} }
 	local function Add(left, right)
 		session.rows[#session.rows + 1] = { left = left, right = right }
+	end
+	local function AddPair(left1, right1, left2, right2)
+		session.rows[#session.rows + 1] = { cells = { { left = left1, right = right1 }, { left = left2, right = right2 } } }
 	end
 	sections[1] = session
 
@@ -89,16 +148,19 @@ function FFF:GetLogSections()
 	if not s then
 		Add(GRAY .. L["No fishing sessions yet. Cast to start one."] .. "|r")
 	else
-		Add(L["Status"], s.ended and (GRAY .. L["Ended"] .. "|r") or ("|cff33ff33" .. L["Fishing"] .. "|r"))
-		Add(L["Time"], FormatDuration(stats.duration))
-		Add(L["Casts"], tostring(stats.casts))
-		Add(L["Fish"], tostring(stats.fish))
-		if stats.perHour then
-			Add(L["Fish/hour"], ("%.0f"):format(stats.perHour))
-		end
+		Add(L["Status"], self:GetSessionStatus(s))
+		AddPair(L["Time"], FormatDuration(stats.duration), L["Casts"], tostring(stats.casts))
+		-- Fish per hour needs a minute of data.
+		AddPair(L["Fish"], tostring(stats.fish), L["Fish/hour"], stats.perHour and ("%.0f"):format(stats.perHour) or (GRAY .. "-|r"))
 	end
 
-	-- Lure always shows; the gear bonus only when there is one.
+	-- Pole and lure always show; the gear bonus only when there is one.
+	local pole = self:GetPole()
+	if pole then
+		Add(L["Pole: %s"]:format(ItemText(pole.item)), pole.skill > 0 and ("+%d"):format(pole.skill) or nil)
+	else
+		Add(L["Pole"], GRAY .. L["None"] .. "|r")
+	end
 	local lure = self:GetLure()
 	if lure then
 		local name = lure.item and ItemText(lure.item) or L["Lure"]
@@ -145,7 +207,13 @@ function FFF:GetLogLines()
 	for _, section in ipairs(self:GetLogSections()) do
 		lines[#lines + 1] = { left = section.title, header = true }
 		for _, row in ipairs(section.rows) do
-			lines[#lines + 1] = row
+			if row.cells then
+				for _, cell in ipairs(row.cells) do
+					lines[#lines + 1] = cell
+				end
+			else
+				lines[#lines + 1] = row
+			end
 		end
 	end
 	return lines
@@ -239,23 +307,42 @@ local function InitHeader(header, data)
 	header.Name:SetText(data.title)
 end
 
+local function RowText(row, justify)
+	local text = row:CreateFontString(nil, "OVERLAY")
+	text:SetFontObject(fonts.text.object)
+	text:SetJustifyH(justify)
+	text:SetWordWrap(false)
+	return text
+end
+
+-- One label + value pair between two x offsets from the row's left and right edges (a value of
+-- nil leaves the label the whole width).
+local function PlaceCell(row, label, value, data, leftAnchor, leftX, rightAnchor, rightX)
+	label:ClearAllPoints()
+	value:ClearAllPoints()
+	label:SetPoint("LEFT", row, leftAnchor, leftX, 0)
+	value:SetPoint("RIGHT", row, rightAnchor, rightX, 0)
+	label:SetPoint("RIGHT", value, "LEFT", data.right and -8 or 0, 0)
+	label:SetText(data.left or "")
+	value:SetText(data.right or "")
+	label:Show()
+	value:Show()
+end
+
 local function InitRow(row, data)
 	if not row.Left then
-		row.Left = row:CreateFontString(nil, "OVERLAY")
-		row.Left:SetFontObject(fonts.text.object)
-		row.Left:SetJustifyH("LEFT")
-		row.Left:SetWordWrap(false)
-		row.Left:SetPoint("LEFT", ROW_INDENT, 0)
-		row.Right = row:CreateFontString(nil, "OVERLAY")
-		row.Right:SetFontObject(fonts.text.object)
-		row.Right:SetJustifyH("RIGHT")
-		row.Right:SetWordWrap(false)
-		row.Right:SetPoint("RIGHT", -6, 0)
+		row.Left, row.Right = RowText(row, "LEFT"), RowText(row, "RIGHT")
+		row.Left2, row.Right2 = RowText(row, "LEFT"), RowText(row, "RIGHT")
 	end
-	row.Left:SetText(data.left)
-	row.Right:SetText(data.right or "")
-	-- Leave the left text all the width the right value doesn't use.
-	row.Left:SetPoint("RIGHT", row.Right, "LEFT", data.right and -8 or 0, 0)
+	if data.cells then
+		-- Two columns split at the middle.
+		PlaceCell(row, row.Left, row.Right, data.cells[1], "LEFT", ROW_INDENT, "CENTER", -COLUMN_GAP / 2)
+		PlaceCell(row, row.Left2, row.Right2, data.cells[2], "CENTER", COLUMN_GAP / 2, "RIGHT", -ROW_PAD)
+	else
+		PlaceCell(row, row.Left, row.Right, data, "LEFT", ROW_INDENT, "RIGHT", -ROW_PAD)
+		row.Left2:Hide()
+		row.Right2:Hide()
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -271,7 +358,7 @@ local function Refresh()
 	for _, section in ipairs(FFF:GetLogSections()) do
 		elements[#elements + 1] = { header = true, id = section.id, title = section.title }
 		for _, row in ipairs(section.rows) do
-			elements[#elements + 1] = { left = row.left, right = row.right }
+			elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells }
 		end
 	end
 	scrollView:SetDataProvider(CreateDataProvider(elements), ScrollBoxConstants.RetainScrollPosition)

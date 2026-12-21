@@ -92,6 +92,18 @@ function FFF:CanUseLure(item)
 	return not need or self:GetFishingLevel(need.line) >= need.rank
 end
 
+-- The equipped pole: { item = itemID, slot = n, skill = n (its own fishing bonus), line = n|nil }
+-- or nil. The bonus comes from the pole's equip effect (Data/Lures.lua FISHING_GEAR).
+function FFF:GetPole()
+	local slot = PoleSlot()
+	if not slot then
+		return nil
+	end
+	local item = GetInventoryItemID("player", slot)
+	local gear = self.FISHING_GEAR[item]
+	return { item = item, slot = slot, skill = gear and gear.skill or 0, line = gear and gear.line }
+end
+
 -- Auto-lure: the lure the fishing key should apply now, or nil.
 --   { item = itemID, skill = n, slot = pole inventory slot }
 -- Only when the setting is on, a pole is equipped and it has no lure. Picks the bag lure with the
@@ -156,7 +168,8 @@ FFF:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 
 -- Fishing skill for the zone you're in, or nil when the zone or line is unknown or unlearned:
 --   { line = skillLineID, name = "Classic Fishing", level = n, max = n, gear = n }
--- gear is the skill modifier minus an active lure that raises this line.
+-- gear is the skill modifier minus an active lure and the pole's own bonus (both shown on their own
+-- lines), when they raise this line.
 function FFF:GetFishingSkill()
 	local map = C_Map.GetBestMapForUnit("player")
 	local expansion = map and self.ZONE_EXPANSION[self.GetZoneMapID(map)]
@@ -172,6 +185,10 @@ function FFF:GetFishingSkill()
 	local lure = self:GetLure()
 	if lure and (lure.line == nil or lure.line == line) then
 		modifier = modifier - lure.skill
+	end
+	local pole = self:GetPole()
+	if pole and (pole.line == nil or pole.line == line) then
+		modifier = modifier - pole.skill
 	end
 	return {
 		line = line,

@@ -8,7 +8,7 @@
 -- The active session lives in XpieFFF_CharDB.sessions, so it survives /reload:
 -- on load it resumes if it is still inside the timeout, otherwise it is closed.
 --
--- session = { start = time(), last = time(), ended = time()|nil, casts = n,
+-- session = { start = time(), last = time(), ended = time()|nil, endReason = reason|nil, casts = n,
 --             catches = { catch, ... }, anchor = { x, y, instance }|nil }
 --
 -- Fires:
@@ -29,6 +29,7 @@ end
 local function LeaveDistance()
 	return tonumber(FFF.db.settings.leaveDistance) or 100
 end
+FFF.GetSessionTimeout, FFF.GetLeaveDistance = Timeout, LeaveDistance
 
 -- World position in yards. UnitPosition works in the open world (seen in game,
 -- 2026-12-20) but returns nothing in instances; then only the timeout applies.
@@ -138,6 +139,7 @@ function FFF:EndSession(reason)
 	StopTicker()
 	-- A timed-out session ended at its last activity, not when the timer noticed.
 	s.ended = reason == "timeout" and s.last or time()
+	s.endReason = reason
 	self.session = nil
 	if self.dbWritable then
 		self.charDB.activeSession = nil
@@ -197,12 +199,14 @@ FFF:On("DB_READY", function(self)
 		end)
 	else
 		s.ended = s.last
+		s.endReason = "timeout"
 		self.charDB.activeSession = nil
 	end
 end)
 
 -- The spot a session is at: where the player stands while it runs, its last catch's spot once it
--- has ended. Returns "Zone: Subzone" and the session's catches there (0 if none yet).
+-- has ended. Returns its name (the subzone, or the zone where there is none) and the session's
+-- catches there (0 if none yet).
 function FFF:GetCurrentSpot(s)
 	local here = s.ended and s.catches[#s.catches] or self:GetPlayerLocation()
 	if not here or not (here.zoneMap or here.zone) then
@@ -214,7 +218,7 @@ function FFF:GetCurrentSpot(s)
 			count = count + c.qty
 		end
 	end
-	return self.SpotName(here.zoneMap, here.zone, here.subzone), count
+	return here.subzone or self.SpotName(here.zoneMap, here.zone), count
 end
 
 -- Summary numbers for display. Quantities count, so a stack of 2 is 2 fish.

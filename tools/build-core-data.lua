@@ -10,6 +10,9 @@
 --   FFF.LURE_REQUIREMENTS[itemID] = { line = skillLineID, rank = n }   the fishing skill a lure item
 --     needs (ItemSparse.RequiredSkill / RequiredSkillRank); 356 is Fishing itself, otherwise one
 --     expansion's line. Items with no requirement are left out.
+--   FFF.FISHING_GEAR[itemID] = { skill = n, line = skillLineID|nil }   gear whose equip effect raises
+--     fishing (ItemEffect.TriggerType 1 -> a spell with aura 30 MOD_SKILL on Fishing or one of its
+--     expansion lines): poles (Strong Fishing Pole +5), hats, boots... line nil = all fishing.
 -- and XpieUI_FishingForFun/Data/Zones.lua:
 --   FFF.ZONE_EXPANSION[uiMapID] = expansionID   for every zone map (0 Classic ... 11 Midnight)
 --   FFF.FISHING_SKILL_LINES[expansionID] = skillLineID   (Classic Fishing, Outland Fishing, ...)
@@ -150,6 +153,43 @@ end)) do
 	end
 end
 
+-- Gear with a fishing skill equip effect.
+local fishingLine = { [FISHING] = true }
+for _, row in ipairs(ReadCSV("SkillLine.csv")) do
+	if tonumber(row.ParentSkillLineID) == FISHING then
+		fishingLine[tonumber(row.ID)] = true
+	end
+end
+local skillSpell = {} -- [spellID] = { skill, line }
+for _, row in ipairs(ReadCSV("SpellEffect.csv")) do
+	local misc = tonumber(row.EffectMiscValue_0)
+	if row.Effect == SPELL_EFFECT_APPLY_AURA and row.EffectAura == AURA_MOD_SKILL and fishingLine[misc] then
+		local points = math.floor(tonumber(row.EffectBasePointsF) + 0.5)
+		if points > 0 then
+			skillSpell[tonumber(row.SpellID)] = { skill = points, line = misc ~= FISHING and misc or nil }
+		end
+	end
+end
+local equipEffect = {} -- [ItemEffectID] = spell bonus
+local ON_EQUIP = "1"
+for _, row in ipairs(ReadCSV("ItemEffect.csv")) do
+	local bonusInfo = skillSpell[tonumber(row.SpellID)]
+	if row.TriggerType == ON_EQUIP and bonusInfo then
+		equipEffect[tonumber(row.ID)] = bonusInfo
+	end
+end
+local gear = {}
+for _, row in ipairs(ReadCSV("ItemXItemEffect.csv")) do
+	local bonusInfo = equipEffect[tonumber(row.ItemEffectID)]
+	if bonusInfo then
+		local item = tonumber(row.ItemID)
+		local old = gear[item]
+		if not old or bonusInfo.skill > old.skill then
+			gear[item] = bonusInfo
+		end
+	end
+end
+
 local function SortedKeys(t)
 	local keys = {}
 	for k in pairs(t) do
@@ -185,6 +225,16 @@ for _, spell in ipairs(SortedKeys(lureSpells)) do
 end
 lines[#lines + 1] = "}"
 lines[#lines + 1] = ""
+lines[#lines + 1] = "-- [itemID] = { skill = fishing skill while equipped, line = only this skill line }"
+lines[#lines + 1] = "FFF.FISHING_GEAR = {"
+local gearCount = 0
+for _, item in ipairs(SortedKeys(gear)) do
+	local g = gear[item]
+	lines[#lines + 1] = ("\t[%d] = { skill = %d%s },"):format(item, g.skill, g.line and (", line = %d"):format(g.line) or "")
+	gearCount = gearCount + 1
+end
+lines[#lines + 1] = "}"
+lines[#lines + 1] = ""
 lines[#lines + 1] = "-- [itemID] = { line = fishing skill line (356 = Fishing itself), rank = skill needed to use it }"
 lines[#lines + 1] = "FFF.LURE_REQUIREMENTS = {"
 for _, item in ipairs(SortedKeys(requirements)) do
@@ -196,7 +246,7 @@ lines[#lines + 1] = ""
 local f = assert(io.open("XpieUI_FishingForFun/Data/Lures.lua", "wb"))
 f:write(table.concat(lines, "\n"))
 f:close()
-print(("wrote XpieUI_FishingForFun/Data/Lures.lua: %d lure enchants"):format(lureCount))
+print(("wrote XpieUI_FishingForFun/Data/Lures.lua: %d lure enchants, %d fishing gear items"):format(lureCount, gearCount))
 
 -- Zones -> expansion, through UiMap.ContentTuningID -> ContentTuning.ExpansionID.
 local tuningExpansion = {}

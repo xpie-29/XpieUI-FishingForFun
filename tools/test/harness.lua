@@ -203,7 +203,7 @@ _G.Settings = {
 _G.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end }
 _G.date = os.date
 _G.UISpecialFrames = {}
-_G.InCombatLockdown = function() return false end
+_G.InCombatLockdown = function() return H.combat == true end
 _G.ClearOverrideBindings = function() H.bindings = {} end
 _G.SetOverrideBindingClick = function(_, _, key, btn) H.bindings[key] = "CLICK " .. btn end
 _G.SetOverrideBinding = function(_, _, key, cmd) H.bindings[key] = cmd end

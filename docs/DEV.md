@@ -181,7 +181,12 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - **Fishing log** (the session log window) looks like Blizzard's Reputation window: `ButtonFrameTemplate`
   with the fishing icon as portrait, a skill bar where Reputation has its filter dropdown, and sections
   (Session, Catches, Current Spot) with Reputation's header art, minus the +/- (sections don't collapse).
-  Current Spot is where you stand while the session runs (its catches there, 0 if none yet), and the last
+  Session: one colored Status line (most important first: in combat, swimming / flying, bobber out, moving
+  away N / 100 yd, idle with a countdown to the timeout, applying lure, no fishing key, ready to cast; after
+  the session "Ended: moved away / idle / stopped"), then time, casts, fish and fish/hour in two columns,
+  then the pole and its own bonus (`Data/Lures.lua` FISHING_GEAR, from equip effects), the lure, and the
+  gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
+  Current Spot is the subzone (or the zone, where there's none) where you stand while the session runs (its catches there, 0 if none yet), and the last
   catch's spot once it has ended. It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
   The skill bar is a StatusBar in the cast bar's art
   (`ui-castingbar-background` / `-frame`, and `-filling-applyingcrafting`: the blue fill of a tradeskill cast like

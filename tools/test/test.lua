@@ -370,7 +370,7 @@ H.skills[2592].maxSkillLevel = 300
 
 -- 37. Current Spot: "Zone: Subzone" in the log with the session's count there; spots kept forever in the account
 CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
-local spotRow = Row("Elwynn Forest: Lakeshire")
+local spotRow = Row("Lakeshire")
 check(spotRow and spotRow.right == "3", "current spot row: " .. (spotRow and (spotRow.left .. " = " .. tostring(spotRow.right)) or "none"))
 check(RowIndex("Lure") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Current Spot"), "session, then catches, then current spot")
 H.Slash("log"); FFF:RefreshLog(); H.Slash("log"); H.Slash("log")
@@ -380,14 +380,14 @@ end
 local sections = FFF:GetLogSections()
 check(#sections == 3 and sections[3].id == "spot" and #sections[3].rows == 1, "one current spot row")
 H.subzone = "Stonewatch Falls"
-spotRow = Row("Elwynn Forest: Stonewatch Falls")
-check(spotRow and spotRow.right == "0" and not Row("Elwynn Forest: Lakeshire"), "walking to a new subzone: the spot follows, count 0")
+spotRow = Row("Stonewatch Falls")
+check(spotRow and spotRow.right == "0" and not Row("Lakeshire"), "walking to a new subzone: the spot follows, count 0")
 H.subzone = "Lakeshire"
 local spot = XpieFFF_DB.spots["37\tLakeshire"]
 check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
 H.Slash("stop")
 H.subzone = "Somewhere Else"
-check(Row("Elwynn Forest: Lakeshire") and Row("Elwynn Forest: Lakeshire").right == "3", "ended session keeps its last catch's spot")
+check(Row("Lakeshire") and Row("Lakeshire").right == "3", "ended session keeps its last catch's spot")
 H.subzone = "Lakeshire"
 FFF = H.Load(root)
 CatchWith(6303, 0.5)
@@ -412,6 +412,47 @@ check(old and old.count == 3 and old.fish[6291] == 1 and old.map == 27, "old ses
 check(XpieFFF_CharDB.schemaVersion == 2, "char schema 2")
 FFF = H.Load(root)
 check(XpieFFF_DB.spots["27\tNew Tinkertown"].count == 3, "backfill runs once")
+
+-- 41. Status line, two-column session rows, pole row
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
+H.pos = { x = 0, y = 0, instance = 0 }
+FFF = H.Load(root)
+H.Slash("mode on")
+local function Status() return Row("Status").right end
+check(Status():find("No fishing key set", 1, true), "no key: says so: " .. Status())
+H.Slash("key SPACE")
+check(Status():find("Ready to cast", 1, true) and Status():find("|cff33ff33", 1, true), "ready, in green")
+H.Cast()
+check(Status():find("Bobber out", 1, true), "bobber out while the channel runs")
+H.Reel()
+H.mv.swim = true
+check(Status():find("Swimming", 1, true), "swimming")
+H.combat = true
+check(Status():find("In combat", 1, true), "combat outranks everything")
+H.combat, H.mv.swim = false, nil
+H.pos.x = 60
+check(Status():find("Moving away 60 / 100 yd", 1, true), "moving away shows the distance: " .. Status())
+H.pos.x = 0
+H.clock = H.clock + 90
+check(Status():find("Idle, ends in 3:30", 1, true), "idle counts down to the timeout: " .. Status())
+local sections = FFF:GetLogSections()
+check(sections[1].rows[2].cells and sections[1].rows[2].cells[1].left == "Time" and sections[1].rows[2].cells[2].left == "Casts",
+	"time and casts share a row")
+check(sections[1].rows[3].cells[1].left == "Fish" and sections[1].rows[3].cells[2].left == "Fish/hour", "fish and fish/hour share a row")
+check(Row("Casts") and Row("Casts").right == "1", "two-column cells still read as rows")
+check(Row("Pole") and Row("Pole").right:find("None", 1, true), "no pole: None")
+H.equipped[H.FISHING_TOOL_SLOT] = 6365 -- Strong Fishing Pole, +5
+H.skills[2592] = { professionName = "Classic Fishing", skillLevel = 60, maxSkillLevel = 300, skillModifier = 5 }
+local pole = Row("Pole:")
+check(pole and pole.left:find("Fish6365", 1, true) and pole.right == "+5", "pole and its bonus")
+check(not Row("Gear bonus"), "the pole's bonus isn't counted again as gear")
+check(RowIndex("Pole:") < RowIndex("Lure") and RowIndex("Fish/hour") < RowIndex("Pole:"), "pole right above the lure")
+H.skills[2592].skillModifier = 12
+check(Row("Gear bonus").right == "+7", "gear bonus is what the pole and lure don't explain")
+H.Slash("mode off")
+check(Status():find("Ended: stopped", 1, true), "ended, with the reason: " .. Status())
+H.equipped, H.skills = {}, {}
 
 -- 40. Auto-lure: with no lure on the pole, the fishing key applies the best bag lure for the zone, then casts
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
