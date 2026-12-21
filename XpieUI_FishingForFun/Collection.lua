@@ -57,6 +57,9 @@ local CELL_WIDTH, CELL_HEIGHT = 206, 50
 local CELL_SPACING = 4
 local ICON_SIZE = 40
 local DROPDOWN_PADDING = 40 -- the dropdown's text inset and arrow
+-- Category buttons sit where the native Journal page has its fishing tool slot
+-- (crafting.xml: ProfessionsGearSlotTemplate item buttons, 37 square, TOPRIGHT -26, -31, 5 apart).
+local CATEGORY_SIZE, CATEGORY_RIGHT, CATEGORY_TOP, CATEGORY_GAP = 37, -26, -31, 5
 local CARD_WIDTH = 320
 local STRIPE_ATLAS = "UI-Character-Info-Line-Bounce"
 local GRAY = "|cff999999"
@@ -781,7 +784,7 @@ end
 
 local function CreateCategoryButton(parent, category)
 	local button = CreateFrame("CheckButton", nil, parent)
-	button:SetSize(30, 30)
+	button:SetSize(CATEGORY_SIZE, CATEGORY_SIZE)
 	button.categoryID = category.id
 	button.Icon = button:CreateTexture(nil, "ARTWORK")
 	button.Icon:SetAllPoints()
@@ -814,12 +817,13 @@ local function CreatePage(parent)
 	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -12, -2)
 	SetupExpansionDropdown(expansionDropdown)
 
-	for i, category in ipairs(CATEGORIES) do
-		local button = CreateCategoryButton(page, category)
-		if i == 1 then
-			button:SetPoint("LEFT", rankBar, "RIGHT", 16, -2)
+	-- Right to left from the tool slot's spot: the last category takes it exactly.
+	for i = #CATEGORIES, 1, -1 do
+		local button = CreateCategoryButton(page, CATEGORIES[i])
+		if i == #CATEGORIES then
+			button:SetPoint("TOPRIGHT", CATEGORY_RIGHT, CATEGORY_TOP)
 		else
-			button:SetPoint("LEFT", categoryButtons[i - 1], "RIGHT", 6, 0)
+			button:SetPoint("RIGHT", categoryButtons[i + 1], "LEFT", -CATEGORY_GAP, 0)
 		end
 		categoryButtons[i] = button
 	end
