@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `f52b7b1` (core PR #5 merged: step 3, Map and Professions libs, zones and skill lines, adopted)
+Last reviewed core commit: `ad7c078` (core PR #10 merged: no XpieUI in game; PRs #6, #7, #9 are adopted on open branches)
 
 ## How to catch up
 
@@ -26,3 +26,7 @@ Last reviewed core commit: `f52b7b1` (core PR #5 merged: step 3, Map and Profess
   bar and Fishing window tab are the core's (its own-window option was then removed here; `Window` v2 unused).
 - Step 3 (core PR #5, `f52b7b1`): `Map` and `Professions`, with the zone and skill-line data. Fishing For Fun's
   `Data/Zones.lua`, `GetZoneMapID`, `GetMapName` and fishing skill-line table are gone.
+- Core PR #10 (`ad7c078`, "no XpieUI in game"): `addon:Print` and `XpieUI.Say` have no prefix (system chat lines),
+  `/xui list` names addons without "XpieUI: ", and the "needs a newer XpieUI: Core" line shows only with debug on.
+  Test updated. Core PRs #6 (NewAddon `libs`), #7 (`GuideCard`) and #9 (`Settings` v2, `Notify`) go in with Fishing
+  For Fun PRs #8, #10 and #11.
