@@ -14,7 +14,7 @@
 -- Equipment / Recipes buttons right of it.
 -- The pieces are XpieUI: Core's: CollectionGrid (the list column with its search box and filter, and
 -- the Toy Box slot grid), RankBar (Blizzard's profession skill bar), ProfessionTab (our tab on the
--- Fishing window) and Window (the journal's own window). Their files say which Blizzard art they use.
+-- Fishing window). Their files say which Blizzard art they use.
 --
 -- Uncollected items of all three kinds are a faded question mark with no name, unless
 -- Settings > Fishing Journal > "Reveal all uncollected items" (settings.journal.reveal) is on. Search
@@ -22,8 +22,7 @@
 -- ("journal": Blizzard's, the default; "collection": ours).
 --
 -- Where it lives: a tab of its own on the game's Fishing window (ProfessionsFrame), next to
--- Blizzard's "Journal" tab. Settings > Fishing Journal can put it in a window of its own instead
--- (settings.journal.standalone).
+-- Blizzard's "Journal" tab.
 --
 -- Other Blizzard pieces (checked against the 12.1.7 UI source, Gethe/wow-ui-source):
 --   WowStyle1DropdownTemplate (DropdownButton) with SetupMenu, rootDescription:CreateRadio /
@@ -36,11 +35,9 @@ local ItemCache = XpieUI:Lib("ItemCache", 1)
 local CollectionGrid = XpieUI:Lib("CollectionGrid", 1)
 local RankBar = XpieUI:Lib("RankBar", 1)
 local ProfessionTab = XpieUI:Lib("ProfessionTab", 1)
-local Window = XpieUI:Lib("Window", 2)
 
 local FISHING_SKILL_LINE = 356
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
-local STANDALONE_WIDTH, STANDALONE_HEIGHT = 942, 658 -- the Fishing window's own size
 local LIST_WIDTH = 274
 -- Three columns fill the grid: the page is the native Journal width (942), the grid area 626 wide
 -- inside its inset and scroll bar, so (626 - 2 * 4) / 3 = 206.
@@ -473,9 +470,8 @@ end
 
 local page, card, groupList, grid, rankBar, expansionDropdown
 local categoryButtons = {}
--- Where the page lives: journalTab (a tab on the Fishing window, XpieUI: Core's ProfessionTab) or
--- journalWindow (a window of its own, the core's Window).
-local journalTab, journalWindow
+-- Where the page lives: a tab on the Fishing window (XpieUI: Core's ProfessionTab).
+local journalTab
 
 local function UpdateRankBar()
 	local skillLine
@@ -769,9 +765,9 @@ local function CreateCard()
 	end)
 end
 
--- The window the page is in: the Fishing window or the journal's own.
+-- The window the page is in: the Fishing window.
 local function HostFrame()
-	return journalWindow or (journalTab and journalTab.frame) or page
+	return (journalTab and journalTab.frame) or page
 end
 
 function ShowCard(itemID, recipe)
@@ -793,7 +789,7 @@ end
 FFF.ShowFishCard = ShowCard
 
 ---------------------------------------------------------------------------
--- Hosts: a tab on the Fishing window, or a window of its own
+-- Host: a tab on the Fishing window
 ---------------------------------------------------------------------------
 
 -- The page the Fishing window opens to: "journal" (Blizzard's) or "collection".
@@ -801,37 +797,16 @@ local function DefaultPage()
 	return FFF.db.settings.journal.page == "collection" and "collection" or "journal"
 end
 
-local function UseStandalone()
-	return FFF.db.settings.journal.standalone == true
-end
-
-local function CreateStandalone()
-	journalWindow = Window:Create("XpieFFF_JournalFrame", {
-		title = L["Fishing Journal"], portrait = FFF.FISHING_ICON or 4620674,
-		width = STANDALONE_WIDTH, height = STANDALONE_HEIGHT, resizable = false,
-		strata = "HIGH", toplevel = true, escapeCloses = true,
-		saved = function() return FFF.db.settings.journal end, -- point, relativePoint, x, y
-	})
-	journalWindow.Inset:Hide()
-	CreatePage(journalWindow)
-	page:Show()
-end
-
--- Settings > Fishing Journal picks the host at login; changing it takes a /reload.
 local function EnsureHost()
-	if journalWindow or journalTab then
+	if journalTab then
 		return
 	end
-	if UseStandalone() then
-		CreateStandalone()
-	else
-		journalTab = ProfessionTab:New({
-			profession = FISHING_SKILL_LINE,
-			name = L["Collection"],
-			createPage = CreatePage,
-			opensTo = function() return DefaultPage() == "collection" and "ours" or "native" end,
-		})
-	end
+	journalTab = ProfessionTab:New({
+		profession = FISHING_SKILL_LINE,
+		name = L["Collection"],
+		createPage = CreatePage,
+		opensTo = function() return DefaultPage() == "collection" and "ours" or "native" end,
+	})
 end
 
 function FFF:IsJournalShown()
@@ -840,20 +815,15 @@ end
 
 function FFF:ShowJournal(itemID)
 	EnsureHost()
-	if journalWindow then
-		journalWindow:Show()
-		Refresh()
+	-- Without a fish to show, the Fishing window opens to the page Settings picks.
+	local opened
+	if not itemID and DefaultPage() == "journal" then
+		opened = journalTab:OpenNative()
 	else
-		-- Without a fish to show, the Fishing window opens to the page Settings picks.
-		local opened
-		if not itemID and DefaultPage() == "journal" then
-			opened = journalTab:OpenNative()
-		else
-			opened = journalTab:Open()
-		end
-		if not opened then
-			self:Print(L["The Fishing window didn't open. Do you know Fishing?"])
-		end
+		opened = journalTab:Open()
+	end
+	if not opened then
+		self:Print(L["The Fishing window didn't open. Do you know Fishing?"])
 	end
 	if itemID then
 		ShowCard(itemID)
@@ -861,9 +831,7 @@ function FFF:ShowJournal(itemID)
 end
 
 function FFF:HideJournal()
-	if journalWindow then
-		journalWindow:Hide()
-	elseif journalTab then
+	if journalTab then
 		journalTab:Close()
 	end
 end
@@ -877,11 +845,7 @@ function FFF:ToggleJournal()
 end
 
 -- The tab goes on the Fishing window as soon as its code is loaded (now, or when it loads).
-FFF:On("DB_READY", function()
-	if not UseStandalone() then
-		EnsureHost()
-	end
-end)
+FFF:On("DB_READY", EnsureHost)
 
 -- New catches and item names arriving from the server refresh an open page. Opening it requests
 -- many names at once, so refreshes wait a moment and run once per burst.

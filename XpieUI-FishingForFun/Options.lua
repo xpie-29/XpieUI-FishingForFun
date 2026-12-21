@@ -84,10 +84,6 @@ end
 
 local function BuildJournal(category, layout)
 	S:Header(layout, L["Window"])
-	S:Checkbox(FFF, category, "JOURNAL_STANDALONE", L["Open in its own window"], false,
-		function() return FFF.db.settings.journal.standalone == true end,
-		function(value) FFF.db.settings.journal.standalone = value or nil end,
-		L["The journal opens in a window of its own instead of as a tab on the game's Fishing window. Takes effect after /reload."])
 	S:Dropdown(FFF, category, "JOURNAL_PAGE", L["Opens to"], "journal",
 		function() return FFF.db.settings.journal.page or "journal" end,
 		function(value) FFF.db.settings.journal.page = value end,

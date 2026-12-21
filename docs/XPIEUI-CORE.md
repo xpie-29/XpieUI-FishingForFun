@@ -90,7 +90,7 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
    title, travel checkbox and font settings.
    **2b built** (branch `core-step2b-journal-ui`, with the core's `xpie-29/fff-step2b-journal-ui`): the journal's list
    column and slot grid are the core's `CollectionGrid`, its skill bar `RankBar`, its tab on the Fishing window
-   `ProfessionTab` and its own window `Window` (v2: strata, Esc, fixed size). The journal keeps its data, card,
+   `ProfessionTab` (its own-window option is gone). The journal keeps its data, card,
    expansion dropdown and category buttons. Step 2 is done.
 3. Data: zones and expansions, generalized skill lines.
 
