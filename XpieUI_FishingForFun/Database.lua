@@ -30,6 +30,7 @@ local ACCOUNT_DEFAULTS = {
 	records = {},
 	collection = {},
 	tackle = {},   -- [itemID] = time() first seen in your bags, bank or equipped (journal Equipment)
+	recipes = {},  -- [recipeSpellID] = time() first known by any of your characters (journal Recipes)
 	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
 }
 

@@ -3,7 +3,10 @@
 --              mystery ("???"), and search only finds fish you've caught.
 --   Equipment: the pack's fishing poles, gear and lures (FFF.TACKLE), collected once seen in your
 --              bags, bank or worn (db.tackle).
---   Recipes:   next (needs recipe data).
+--   Recipes:   the pack's cooking recipes that use one of its fish (FFF.COOKING_RECIPES, filtered by the
+--              installed packs' fish), collected once any of your characters knows them (db.recipes).
+--              Known: C_SpellBook.IsSpellKnown(recipeSpellID), and C_TradeSkillUI.GetRecipeInfo(id).learned
+--              while the Cooking window has its recipes loaded (TRADE_SKILL_LIST_UPDATE, NEW_RECIPE_LEARNED).
 --
 -- Layout copies the native Fishing "Journal" page (ProfessionsCraftingPageTemplate,
 -- Blizzard_Professions 12.1.7): the left column at (5, -72), 274 wide, with the search box and filter
@@ -282,8 +285,124 @@ end
 
 local KIND_NAMES = { pole = L["Fishing pole"], gear = L["Fishing gear"], lure = L["Lure"] }
 
--- The card: { title, icon, caught, status, lines }.
-function FFF:GetCollectionCard(itemID)
+-- The fish a recipe uses (pack fish, no junk).
+local function RecipeFish(recipe)
+	local list = {}
+	for _, item in ipairs(recipe.reagents) do
+		local fish = FFF.fish[item]
+		if fish and not fish.junk then
+			list[#list + 1] = item
+		end
+	end
+	return list
+end
+
+FFF.RecipeFish = RecipeFish
+
+-- A pack's recipes: { spell, item } for the pack's expansions that use one of the installed fish.
+local function PackRecipes(packId)
+	local expansions = {}
+	for _, e in ipairs(FFF.packs[packId] and FFF.packs[packId].expansions or {}) do
+		expansions[e] = true
+	end
+	local list = {}
+	for spell, recipe in pairs(FFF.COOKING_RECIPES or {}) do
+		if expansions[recipe.expansion] and #RecipeFish(recipe) > 0 then
+			list[#list + 1] = spell
+		end
+	end
+	return list
+end
+
+local function KnowsRecipe(spell)
+	return FFF.db.recipes[spell] ~= nil
+end
+
+-- Records recipes you know. Returns true if any is new.
+function FFF:ScanRecipes()
+	if not (self.db and self.COOKING_RECIPES) then
+		return false
+	end
+	local found = false
+	for spell, recipe in pairs(self.COOKING_RECIPES) do
+		if not self.db.recipes[spell] and #RecipeFish(recipe) > 0 then
+			local info = C_TradeSkillUI.GetRecipeInfo(spell)
+			if C_SpellBook.IsSpellKnown(spell) or (info and info.learned) then
+				self.db.recipes[spell] = time()
+				found = true
+			end
+		end
+	end
+	if found then
+		self:Fire("TACKLE_CHANGED")
+	end
+	return found
+end
+
+local function ExpansionName(expansion)
+	return _G["EXPANSION_NAME" .. expansion] or ("Expansion %d"):format(expansion)
+end
+
+-- The Recipes list: "All recipes", then one per expansion of the pack.
+function FFF:GetRecipeGroups(packId)
+	local all = { id = "all", name = L["All recipes"], caught = 0, total = 0 }
+	local groups, byExpansion = { all }, {}
+	for _, e in ipairs(self.packs[packId] and self.packs[packId].expansions or {}) do
+		local group = { id = e, name = ExpansionName(e), caught = 0, total = 0 }
+		groups[#groups + 1] = group
+		byExpansion[e] = group
+	end
+	for _, spell in ipairs(PackRecipes(packId)) do
+		local known = KnowsRecipe(spell) and 1 or 0
+		for _, group in ipairs({ all, byExpansion[self.COOKING_RECIPES[spell].expansion] }) do
+			group.total = group.total + 1
+			group.caught = group.caught + known
+		end
+	end
+	return groups
+end
+
+-- The Recipes grid: { item = created item, recipe = spell, caught = known }. Recipe names aren't secret.
+function FFF:GetRecipeItems(packId, expansion, showKnown, showMissing, search)
+	search = search and search ~= "" and search:lower() or nil
+	local items = {}
+	for _, spell in ipairs(PackRecipes(packId)) do
+		local recipe = self.COOKING_RECIPES[spell]
+		local known = KnowsRecipe(spell)
+		local keep = (known and showKnown) or (not known and showMissing)
+		if keep and expansion and expansion ~= "all" then
+			keep = recipe.expansion == expansion
+		end
+		if keep and search then
+			local name = ItemName(recipe.item)
+			keep = name and name:lower():find(search, 1, true) ~= nil or false
+		end
+		if keep then
+			items[#items + 1] = { item = recipe.item, recipe = spell, caught = known }
+		end
+	end
+	table.sort(items, ByName)
+	return items
+end
+
+-- The card: { title, icon, caught, status, lines }. recipe: the recipe spell, for a Recipes card.
+function FFF:GetCollectionCard(itemID, recipe)
+	if recipe then
+		local known = self.db.recipes[recipe]
+		local lines = { L["Cooking, %s"]:format(ExpansionName(self.COOKING_RECIPES[recipe].expansion)), L["Uses:"] }
+		for _, fish in ipairs(RecipeFish(self.COOKING_RECIPES[recipe])) do
+			-- A fish you haven't caught stays a mystery here too.
+			lines[#lines + 1] = "  " .. (IsCaught(fish) and (ItemName(fish) or "") or MYSTERY)
+		end
+		return {
+			title = ItemName(itemID) or ("item:%d"):format(itemID),
+			icon = C_Item.GetItemIconByID(itemID),
+			caught = known ~= nil,
+			status = known and L["Known since %s"]:format(self.FormatDate(known))
+				or L["Not known yet. It counts once one of your characters learns it."],
+			lines = lines,
+		}
+	end
 	local tackle = self.TACKLE and self.TACKLE[itemID]
 	if tackle then
 		local have = self.db.tackle[itemID]
@@ -331,7 +450,7 @@ end
 -- Page
 ---------------------------------------------------------------------------
 
-local page, card, listView, gridView, rankBar, expansionDropdown, emptyText
+local page, card, listView, gridView, rankBar, expansionDropdown
 local categoryButtons = {}
 local host = { kind = nil, frame = nil, tabID = nil, pending = false }
 
@@ -376,6 +495,8 @@ local function Refresh()
 		groups = FFF:GetCollectionWaters(packId)
 	elseif packId and state.category == "tackle" then
 		groups = FFF:GetTackleGroups(packId)
+	elseif packId and state.category == "recipes" then
+		groups = FFF:GetRecipeGroups(packId)
 	end
 	local found = false
 	for _, group in ipairs(groups) do
@@ -388,14 +509,14 @@ local function Refresh()
 		items = FFF:GetCollectionItems(packId, state.group, state.showCaught, state.showMissing, state.search)
 	elseif packId and state.category == "tackle" then
 		items = FFF:GetTackleItems(packId, state.group, state.showCaught, state.showMissing, state.search)
+	elseif packId and state.category == "recipes" then
+		items = FFF:GetRecipeItems(packId, state.group, state.showCaught, state.showMissing, state.search)
 	end
 	for i, group in ipairs(groups) do
 		group.stripe = i % 2 == 0
 	end
 	listView:SetDataProvider(CreateDataProvider(groups), ScrollBoxConstants.RetainScrollPosition)
 	gridView:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
-	emptyText:SetText(state.category == "recipes" and L["Recipes are on their way."] or "")
-	emptyText:SetShown(state.category == "recipes")
 end
 FFF.RefreshJournal = Refresh
 
@@ -435,10 +556,12 @@ local ShowCard -- defined with the card, below
 
 local function CellOnEnter(cell)
 	GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-	if cell.caught or cell.tackle then
+	if cell.caught or cell.tackle or cell.recipe then
 		GameTooltip:SetItemByID(cell.itemID)
 		if cell.tackle and not cell.caught then
 			GameTooltip:AddLine(L["Not collected yet"], 1, 0.82, 0)
+		elseif cell.recipe and not cell.caught then
+			GameTooltip:AddLine(L["Not known yet"], 1, 0.82, 0)
 		end
 		GameTooltip:AddLine(L["Click for its card"], 0.4, 0.73, 1)
 	else
@@ -483,11 +606,15 @@ local function InitCell(cell, data)
 		cell:SetScript("OnEnter", CellOnEnter)
 		cell:SetScript("OnLeave", GameTooltip_Hide)
 		cell:SetScript("OnClick", function(self)
-			ShowCard(self.itemID)
+			ShowCard(self.itemID, self.recipe)
 		end)
 	end
 	local itemID = data.item
 	cell.itemID, cell.caught, cell.tackle = itemID, data.caught == true, data.tackle == true
+	cell.recipe = data.recipe or false
+	local named = data.tackle or data.recipe -- tackle and recipes aren't secrets
+	local sub = data.tackle and KIND_NAMES[FFF.TACKLE[itemID].kind]
+		or data.recipe and ExpansionName(FFF.COOKING_RECIPES[data.recipe].expansion)
 	cell.Icon:SetTexture(C_Item.GetItemIconByID(itemID))
 	cell.Selected:SetShown(state.card == itemID)
 	if data.caught then
@@ -498,8 +625,8 @@ local function InitCell(cell, data)
 		cell.Glow:Hide()
 		cell.Name:SetText(ItemName(itemID) or "")
 		cell.Name:SetFontObject("GameFontNormal")
-		if data.tackle then
-			cell.Sub:SetText(KIND_NAMES[FFF.TACKLE[itemID].kind])
+		if named then
+			cell.Sub:SetText(sub)
 		else
 			local record = FFF.db.records[itemID]
 			local entry = FFF.db.collection[itemID]
@@ -508,14 +635,14 @@ local function InitCell(cell, data)
 		end
 	else
 		cell.Icon:SetDesaturated(true)
-		cell.Icon:SetAlpha(data.tackle and 0.5 or 0.18)
+		cell.Icon:SetAlpha(named and 0.5 or 0.18)
 		cell.Border:SetAtlas("collections-itemborder-uncollected")
 		cell.Border:SetSize(50, 50)
 		cell.Glow:Show()
 		-- Tackle isn't a secret: its name shows, grayed. Fish stay "???".
-		cell.Name:SetText(data.tackle and (ItemName(itemID) or "") or MYSTERY)
+		cell.Name:SetText(named and (ItemName(itemID) or "") or MYSTERY)
 		cell.Name:SetFontObject("GameFontDisable")
-		cell.Sub:SetText(data.tackle and KIND_NAMES[FFF.TACKLE[itemID].kind] or "")
+		cell.Sub:SetText(named and sub or "")
 	end
 end
 
@@ -533,12 +660,12 @@ end
 
 local function SetupFilter(dropdown)
 	dropdown:SetupMenu(function(_, rootDescription)
-		local tackle = state.category == "tackle"
-		rootDescription:CreateCheckbox(tackle and L["Collected"] or L["Caught"], function() return state.showCaught end, function()
+		local tackle, recipes = state.category == "tackle", state.category == "recipes"
+		rootDescription:CreateCheckbox(recipes and L["Known"] or tackle and L["Collected"] or L["Caught"], function() return state.showCaught end, function()
 			state.showCaught = not state.showCaught
 			Refresh()
 		end)
-		rootDescription:CreateCheckbox(tackle and L["Not collected yet"] or L["Not caught yet"], function() return state.showMissing end, function()
+		rootDescription:CreateCheckbox(recipes and L["Not known yet"] or tackle and L["Not collected yet"] or L["Not caught yet"], function() return state.showMissing end, function()
 			state.showMissing = not state.showMissing
 			Refresh()
 		end)
@@ -690,11 +817,10 @@ local function CreatePage(parent)
 	gridView:SetStrideExtent(CELL_WIDTH)
 	gridView:SetElementInitializer("Button", InitCell)
 	ScrollUtil.InitScrollBoxListWithScrollBar(gridBox, gridBar, gridView)
-	emptyText = grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	emptyText:SetPoint("CENTER")
 
 	page:SetScript("OnShow", function()
 		FFF:ScanTackle()
+		FFF:ScanRecipes()
 		Refresh()
 	end)
 	page:SetScript("OnHide", function()
@@ -734,12 +860,12 @@ local function CreateCard()
 	end)
 end
 
-function ShowCard(itemID)
+function ShowCard(itemID, recipe)
 	if not card then
 		CreateCard()
 	end
 	state.card = itemID
-	local info = FFF:GetCollectionCard(itemID)
+	local info = FFF:GetCollectionCard(itemID, recipe)
 	card:SetTitle(info.title)
 	card:SetPortraitToAsset(info.icon)
 	card.Status:SetText(info.status and (GRAY .. info.status .. "|r") or "")
@@ -930,8 +1056,34 @@ local function ScanTackle()
 end
 FFF:On("BAGS_CHANGED", ScanTackle)
 FFF:On("EQUIPMENT_CHANGED", ScanTackle)
-FFF:On("ENTERING_WORLD", ScanTackle)
+FFF:On("ENTERING_WORLD", function()
+	FFF:ScanTackle()
+	FFF:ScanRecipes()
+end)
 function FFF:BANKFRAME_OPENED()
 	self:ScanTackle()
 end
 FFF:RegisterEvent("BANKFRAME_OPENED")
+
+-- Recipes you know: when one is learned, and when the Cooking window lists its recipes (a burst of
+-- updates while crafting, so once per burst).
+local recipeScanQueued = false
+function FFF:TRADE_SKILL_LIST_UPDATE()
+	if recipeScanQueued then
+		return
+	end
+	recipeScanQueued = true
+	C_Timer.After(1, function()
+		recipeScanQueued = false
+		FFF:ScanRecipes()
+	end)
+end
+FFF:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
+function FFF:NEW_RECIPE_LEARNED(recipeID)
+	local recipe = self.db and self.COOKING_RECIPES and self.COOKING_RECIPES[recipeID]
+	if recipe and not self.db.recipes[recipeID] and #self.RecipeFish(recipe) > 0 then
+		self.db.recipes[recipeID] = time()
+		self:Fire("TACKLE_CHANGED")
+	end
+end
+FFF:RegisterEvent("NEW_RECIPE_LEARNED")

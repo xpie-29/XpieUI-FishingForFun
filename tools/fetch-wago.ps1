@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 
 # Item, ItemSparse, UiMap: build-pack.lua. The rest: build-core-data.lua.
 $tables = 'Item', 'ItemSparse', 'UiMap', 'ContentTuning', 'SkillLine', 'SpellItemEnchantment', 'SpellEffect',
-    'ItemEffect', 'ItemXItemEffect'
+    'ItemEffect', 'ItemXItemEffect', 'SkillLineAbility', 'SpellReagents'
 foreach ($table in $tables) {
     $url = "https://wago.tools/db2/$table/csv"
     if ($Build) { $url += "?build=$Build" }

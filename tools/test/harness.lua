@@ -329,8 +329,12 @@ _G.Settings = {
 	RegisterAddOnCategory = function(category) H.settingsCategory = category end,
 	OpenToCategory = function(id) H.openedCategory = id end,
 }
+-- H.spellsKnown[spell]: known spells (recipes); H.recipesLearned[spell]: learned per the Cooking window.
+H.spellsKnown, H.recipesLearned = {}, {}
+_G.C_SpellBook = { IsSpellKnown = function(spell) return H.spellsKnown[spell] == true end }
 _G.C_TradeSkillUI = {
 	GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end,
+	GetRecipeInfo = function(spell) return { recipeID = spell, learned = H.recipesLearned[spell] == true } end,
 	-- Opening loads the window code (ADDON_LOADED) the first time, then shows it.
 	OpenTradeSkill = function(line)
 		H.openedTradeSkill = line

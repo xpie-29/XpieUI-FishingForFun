@@ -823,8 +823,30 @@ local rows = {}
 for _, r in ipairs(H.listRows) do rows[#rows + 1] = r.data.id end
 check(table.concat(rows, ",") == "all,pole,gear,lure", "left column: equipment groups")
 check(H.listRows[2].frame.Stripe and H.listRows[2].data.stripe and not H.listRows[1].data.stripe, "every other row striped")
+-- Recipes: Classic + Cataclysm cooking recipes that use a pack fish. Brilliant Smallfish (7751) uses
+-- Raw Brilliant Smallfish (6291); Rockscale Cod (7828) uses Raw Rockscale Cod.
+local recipeGroups = FFF:GetRecipeGroups("classic")
+check(recipeGroups[1].id == "all" and recipeGroups[2].id == 0 and recipeGroups[3].id == 3, "recipe groups: all, Classic, Cataclysm")
+check(recipeGroups[1].total > 10 and recipeGroups[1].caught == 0, "fish recipes, none known: " .. recipeGroups[1].total)
+local wolf = false
+for _, e in ipairs(FFF:GetRecipeItems("classic", "all", true, true, "")) do
+	if e.recipe == 2538 then wolf = true end -- Charred Wolf Meat: no fish
+end
+check(not wolf, "recipes without fish are left out")
+H.spellsKnown[7751] = true -- known as a spell
+H.recipesLearned[7828] = true -- learned, per the Cooking window
+H.Event("TRADE_SKILL_LIST_UPDATE")
+H.RunTimers()
+check(XpieFFF_DB.recipes[7751] and XpieFFF_DB.recipes[7828], "known recipes collected (spell book and Cooking window)")
+H.Event("NEW_RECIPE_LEARNED", 7752)
+check(XpieFFF_DB.recipes[7752], "a newly learned recipe is collected")
+H.Event("NEW_RECIPE_LEARNED", 2538)
+check(not XpieFFF_DB.recipes[2538], "a recipe without fish isn't")
+local recipeCard = FFF:GetCollectionCard(6290, 7751)
+check(recipeCard.caught and table.concat(recipeCard.lines, "\n"):find("Uses:", 1, true), "recipe card lists the fish it uses")
 FFF:SetCollectionCategory("recipes")
-check(#H.gridCells == 0, "recipes: nothing yet")
+check(#H.gridCells == recipeGroups[1].total, "Recipes: the pack's fish recipes")
+H.spellsKnown, H.recipesLearned = {}, {}
 FFF:SetCollectionCategory("fish")
 check(#H.gridCells == 44, "back to fish")
 H.bags, H.equipped, H.skills = {}, {}, {}

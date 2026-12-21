@@ -281,7 +281,11 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     - Equipment: All / Fishing poles / Fishing gear / Lures. Tackle you carry, wear, or have in the bank
       (open it once) shows collected; the rest keep their names, grayed. Click one: a card with its bonus.
       Expansions come from the client data (by item ID for old items): tell me anything misplaced.
-    - Recipes: "Recipes are on their way." for now.
+    - Recipes: All recipes / Classic / Cataclysm, cooking recipes that use one of the pack's fish. Known
+      ones are collected; the card lists the fish each uses ("???" for fish you haven't caught).
+      **Please check:** open Cooking once, then the Collection's Recipes. Fish recipes you know should
+      show as known. If they don't, `/dump C_SpellBook.IsSpellKnown(7751)` with Brilliant Smallfish
+      known tells me which of the two checks works.
     - Hover an uncaught slot: "Not caught yet / Lives in N waters / Click for its card". Hover a caught one:
       its normal item tooltip (with our lines) plus "Click for its card".
     - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape
