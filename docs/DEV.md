@@ -77,6 +77,11 @@ It has **not been dry-run**. It was checked against the packager's `release.sh` 
 - Moving `XpieUI-FishingForFun/XpieUI-FishingForFun` up into its own parent is guarded:
   the source isn't deleted before the move.
 
+**Versions are set by hand** (`## Version: 1.0.0` in both TOCs, 2026-12-21), not by the packager's
+`@project-version@`, so the AddOns list shows a version in development too. The main addon and the Classic
+pack release together, so their versions always match: bump both in the same commit (the tests check it).
+The main addon requires the core (`## Dependencies: XpieUI-Core`); the Classic pack requires the main addon.
+
 Both TOCs must keep the same `## Interface` flavor (retail). If they don't, the packager treats the
 build as multi-version and rejects `@version-*@` keywords. Check the first packaged zip by hand.
 

@@ -990,4 +990,19 @@ check(log.point == nil and log.width == nil and log.height == nil and log.locked
 FFF = H.Load(root)
 check(XpieFFF_DB.settings.log.textSize == 99 and H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "sizes survive reload")
 
+-- TOC metadata: the core addon and its Classic pack ship together, so their versions match.
+local function TocField(path, field)
+	for line in io.lines(path) do
+		local value = line:gsub("\r$", ""):match("^## " .. field .. ":%s*(.-)%s*$")
+		if value then return value end
+	end
+end
+local mainToc = root .. "/XpieUI-FishingForFun.toc"
+local packToc = root .. "/../XpieUI-FishingForFun-Classic/XpieUI-FishingForFun-Classic.toc"
+local mainVersion = TocField(mainToc, "Version")
+check(mainVersion and mainVersion:match("^%d+%.%d+%.%d+$"), "main TOC has a x.y.z version")
+check(TocField(packToc, "Version") == mainVersion, "Classic pack version matches the main addon's")
+check(TocField(mainToc, "Dependencies") == "XpieUI-Core", "main addon depends on XpieUI-Core")
+check(TocField(packToc, "Dependencies") == "XpieUI-FishingForFun", "Classic pack depends on the main addon")
+
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

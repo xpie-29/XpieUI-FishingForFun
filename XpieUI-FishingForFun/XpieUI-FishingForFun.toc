@@ -2,7 +2,8 @@
 ## Title: XpieUI: Fishing For Fun
 ## Notes: Fishing session log, journal, personal records and one-key fishing.
 ## Author: Xpie
-## Version: @project-version@
+## Version: 1.0.0
+## Dependencies: XpieUI-Core
 ## SavedVariables: XpieFFF_DB
 ## SavedVariablesPerCharacter: XpieFFF_CharDB
 ## OptionalDeps: Auctionator
