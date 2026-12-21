@@ -34,6 +34,17 @@ function H.Reel()
 end
 
 local passed = 0
+-- A journal card's sections as text: "## heading" lines, then their lines; muted ones in brackets.
+local function PageText(sections)
+	local out = {}
+	for _, section in ipairs(sections) do
+		if section.heading then out[#out + 1] = "## " .. section.heading end
+		for _, line in ipairs(section.lines) do
+			out[#out + 1] = type(line) == "table" and ("(" .. line.text .. ")") or line
+		end
+	end
+	return table.concat(out, "\n")
+end
 local function check(cond, msg)
 	if not cond then error("FAIL: " .. msg, 2) end
 	passed = passed + 1
@@ -268,7 +279,7 @@ check(w == FFF.RollWeight(6303, 1, function() return 0.95 end), "stack keeps hea
 H.map = 469
 c = CatchWith(6291, 0.3)
 check(c.zoneMap == 27 and XpieFFF_DB.learned.zones[6291][469] == 1, "New Tinkertown -> Dun Morogh")
-local detail = table.concat(FFF:GetJournalDetail(6291), "\n")
+local detail = PageText(FFF:GetJournalDetail(6291))
 check(detail:find("Loch Modan", 1, true) and detail:find("Also caught by you in: Dun Morogh", 1, true), "journal zones: " .. detail)
 H.map = 37
 
@@ -504,10 +515,10 @@ CatchWith(6303, 0.5)
 check(XpieFFF_DB.spots["37\tLakeshire"].count == 4, "spot totals carry across sessions and reloads")
 local top = FFF:GetTopSpots(6303)
 check(#top == 1 and top[1].name == "Elwynn Forest: Lakeshire" and top[1].count == 3, "top spots for a fish")
-local detail2 = table.concat(FFF:GetJournalDetail(6303), "\n")
+local detail2 = PageText(FFF:GetJournalDetail(6303))
 check(detail2:find("Your best spots", 1, true) and detail2:find("Elwynn Forest: Lakeshire", 1, true), "journal fish spots")
 check(table.concat(FFF:GetJournalOverview(), "\n"):find("1. Elwynn Forest: Lakeshire", 1, true), "journal overview spots")
-check(table.concat(FFF:GetJournalDetail(6303), "\n"):find(os.date("%d/%m/%Y", H.clock), 1, true), "journal dates DD/MM/YYYY")
+check(PageText(FFF:GetJournalDetail(6303)):find(os.date("%d/%m/%Y", H.clock), 1, true), "journal dates DD/MM/YYYY")
 H.Slash("stop")
 
 -- 38. Upgrading a character from schema 1 backfills spots from its saved sessions
@@ -815,6 +826,13 @@ cellCaught.scripts.OnEnter(cellCaught)
 check(H.tooltip[1] == "item:6291" and H.tooltip[2] == nil, "hovering a caught slot: just its item tooltip, no click hint")
 cellCaught.scripts.OnClick(cellCaught)
 check(XpieFFF_FishCard and XpieFFF_FishCard:IsShown(), "clicking opens its card")
+do
+	local rows, codes = XpieFFF_FishCard.rows, false
+	for _, row in ipairs(rows) do codes = codes or row.text:find("|c", 1, true) ~= nil end
+	check(XpieFFF_FishCard.background == "questbg-fishing" and rows[1].text == "Fish6291"
+		and rows[1].fontObject == "QuestTitleFont" and not codes,
+		"the card is a field-guide page: fishing parchment, the fish's name as its heading, no color codes")
+end
 for _, row in ipairs(H.listRows) do
 	if row.data.id == 48 then row.frame.scripts.OnClick(row.frame) end
 end
@@ -913,9 +931,9 @@ XpieFFF_DB.settings.journal.reveal = true
 check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 1, "with reveal on, it does")
 check(FFF:GetCollectionCard(6529).title == "Fish6529", "revealed tackle card has its name")
 XpieFFF_DB.settings.journal.reveal = nil
-check(FFF:GetCollectionCard(6529).title == "???" and #FFF:GetCollectionCard(6529).lines == 0, "hidden tackle card: no name, no bonus")
+check(FFF:GetCollectionCard(6529).title == "???" and #FFF:GetCollectionCard(6529).sections == 0, "hidden tackle card: no name, no bonus")
 local tackleCard = FFF:GetCollectionCard(6365)
-check(tackleCard.caught and table.concat(tackleCard.lines, " "):find("Fishing +5 while equipped", 1, true), "pole card: its bonus")
+check(tackleCard.caught and PageText(tackleCard.sections):find("Fishing +5 while equipped", 1, true), "pole card: its bonus")
 check(FFF:GetCollectionCard(6529).status:find("Not collected yet", 1, true), "uncollected tackle card says how it counts")
 
 XpieFFF_DB.settings.journal.page = "collection"
@@ -1041,7 +1059,9 @@ check(XpieFFF_DB.recipes[7752], "a newly learned recipe is collected")
 H.Event("NEW_RECIPE_LEARNED", 2538)
 check(not XpieFFF_DB.recipes[2538], "a recipe without fish isn't")
 local recipeCard = FFF:GetCollectionCard(6290, 7751)
-check(recipeCard.caught and table.concat(recipeCard.lines, "\n"):find("Uses:", 1, true), "recipe card lists the fish it uses")
+check(recipeCard.caught and recipeCard.sections[2].heading == "Uses" and #recipeCard.sections[2].lines > 0, "recipe card lists the fish it uses")
+check(recipeCard.background == "questbg-cooking" and tackleCard.background == "questbg-fishing"
+	and FFF:GetCollectionCard(6291).background == "questbg-fishing", "recipe cards on the cooking parchment, fish and tackle on the fishing one")
 FFF:SetCollectionCategory("recipes")
 check(#H.gridCells == recipeGroups[1].total, "Recipes: the pack's fish recipes")
 H.spellsKnown, H.recipesLearned = {}, {}

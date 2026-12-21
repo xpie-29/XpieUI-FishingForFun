@@ -124,7 +124,7 @@ local function ZoneList(set, mark)
 	local names = {}
 	for mapID in pairs(set) do
 		local name = Map.GetMapName(mapID) or ("map %d"):format(mapID)
-		names[#names + 1] = mark and mark[mapID] and (name .. " |cff33ff33*|r") or name
+		names[#names + 1] = mark and mark[mapID] and (name .. " *") or name
 	end
 	table.sort(names)
 	return table.concat(names, ", ")
@@ -144,26 +144,30 @@ function FFF:GetJournalOverview()
 	return lines
 end
 
--- Detail text for one fish, as an array of lines.
+-- Detail for one fish, as the sections of its journal card (XpieUI: Core's GuideCard): { heading, lines },
+-- the first without a heading. A line is text, or { text = ..., muted = true } for a side note. No color
+-- codes: the card's parchment colors the text.
 function FFF:GetJournalDetail(itemID)
 	local fish = self.fish[itemID]
 	local entry = self.db.collection[itemID]
 	local record = self.db.records[itemID]
-	local lines = {}
+	local sections = { { lines = {} } }
+	local lines = sections[1].lines
 	local function Add(text)
 		lines[#lines + 1] = text
 	end
+	local function Muted(text)
+		lines[#lines + 1] = { text = text, muted = true }
+	end
 	local function Heading(text)
-		if #lines > 0 then
-			Add(" ")
-		end
-		Add("|cffffd100" .. text .. "|r")
+		sections[#sections + 1] = { heading = text, lines = {} }
+		lines = sections[#sections].lines
 	end
 
 	if entry and entry.count > 0 then
 		Add(L["Caught %d times. First caught %s."]:format(entry.count, Format.Date(entry.first)))
 	else
-		Add("|cff999999" .. L["Not caught yet."] .. "|r")
+		Muted(L["Not caught yet."])
 	end
 
 	local min, max = self.GetWeightRange(itemID)
@@ -178,7 +182,7 @@ function FFF:GetJournalDetail(itemID)
 		Add(place and L["%s in %s on %s"]:format(self.FormatWeight(best.w), place, Format.Date(best.t))
 			or L["%s on %s"]:format(self.FormatWeight(best.w), Format.Date(best.t)))
 		if best.char then
-			Add("|cff999999" .. L["Caught by %s"]:format(best.char) .. "|r")
+			Muted(L["Caught by %s"]:format(best.char))
 		end
 		local zones = {}
 		for mapID, zoneBest in pairs(record.zones) do
@@ -216,10 +220,10 @@ function FFF:GetJournalDetail(itemID)
 		Add(L["Also caught by you in: %s"]:format(ZoneList(extra)))
 	end
 	if not next(seeded) and not next(extra) and not (fish and fish.hint) then
-		Add("|cff999999" .. L["Unknown. Your catches will fill this in."] .. "|r")
+		Muted(L["Unknown. Your catches will fill this in."])
 	end
 	if next(learned) and next(seeded) then
-		Add("|cff999999" .. L["|cff33ff33*|r you've caught it here"] .. "|r")
+		Muted(L["* you've caught it here"])
 	end
 	if fish and fish.when and WHEN[fish.when] then
 		Add(L["When: %s"]:format(WHEN[fish.when]))
@@ -232,7 +236,7 @@ function FFF:GetJournalDetail(itemID)
 	if #spots > 0 then
 		Heading(L["Your best spots"])
 		for _, spot in ipairs(spots) do
-			Add(("%s  |cff999999%d|r"):format(spot.name, spot.count))
+			Add(L["%s: %d"]:format(spot.name, spot.count))
 		end
 	end
 
@@ -243,8 +247,11 @@ function FFF:GetJournalDetail(itemID)
 		end
 	end
 	if pools > 0 then
-		Add(L["Caught from fishing pools: %d"]:format(pools))
+		table.insert(sections[1].lines, L["Caught from fishing pools: %d"]:format(pools))
 	end
-	return lines
+	if #sections[1].lines == 0 then
+		table.remove(sections, 1)
+	end
+	return sections
 end
 
