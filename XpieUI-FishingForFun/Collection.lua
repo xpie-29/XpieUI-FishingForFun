@@ -283,10 +283,11 @@ function FFF:ScanTackle()
 	end
 end
 
--- Tooltip lines for a fish you haven't caught (a caught fish shows its own item tooltip).
+-- Tooltip lines for a fish you haven't caught (a caught fish shows its own item tooltip). No "click" hint:
+-- slots open their card on click without saying so (immersion).
 function FFF:GetMysteryTooltip(itemID, kind)
 	if kind == "tackle" or kind == "recipe" then
-		return { kind == "tackle" and L["Not collected yet"] or L["Not known yet"], L["Click for its card"] }
+		return { kind == "tackle" and L["Not collected yet"] or L["Not known yet"] }
 	end
 	local lines = { L["Not caught yet"] }
 	local zones = 0
@@ -298,7 +299,6 @@ function FFF:GetMysteryTooltip(itemID, kind)
 	elseif zones > 1 then
 		lines[#lines + 1] = L["Lives in %d waters."]:format(zones)
 	end
-	lines[#lines + 1] = L["Click for its card"]
 	return lines
 end
 
@@ -563,14 +563,12 @@ local function SlotOnEnter(cell, data)
 		elseif not data.caught then
 			GameTooltip:AddLine(L["Not caught yet"], 1, 0.82, 0)
 		end
-		GameTooltip:AddLine(L["Click for its card"], 0.4, 0.73, 1)
 	else
 		local lines = FFF:GetMysteryTooltip(data.item, data.tackle and "tackle" or data.recipe and "recipe" or "fish")
 		GameTooltip:SetText(lines[1], 1, 1, 1)
-		for i = 2, #lines - 1 do
+		for i = 2, #lines do
 			GameTooltip:AddLine(lines[i], 1, 1, 1)
 		end
-		GameTooltip:AddLine(lines[#lines], 0.4, 0.73, 1)
 	end
 	GameTooltip:Show()
 end

@@ -307,7 +307,9 @@ local function Tooltip(id)
 	return table.concat(t.lines, "\n")
 end
 local tip = Tooltip(6303)
-check(tip:find("Personal best: 1.94 lb (Elwynn Forest, " .. os.date("%d/%m/%Y", H.clock) .. ")", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
+check(tip:find("Personal best: 1.94 lb (Elwynn Forest)", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
+check(not tip:find("Fishing For Fun", 1, true) and not tip:find(os.date("%d/%m/%Y", H.clock), 1, true),
+	"no addon title or real-world date in the tooltip (immersion)")
 tip = Tooltip(13422)
 check(tip:find("Weight range: 3.00 lb to 35.00 lb", 1, true) and tip:find("Times caught: 0", 1, true)
 	and not tip:find("Personal best", 1, true), "uncaught fish tooltip: " .. tip)
@@ -737,7 +739,7 @@ check(XpieFFF_DB.settings.oneKey == "SPACE", "arguments pass through: /xui fffKe
 H.Xui("")
 check(H.openedCategory == XPIEUI_PAGE, "bare /xui opens the XpieUI page")
 H.Xui("list")
-check(ChatHas("/xui fff - XpieUI: Fishing For Fun"), "/xui list lists the XpieUI addons")
+check(ChatHas("/xui fff - Fishing For Fun") and not ChatHas("XpieUI: Fishing For Fun"), "/xui list lists the XpieUI addons, by name only")
 H.chat = {}
 H.Xui("nosuchaddon")
 check(ChatHas("/xui fff - "), "an unknown name lists them too")
@@ -788,8 +790,8 @@ local missingID
 for _, e in ipairs(items) do if not e.caught then missingID = e.item end end
 check(#FFF:GetCollectionItems("classic", "all", true, true, "fish" .. missingID) == 0, "search never finds an uncaught fish (no spoilers)")
 local mystery = FFF:GetMysteryTooltip(missingID)
-check(mystery[1] == "Not caught yet" and mystery[2]:find("Lives in", 1, true) and mystery[#mystery]:find("Click for its card", 1, true),
-	"uncaught tooltip: not caught, where it lives, click hint: " .. table.concat(mystery, " | "))
+check(mystery[1] == "Not caught yet" and mystery[2]:find("Lives in", 1, true) and not table.concat(mystery, " "):find("Click", 1, true),
+	"uncaught tooltip: not caught, where it lives, no click hint: " .. table.concat(mystery, " | "))
 local cardInfo = FFF:GetCollectionCard(missingID)
 check(cardInfo.title == "???" and cardInfo.icon == 134400 and not cardInfo.caught, "uncaught card stays a mystery")
 check(FFF:GetCollectionCard(6291).title == "Fish6291", "caught card has the fish's name")
@@ -810,7 +812,7 @@ check(cellCaught.Name.text == "Fish6291" and cellMissing.Name.text == "", "caugh
 cellMissing.scripts.OnEnter(cellMissing)
 check(H.tooltip[1] == "Not caught yet", "hovering an uncaught slot")
 cellCaught.scripts.OnEnter(cellCaught)
-check(H.tooltip[1] == "item:6291" and H.tooltip[2] == "Click for its card", "hovering a caught slot: its item tooltip + hint")
+check(H.tooltip[1] == "item:6291" and H.tooltip[2] == nil, "hovering a caught slot: just its item tooltip, no click hint")
 cellCaught.scripts.OnClick(cellCaught)
 check(XpieFFF_FishCard and XpieFFF_FishCard:IsShown(), "clicking opens its card")
 for _, row in ipairs(H.listRows) do

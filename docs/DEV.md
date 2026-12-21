@@ -200,7 +200,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Nothing is announced in chat: new fish and personal bests show in the collection and the tooltips only
   (Jeremy, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
-  weight range and times caught, on pack fish and on any fish you've caught. Dates are DD/MM/YYYY.
+  weight range and times caught, on pack fish and on any fish you've caught. No real-world dates or addon title.
 - **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
   journal shows each fish's best spots and, with nothing selected, your top spots. Character schema 2
   backfills them from that character's saved sessions. Subzone names are the client's localized text (the
@@ -263,7 +263,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 3. Keep fishing until you land a heavier one of a species you've caught: its personal best goes up.
 4. Click that fish in the Collection: its card has the caught count, first-caught date, personal best.
    The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
-5. Hover the fish in your bags: the tooltip shows the **XpieUI: Fishing For Fun** lines. Hover a fish
+5. Hover the fish in your bags: the tooltip shows our lines (after a blank line, no addon title). Hover a fish
    you haven't caught (Auction House or a link): weight range and "Times caught 0". Junk shows nothing.
 6. `/reload`: the journal, records and tooltips still have everything.
 7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with
@@ -311,8 +311,8 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
       **Please check:** open Cooking once, then the Collection's Recipes. Fish recipes you know should
       show as known. If they don't, `/dump C_SpellBook.IsSpellKnown(7751)` with Brilliant Smallfish
       known tells me which of the two checks works.
-    - Hover an uncaught slot: "Not caught yet / Lives in N waters / Click for its card". Hover a caught one:
-      its normal item tooltip (with our lines) plus "Click for its card".
+    - Hover an uncaught slot: "Not caught yet / Lives in N waters". Hover a caught one: its normal item
+      tooltip (with our lines). No "click" hint either way.
     - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape
       closes it; so does leaving the tab.
     - Search only finds fish you've caught. The filter button (top right) toggles Caught / Not caught yet.
