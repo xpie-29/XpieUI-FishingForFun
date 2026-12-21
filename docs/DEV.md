@@ -147,6 +147,6 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   The defaults (1 and 10 yd) don't reach the bobber. `UnitName("softinteract")` returns "Fishing Bobber",
   but `UnitExists("softinteract")` is false for game objects.
 - `UnitPosition("player")` returns y, x, z, instanceID in yards in the open world.
-
-**Still to check:** the leave distance feel (100 yd to start), that Space can no longer get stuck in water, and whether
-`Bindings.xml` entries land under AddOns without a `category` attribute.
+- The full Phase 1 loop: casting and reeling with the key, the action bar and right-click, swimming with Space,
+  repositioning, and fishing mode ending with the chat summary when riding away. A 100 yd leave distance feels
+  right as the default.
