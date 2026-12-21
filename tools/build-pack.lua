@@ -2,7 +2,7 @@
 --
 --   luajit tools/build-pack.lua classic
 --
--- Run from the repo root after tools/fetch-wago.ps1 has saved the exports in references/wago/.
+-- Run from the repo root after XpieUI-Core's tools/fetch-wago.ps1 has saved the exports in references/wago/.
 -- Checks:
 --   - every item ID exists in the client and its enUS name matches the source
 --   - warns when an item isn't one of the game's "Fish" food types (Item.ItemPetFoodID = 2)
@@ -32,60 +32,14 @@ local function Warn(fmt, ...)
 	io.stderr:write("warning: " .. fmt:format(...) .. "\n")
 end
 
--- CSV with quoted fields ("" escapes a quote). wago.tools exports have no embedded newlines
--- in the columns read here.
-local function ParseLine(line)
-	local fields, i, n = {}, 1, #line
-	while i <= n + 1 do
-		if line:sub(i, i) == '"' then
-			local parts, j = {}, i + 1
-			while j <= n do
-				local c = line:sub(j, j)
-				if c == '"' then
-					if line:sub(j + 1, j + 1) == '"' then
-						parts[#parts + 1] = '"'
-						j = j + 2
-					else
-						j = j + 1
-						break
-					end
-				else
-					parts[#parts + 1] = c
-					j = j + 1
-				end
-			end
-			fields[#fields + 1] = table.concat(parts)
-			i = j + 1
-		else
-			local j = line:find(",", i, true) or n + 1
-			fields[#fields + 1] = line:sub(i, j - 1)
-			i = j + 1
-		end
-	end
-	return fields
-end
-
--- Reads a CSV into rows keyed by column name. keep(id, line) can skip lines before parsing.
+-- Client-table CSVs, read with the XpieUI family's reader (XpieUI-Core's tools/csv/csv.lua; the core is
+-- found next to this repo, or at XPIEUI_CORE). keep(line) can skip lines before parsing.
+local coreEnv = os.getenv("XPIEUI_CORE")
+local core = dofile(coreEnv and coreEnv ~= "" and (coreEnv:gsub("\\", "/") .. "/tools/core-path.lua")
+	or "../XpieUI-Core/tools/core-path.lua")(".")
+local CSV = dofile(core .. "/tools/csv/csv.lua")
 local function ReadCSV(file, keep)
-	local f = io.open(WAGO .. file, "r")
-	if not f then
-		io.stderr:write(("missing %s%s: run tools/fetch-wago.ps1 first\n"):format(WAGO, file))
-		os.exit(1)
-	end
-	local header = ParseLine(f:read("*l"))
-	local rows = {}
-	for line in f:lines() do
-		if not keep or keep(line) then
-			local fields = ParseLine(line)
-			local row = {}
-			for c, name in ipairs(header) do
-				row[name] = fields[c]
-			end
-			rows[#rows + 1] = row
-		end
-	end
-	f:close()
-	return rows
+	return CSV.Read(WAGO .. file, keep)
 end
 
 local source = dofile(("tools/packs/%s.lua"):format(packName))

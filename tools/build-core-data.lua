@@ -1,4 +1,4 @@
--- Builds the core's generated data from the client tables (references/wago/, see fetch-wago.ps1):
+-- Builds the core's generated data from the client tables (references/wago/, from XpieUI-Core's fetch-wago.ps1):
 --
 --   luajit tools/build-core-data.lua
 --
@@ -25,57 +25,14 @@
 -- Nothing here is fish data, so it lives in the core.
 local WAGO = "references/wago/"
 
-local function ParseLine(line)
-	local fields, i, n = {}, 1, #line
-	while i <= n + 1 do
-		if line:sub(i, i) == '"' then
-			local parts, j = {}, i + 1
-			while j <= n do
-				local c = line:sub(j, j)
-				if c == '"' then
-					if line:sub(j + 1, j + 1) == '"' then
-						parts[#parts + 1] = '"'
-						j = j + 2
-					else
-						j = j + 1
-						break
-					end
-				else
-					parts[#parts + 1] = c
-					j = j + 1
-				end
-			end
-			fields[#fields + 1] = table.concat(parts)
-			i = j + 1
-		else
-			local j = line:find(",", i, true) or n + 1
-			fields[#fields + 1] = line:sub(i, j - 1)
-			i = j + 1
-		end
-	end
-	return fields
-end
-
+-- Client-table CSVs, read with the XpieUI family's reader (XpieUI-Core's tools/csv/csv.lua; the core is
+-- found next to this repo, or at XPIEUI_CORE). keep(line) can skip lines before parsing.
+local coreEnv = os.getenv("XPIEUI_CORE")
+local core = dofile(coreEnv and coreEnv ~= "" and (coreEnv:gsub("\\", "/") .. "/tools/core-path.lua")
+	or "../XpieUI-Core/tools/core-path.lua")(".")
+local CSV = dofile(core .. "/tools/csv/csv.lua")
 local function ReadCSV(file, keep)
-	local f = io.open(WAGO .. file, "r")
-	if not f then
-		io.stderr:write(("missing %s%s: run tools/fetch-wago.ps1 first\n"):format(WAGO, file))
-		os.exit(1)
-	end
-	local header = ParseLine(f:read("*l"))
-	local rows = {}
-	for line in f:lines() do
-		if not keep or keep(line) then
-			local fields = ParseLine(line)
-			local row = {}
-			for c, name in ipairs(header) do
-				row[name] = fields[c]
-			end
-			rows[#rows + 1] = row
-		end
-	end
-	f:close()
-	return rows
+	return CSV.Read(WAGO .. file, keep)
 end
 
 local SPELL_EFFECT_APPLY_AURA = "6"
