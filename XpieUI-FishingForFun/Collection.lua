@@ -38,6 +38,7 @@ local ItemCache = XpieUI:Lib("ItemCache", 1)
 local CollectionGrid = XpieUI:Lib("CollectionGrid", 1)
 local RankBar = XpieUI:Lib("RankBar", 1)
 local ProfessionTab = XpieUI:Lib("ProfessionTab", 1)
+local GuideCard = XpieUI:Lib("GuideCard", 1)
 
 local FISHING_SKILL_LINE = 356
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
@@ -61,7 +62,6 @@ local PORTRAIT_X, PORTRAIT_Y, PORTRAIT_RADIUS = 26, -24, 31
 -- (crafting.xml: ProfessionsGearSlotTemplate item buttons, 37 square, TOPRIGHT -26, -31, 5 apart).
 local CATEGORY_SIZE, CATEGORY_RIGHT, CATEGORY_TOP, CATEGORY_GAP = 37, -26, -31, 5
 local CARD_WIDTH = 320
-local GRAY = "|cff999999"
 local MYSTERY = "???"
 
 local CATEGORIES = {
@@ -402,14 +402,18 @@ function FFF:GetRecipeItems(packId, expansion, showKnown, showMissing, search)
 	return items
 end
 
--- The card: { title, icon, caught, status, lines }. recipe: the recipe spell, for a Recipes card.
+-- The card, a page for XpieUI: Core's GuideCard: { title, icon, caught, status, background, sections }
+-- (sections as GetJournalDetail's). Fish and tackle are on the fishing parchment, recipes on the
+-- cooking one (Blizzard's profession quest backgrounds). recipe: the recipe spell, for a Recipes card.
+local FISHING_PAGE, COOKING_PAGE = "questbg-fishing", "questbg-cooking"
+
 function FFF:GetCollectionCard(itemID, recipe)
 	if recipe then
 		local known = self.db.recipes[recipe]
-		local lines = { L["Cooking, %s"]:format(ExpansionName(self.COOKING_RECIPES[recipe].expansion)), L["Uses:"] }
+		local uses = {}
 		for _, fish in ipairs(RecipeFish(self.COOKING_RECIPES[recipe])) do
 			-- A fish you haven't caught stays a mystery here too.
-			lines[#lines + 1] = "  " .. (IsCaught(fish) and (ItemName(fish) or "") or MYSTERY)
+			uses[#uses + 1] = IsCaught(fish) and (ItemName(fish) or "") or MYSTERY
 		end
 		local shown = known or Revealed()
 		return {
@@ -418,7 +422,11 @@ function FFF:GetCollectionCard(itemID, recipe)
 			caught = known ~= nil,
 			status = known and L["Known since %s"]:format(Format.Date(known))
 				or L["Not known yet. It counts once one of your characters learns it."],
-			lines = lines,
+			background = COOKING_PAGE,
+			sections = {
+				{ lines = { L["Cooking, %s"]:format(ExpansionName(self.COOKING_RECIPES[recipe].expansion)) } },
+				{ heading = L["Uses"], lines = uses },
+			},
 		}
 	end
 	local tackle = self.TACKLE and self.TACKLE[itemID]
@@ -447,21 +455,26 @@ function FFF:GetCollectionCard(itemID, recipe)
 			caught = have ~= nil,
 			status = have and L["Collected %s"]:format(Format.Date(have))
 				or L["Not collected yet. It counts once it's in your bags, worn, or in your bank."],
-			lines = shown and lines or {}, -- its bonus would give it away
+			background = FISHING_PAGE,
+			sections = shown and { { lines = lines } } or {}, -- its bonus would give it away
 		}
 	end
 	local caught = IsCaught(itemID)
-	local lines = self:GetJournalDetail(itemID)
+	local sections = self:GetJournalDetail(itemID)
 	if not caught then
 		-- GetJournalDetail starts with "Not caught yet"; the status line says it.
-		lines = { unpack(lines, 2) }
+		table.remove(sections[1].lines, 1)
+		if #sections[1].lines == 0 and not sections[1].heading then
+			table.remove(sections, 1)
+		end
 	end
 	return {
 		title = (caught or Revealed()) and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
 		icon = (caught or Revealed()) and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 		caught = caught,
 		status = not caught and L["Not caught yet. Land one to turn this card over."] or nil,
-		lines = lines,
+		background = FISHING_PAGE,
+		sections = sections,
 	}
 end
 
@@ -739,26 +752,10 @@ end
 -- Card
 ---------------------------------------------------------------------------
 
+-- A field-guide page (XpieUI: Core's GuideCard) beside the Fishing window.
 local function CreateCard()
-	card = CreateFrame("Frame", "XpieFFF_FishCard", UIParent, "ButtonFrameTemplate")
-	card:SetSize(CARD_WIDTH, 420)
-	card:SetFrameStrata("HIGH")
-	card:SetToplevel(true)
-	ButtonFrameTemplate_HideButtonBar(card)
-	table.insert(UISpecialFrames, "XpieFFF_FishCard")
-
-	card.Status = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	card.Status:SetPoint("TOPLEFT", 70, -34)
-	card.Status:SetPoint("RIGHT", -10, 0)
-	card.Status:SetJustifyH("LEFT")
-
-	card.Text = card.Inset:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	card.Text:SetPoint("TOPLEFT", 10, -10)
-	card.Text:SetPoint("RIGHT", -10, 0)
-	card.Text:SetJustifyH("LEFT")
-	card.Text:SetJustifyV("TOP")
-	card.Text:SetSpacing(3)
-	card:SetScript("OnHide", function()
+	card = GuideCard:Create("XpieFFF_FishCard", CARD_WIDTH)
+	card:HookScript("OnHide", function()
 		state.card = nil
 		Refresh()
 	end)
@@ -774,15 +771,8 @@ function ShowCard(itemID, recipe)
 		CreateCard()
 	end
 	state.card = itemID
-	local info = FFF:GetCollectionCard(itemID, recipe)
-	card:SetTitle(info.title)
-	card:SetPortraitToAsset(info.icon)
-	card.Status:SetText(info.status and (GRAY .. info.status .. "|r") or "")
-	card.Text:SetText(table.concat(info.lines, "\n"))
-	card:ClearAllPoints()
-	card:SetPoint("TOPLEFT", HostFrame(), "TOPRIGHT", 4, 0)
-	card:SetHeight(HostFrame():GetHeight())
-	card:Show()
+	card:SetPage(FFF:GetCollectionCard(itemID, recipe))
+	card:Place(HostFrame())
 	Refresh()
 end
 FFF.ShowFishCard = ShowCard

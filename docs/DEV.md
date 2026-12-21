@@ -308,7 +308,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
       known tells me which of the two checks works.
     - Hover an uncaught slot: "Not caught yet / Lives in N waters". Hover a caught one: its normal item
       tooltip (with our lines). No "click" hint either way.
-    - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape
+    - Click a slot: a card opens to the right of the window: a field-guide page (XpieUI: Core's `GuideCard`). Escape
       closes it; so does leaving the tab.
     - Search only finds fish you've caught. The filter button (top right) toggles Caught / Not caught yet.
     - Open Cooking (or any other profession): no Collection tab. Back to Fishing: it's there again.
@@ -431,3 +431,20 @@ Needs a **full client restart** (a new core file, `Libs\Notify.lua`).
    chat as a plain yellow system line, no "XpieUI: Fishing For Fun:" prefix.
 5. A lure that doesn't go on (optional, hard to cause): a yellow notice in the middle of the screen.
 6. BugSack: no errors.
+
+## In-game test (journal cards: field guide)
+
+The journal's cards are field-guide pages now, XpieUI: Core's new `GuideCard`: a quest-style parchment
+(Blizzard's `questbg-fishing` for fish and tackle, `questbg-cooking` for recipes) with the quest frame's fonts
+and ink colors. Needs a **full client restart** (a new core file).
+
+1. Journal > Collection, click a caught fish: the card opens beside the Fishing window on the fishing
+   parchment. The fish's name heads the page in dark ink; then "Caught N times. First caught <date>.", the
+   weight range, and headed sections: Personal best, Best by zone, Where to find it, Your best spots. Side
+   notes ("Caught by ...", "* you've caught it here") are lighter. Nothing is gold, gray or green on the page.
+2. An uncaught fish: "???" heading, the "Not caught yet. Land one to turn this card over." note under it,
+   then where it lives.
+3. Tackle: the fishing parchment, its kind and bonus. A recipe: the cooking parchment, "Cooking, <expansion>",
+   and a Uses section listing the fish ("???" for ones you haven't caught).
+4. A fish with a lot of text: the mouse wheel scrolls the page.
+5. Escape closes the card; clicking another slot replaces it. BugSack: no errors.

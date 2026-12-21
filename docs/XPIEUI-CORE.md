@@ -95,6 +95,8 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
    **3 built** (branch `core-step3-data`, with the core's `xpie-29/fff-step3-data`): zones and every profession's
    skill line per expansion are the core's data (`Map`, `Professions`; its `tools/build-data.lua`).
    `Data/Zones.lua`, `GetZoneMapID` and `GetMapName` are gone from here.
+   **Journal cards** (branch `journal-guide-cards`, with the core's `xpie-29/fff-guide-card`): the card window is
+   the core's `GuideCard`, a field-guide page on Blizzard's quest parchment. The journal keeps the card's data.
 3. Data: zones and expansions, generalized skill lines.
 
 Each step is a branch and PR in each repo, with `/reload` vs restart noted (adding the core is a restart).
