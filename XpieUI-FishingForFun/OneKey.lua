@@ -289,32 +289,8 @@ function FFF:ToggleFishingMode()
 	self:SetFishingMode(not self:IsFishingModeActive())
 end
 
-local MODIFIERS = { ALT = true, CTRL = true, SHIFT = true, META = true }
-
--- Turns player input like "<shift-f>" or "Shift - Button4" into a binding string
--- ("SHIFT-F", "SHIFT-BUTTON4"). Returns nil if it isn't a usable key: modifiers
--- only, or characters that never appear in key names. "-" itself is MINUS.
-local function NormalizeKey(input)
-	local key = (input or ""):upper():gsub("[<>%[%]\"']", ""):gsub("%s+", "")
-	if key == "" or key:find("[^%w%-]") then
-		return nil
-	end
-	local parts = {}
-	for part in key:gmatch("[^%-]+") do
-		parts[#parts + 1] = part
-	end
-	local main = parts[#parts]
-	if not main or MODIFIERS[main] then
-		return nil
-	end
-	for i = 1, #parts - 1 do
-		if not MODIFIERS[parts[i]] then
-			return nil
-		end
-	end
-	return table.concat(parts, "-")
-end
-FFF.NormalizeKey = NormalizeKey
+-- "<shift-f>" -> "SHIFT-F"; nil if it isn't a usable key (XpieUI: Core's Keys lib).
+local NormalizeKey = XpieUI:Lib("Keys", 1).NormalizeKey
 
 -- Stores the key. Returns the stored key, false when cleared, or nil when invalid.
 function FFF:SetFishingKey(input)

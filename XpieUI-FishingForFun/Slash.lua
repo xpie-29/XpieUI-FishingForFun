@@ -1,9 +1,10 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Format = XpieUI:Lib("Format", 1)
 
 -- Key Bindings UI labels for Bindings.xml.
-BINDING_HEADER_XPIEFFF = FFF.DISPLAY_NAME
+BINDING_HEADER_XPIEFFF = FFF.title
 BINDING_NAME_XPIEFFF_TOGGLE_MODE = L["Toggle fishing mode"]
 BINDING_NAME_XPIEFFF_TOGGLE_LOG = L["Show or hide the fishing log"]
 BINDING_NAME_XPIEFFF_TOGGLE_JOURNAL = L["Show or hide the journal"]
@@ -28,7 +29,7 @@ function commands.log()
 end
 
 function commands.options(arg)
-	FFF:OpenOptions(arg)
+	FFF:OpenSettings(arg)
 end
 commands.config = commands.options
 
@@ -75,7 +76,8 @@ function commands.distance(arg)
 	FFF:Print(L["Fishing mode ends when you move %d yards from your last cast."]:format(FFF.db.settings.leaveDistance))
 end
 
--- Dev-only readout for checking API behavior in game. Not localized on purpose.
+-- Dev-only readout for checking API behavior in game, and this addon's own debug output (the
+-- XpieUI page's Debug switch, or /xui debug, turns it on for every XpieUI addon). Not localized on purpose.
 function commands.debug()
 	FFF.debugMode = not FFF.debugMode
 	FFF:Print("debug " .. (FFF.debugMode and "on" or "off"))
@@ -90,7 +92,7 @@ function commands.debug()
 		"| zone map", tostring(FFF.GetZoneMapID(C_Map.GetBestMapForUnit("player"))))
 	local lure = FFF:GetLure()
 	print("  lure:", lure and ("enchant %d item %s +%d %s"):format(lure.enchant, tostring(lure.item), lure.skill,
-		lure.remaining and FFF.FormatDuration(lure.remaining) or "no timer") or "none",
+		lure.remaining and Format.Duration(lure.remaining) or "no timer") or "none",
 		"| fishing tool slot", tostring(select(2, pcall(C_PaperDollInfo.GetInventorySlotInfo, "FishingToolSlot"))))
 	local base = C_TradeSkillUI.GetProfessionInfoBySkillLineID(356)
 	local auto = FFF:GetAutoLure()
@@ -128,8 +130,11 @@ local function Run(msg, default)
 	handler(arg)
 end
 
--- The XpieUI family's shared command (Libs/XpieUI_Slash.lua): /xui fff opens the settings,
--- /xui fffJournal runs "journal", and so on. /fff stays as a shortcut (bare /fff lists commands).
-XpieUI_Slash:Register("fff", FFF.DISPLAY_NAME, function(msg) Run(msg, "options") end)
+-- The XpieUI family's command (XpieUI: Core's Slash lib, registered by NewAddon): /xui fff opens
+-- the settings, /xui fffJournal runs "journal", and so on. /fff stays as a shortcut (bare /fff lists
+-- commands).
+function FFF:OnSlash(msg)
+	Run(msg, "options")
+end
 SLASH_XPIEFFF1 = "/fff"
 SlashCmdList.XPIEFFF = function(msg) Run(msg, "help") end

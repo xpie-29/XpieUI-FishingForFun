@@ -16,6 +16,8 @@
 -- faint UI-Character-Info-Line-Bounce stripe behind every other row. Labels stay white here (the
 -- stats pane's are gold): gold is for the headers.
 -- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
+-- Text follows the XpieUI font (XpieUI: Core's Style lib: the XpieUI settings page's Font and Text
+-- size), so the log's own sizes are sizes at the default Text size, with its offset added on top.
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
 -- SharedUIPanelTemplates.xml, Blizzard_UIPanels_Game ReputationFrame.xml, and
@@ -42,48 +44,59 @@ local GRAY = "|cff999999"
 
 local frame, scrollView, skillBar, resizeButton, ticker
 
--- One font object each for headers, rows and the skill bar, so a size change reaches every line.
-local fonts = {}
-local function MakeFont(name, template)
-	local font = CreateFont(name)
-	font:CopyFontObject(template)
-	return { object = font, template = template }
-end
-
-fonts.header = MakeFont("XpieFFF_LogHeaderFont", GameFontNormal)
-fonts.text = MakeFont("XpieFFF_LogTextFont", GameFontHighlight)
-fonts.bar = MakeFont("XpieFFF_LogBarFont", GameFontHighlight)
-
 local function LogSettings()
 	return FFF.db.settings.log
 end
 
--- Sizes in use, from settings. Rows and headers are their font plus the line spacing (default 8,
+local function Size(value, low, high, default)
+	return math.min(high, math.max(low, value or default))
+end
+
+-- One font object each for headers, rows and the skill bar, so a size change reaches every line.
+-- Each follows the XpieUI font: headers copy its gold header font (GameFontNormalLarge), rows and the
+-- bar its white body font (GameFontHighlight), at the log's own size (Style:Refresh re-applies them).
+local Style = XpieUI:Lib("Style", 2)
+local fonts = {}
+for key, font in pairs({
+	header = { name = "XpieFFF_LogHeaderFont", role = "header" },
+	text = { name = "XpieFFF_LogTextFont", role = "body" },
+	bar = { name = "XpieFFF_LogBarFont", role = "body" },
+}) do
+	fonts[key] = Style:CreateFont(font.name, font.role, function()
+		-- Before DB_READY there are no settings yet: the default size, 12.
+		local size = FFF.db and FFF.db.settings.log[key .. "Size"]
+		return Size(size, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) - Style:GetBaseSize(font.role)
+	end)
+end
+
+-- A log font's size in use: its setting plus the XpieUI Text size.
+local function FontSize(key)
+	return select(2, fonts[key]:GetFont())
+end
+
+-- Sizes in use, from the fonts. Rows and headers are their font plus the line spacing (default 8,
 -- which gives the Reputation window's 26 px headers at 12 pt); the bar grows with its font.
 local function Metrics()
 	local log = LogSettings()
-	local function Size(value, low, high, default)
-		return math.min(high, math.max(low, value or default))
-	end
 	local spacing = Size(log.lineSpacing, FFF.LOG_SPACING_MIN, FFF.LOG_SPACING_MAX, 8)
 	local m = {
-		header = math.max(16, Size(log.headerSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + spacing + 6),
-		row = Size(log.textSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + spacing,
-		bar = math.max(16, Size(log.barSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + 6),
+		header = math.max(16, FontSize("header") + spacing + 6),
+		row = FontSize("text") + spacing,
+		bar = math.max(16, FontSize("bar") + 6),
 		-- The spot title sits below the bar (and the portrait circle) and uses the header font.
-		title = Size(log.headerSize, FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX, 12) + 6,
+		title = FontSize("header") + 6,
 	}
 	m.titleTop = BAR_TOP + math.max(22, m.bar + 4) + 4
 	return m
 end
 
-local FormatDuration = FFF.FormatDuration
+local FormatDuration = XpieUI:Lib("Format", 1).Duration
+local ItemCache = XpieUI:Lib("ItemCache", 1)
 
 local function ItemText(itemID)
-	local name = C_Item.GetItemNameByID(itemID)
+	local name = ItemCache:Name(itemID)
 	if not name then
-		-- Not cached yet; ITEM_INFO_RECEIVED refreshes the window.
-		C_Item.RequestLoadItemDataByID(itemID)
+		-- Not cached yet; core.ITEMS_LOADED refreshes the window.
 		return ("item:%d"):format(itemID)
 	end
 	local quality = C_Item.GetItemQualityByID(itemID)
@@ -324,7 +337,7 @@ local function CreateSkillBar(parent)
 	bar.border:SetPoint("BOTTOMRIGHT", 2, -2)
 
 	bar.text = bar:CreateFontString(nil, "OVERLAY")
-	bar.text:SetFontObject(fonts.bar.object)
+	bar.text:SetFontObject(fonts.bar)
 	bar.text:SetPoint("CENTER", 0, 0)
 	return bar
 end
@@ -366,7 +379,7 @@ local function InitHeader(header, data)
 		header.Middle:SetPoint("TOPLEFT", header.Left, "TOPRIGHT")
 		header.Middle:SetPoint("BOTTOMRIGHT", header.Right, "BOTTOMLEFT")
 		header.Name = header:CreateFontString(nil, "OVERLAY")
-		header.Name:SetFontObject(fonts.header.object)
+		header.Name:SetFontObject(fonts.header)
 		header.Name:SetJustifyH("LEFT")
 		header.Name:SetWordWrap(false)
 		header.Name:SetPoint("LEFT", 10, 0)
@@ -387,7 +400,7 @@ end
 
 local function RowText(row, justify)
 	local text = row:CreateFontString(nil, "OVERLAY")
-	text:SetFontObject(fonts.text.object)
+	text:SetFontObject(fonts.text)
 	text:SetJustifyH(justify)
 	text:SetWordWrap(false)
 	return text
@@ -520,16 +533,18 @@ local function RestorePosition()
 	end
 end
 
--- Applies lock, fonts and sizes from settings. Options.lua calls this when one changes.
+-- Applies lock, fonts and sizes from settings. Options.lua calls this when one changes. The fonts
+-- take their sizes through Style:Refresh, whose core.STYLE_CHANGED lays the log out (below).
 function FFF:ApplyLogSettings()
-	local log = LogSettings()
-	for key, font in pairs(fonts) do
-		local file, _, flags = font.template:GetFont()
-		font.object:SetFont(file, Clamp(log[key .. "Size"], FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX), flags)
-	end
+	Style:Refresh()
+end
+
+-- Lays the log out for the fonts in use: after a log setting changes, or the XpieUI font does.
+local function LayOut()
 	if not frame then
 		return
 	end
+	local log = LogSettings()
 	local m = Metrics()
 	skillBar:SetHeight(m.bar)
 	frame.spotTitle:ClearAllPoints()
@@ -545,6 +560,7 @@ function FFF:ApplyLogSettings()
 	resizeButton:SetShown(not log.locked)
 	Refresh()
 end
+FFF:On("core.STYLE_CHANGED", LayOut)
 
 function FFF:ResetLogWindow()
 	local log = LogSettings()
@@ -624,7 +640,7 @@ local function Create()
 
 	-- Where you're fishing, full width under the bar.
 	frame.spotTitle = frame:CreateFontString(nil, "OVERLAY")
-	frame.spotTitle:SetFontObject(fonts.header.object)
+	frame.spotTitle:SetFontObject(fonts.header)
 	frame.spotTitle:SetJustifyH("CENTER")
 	frame.spotTitle:SetWordWrap(false)
 
@@ -707,5 +723,5 @@ FFF:On("DB_READY", function(self)
 	self:ApplyLogSettings()
 end)
 
-FFF:On("ITEM_INFO_RECEIVED", Refresh)
+FFF:On("core.ITEMS_LOADED", Refresh)
 FFF:On("STATUS_CHANGED", Refresh)

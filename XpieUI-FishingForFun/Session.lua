@@ -18,6 +18,7 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Format = XpieUI:Lib("Format", 1)
 
 local TICK_SECONDS = 1
 local ticker
@@ -133,7 +134,7 @@ local function PrintSummary(s)
 		fish = fish + c.qty
 	end
 	FFF:Print(L["You stopped fishing. This session was %s and you caught %d fish."]:format(
-		FFF.FormatDuration(s.ended - s.start), fish))
+		Format.Duration(s.ended - s.start), fish))
 end
 
 function FFF:EndSession(reason)

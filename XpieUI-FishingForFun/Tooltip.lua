@@ -7,13 +7,9 @@
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
+local Format = XpieUI:Lib("Format", 1)
 
 local HEADER_COLOR = { r = 0.2, g = 0.8, b = 1 }
-
--- DD/MM/YYYY everywhere (tooltips, journal).
-function FFF.FormatDate(t)
-	return date("%d/%m/%Y", t)
-end
 
 function FFF.GetMapName(mapID)
 	local info = mapID and C_Map.GetMapInfo(mapID)
@@ -34,8 +30,8 @@ function FFF:GetTooltipLines(itemID)
 		local best = record.best
 		local place = self.GetMapName(best.map)
 		lines[#lines + 1] = { L["Personal best"], place
-			and L["%s (%s, %s)"]:format(self.FormatWeight(best.w), place, self.FormatDate(best.t))
-			or L["%s (%s)"]:format(self.FormatWeight(best.w), self.FormatDate(best.t)) }
+			and L["%s (%s, %s)"]:format(self.FormatWeight(best.w), place, Format.Date(best.t))
+			or L["%s (%s)"]:format(self.FormatWeight(best.w), Format.Date(best.t)) }
 	end
 	local min, max = self.GetWeightRange(itemID)
 	if min then
@@ -54,7 +50,7 @@ local function OnItemTooltip(tooltip, data)
 		return
 	end
 	tooltip:AddLine(" ")
-	tooltip:AddLine(FFF.DISPLAY_NAME, HEADER_COLOR.r, HEADER_COLOR.g, HEADER_COLOR.b)
+	tooltip:AddLine(FFF.title, HEADER_COLOR.r, HEADER_COLOR.g, HEADER_COLOR.b)
 	for _, line in ipairs(lines) do
 		tooltip:AddDoubleLine(line[1], line[2], 1, 0.82, 0, 1, 1, 1)
 	end
