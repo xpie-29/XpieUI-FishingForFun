@@ -5,4 +5,5 @@
 ## Version: @project-version@
 ## Dependencies: XpieUI_FishingForFun
 
+Fish.lua
 Pack.lua
