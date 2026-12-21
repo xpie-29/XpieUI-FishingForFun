@@ -307,8 +307,9 @@ local function Tooltip(id)
 	return table.concat(t.lines, "\n")
 end
 local tip = Tooltip(6303)
-check(tip:find("Personal best: 1.94 lb (Elwynn Forest, " .. os.date("%d/%m/%Y", H.clock) .. ")", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
-check(not tip:find("Fishing For Fun", 1, true), "no addon title in the tooltip (immersion)")
+check(tip:find("Personal best: 1.94 lb (Elwynn Forest)", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
+check(not tip:find("Fishing For Fun", 1, true) and not tip:find(os.date("%d/%m/%Y", H.clock), 1, true),
+	"no addon title or real-world date in the tooltip (immersion)")
 tip = Tooltip(13422)
 check(tip:find("Weight range: 3.00 lb to 35.00 lb", 1, true) and tip:find("Times caught: 0", 1, true)
 	and not tip:find("Personal best", 1, true), "uncaught fish tooltip: " .. tip)

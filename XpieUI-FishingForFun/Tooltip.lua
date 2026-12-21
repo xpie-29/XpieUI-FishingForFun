@@ -1,4 +1,4 @@
--- Item tooltips: our lines on fish items, after a blank line and with no addon title (it breaks immersion). Shown for any fish a pack registers, and for
+-- Item tooltips: our lines on fish items, after a blank line and with no addon title or real-world date (they break immersion). Shown for any fish a pack registers, and for
 -- unregistered fish once caught. Specimen tiers join in Phase 3.
 --
 -- TooltipDataProcessor.AddTooltipPostCall(type, fn) calls fn(tooltip, tooltipData) after the
@@ -8,7 +8,6 @@ local _, ns = ...
 local FFF = ns.FFF
 local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
-local Format = XpieUI:Lib("Format", 1)
 
 -- Lines as { left, right } pairs, or nil when there's nothing to add. Separate from the
 -- tooltip so tests can read it.
@@ -23,9 +22,10 @@ function FFF:GetTooltipLines(itemID)
 	if record and record.best then
 		local best = record.best
 		local place = Map.GetMapName(best.map)
+		-- Where, not when: a real-world date breaks immersion.
 		lines[#lines + 1] = { L["Personal best"], place
-			and L["%s (%s, %s)"]:format(self.FormatWeight(best.w), place, Format.Date(best.t))
-			or L["%s (%s)"]:format(self.FormatWeight(best.w), Format.Date(best.t)) }
+			and L["%s (%s)"]:format(self.FormatWeight(best.w), place)
+			or self.FormatWeight(best.w) }
 	end
 	local min, max = self.GetWeightRange(itemID)
 	if min then
