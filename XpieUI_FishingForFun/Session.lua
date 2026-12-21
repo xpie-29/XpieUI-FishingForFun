@@ -167,6 +167,15 @@ FFF:On("FISHING_START", function(self)
 	self:Fire("SESSION_UPDATED", s)
 end)
 
+-- Something you did for fishing (a press of the fishing key) keeps the session from idling out.
+function FFF:MarkActivity()
+	local s = self.session
+	if s then
+		s.last = time()
+		self:Fire("SESSION_UPDATED", s)
+	end
+end
+
 FFF:On("CATCH", function(self, catch)
 	-- Loot just after fishing ended (e.g. walking off mid-cast) is learned but
 	-- doesn't restart fishing mode.

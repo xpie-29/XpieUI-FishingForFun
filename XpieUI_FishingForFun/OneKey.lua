@@ -56,6 +56,20 @@ local function UpdateCastAction()
 	FFF:Fire("STATUS_CHANGED")
 end
 
+-- Every press of the fishing key is activity (keeps the session from idling out), and a press with
+-- a lure queued is watched until the lure cast starts (Status.lua NoteLurePress). PreClick runs
+-- before the secure action on each press (down and up); only the down counts. Hooking it doesn't
+-- touch the secure action.
+castButton:HookScript("PreClick", function(_, _, down)
+	if not down then
+		return
+	end
+	FFF:MarkActivity()
+	if lureItem and castButton:GetAttribute("type") == "item" then
+		FFF:NoteLurePress(lureItem)
+	end
+end)
+
 -- The lure the next press of the fishing key will apply, or nil.
 function FFF:GetPendingLure()
 	return lureItem

@@ -18,6 +18,11 @@ local L = ns.L
 
 local fishingToolSlot
 local lureAppliedAt -- GetTime() of the last lure you applied (auto-lure waits a moment after one)
+local failedLures = {} -- [itemID] = GetTime() the fishing key last failed to apply it
+local pendingPress     -- { item, at } a press of the fishing key that should start a lure cast
+local lureCasting = false -- a lure cast is in progress
+local FAILED_LURE_SKIP_SECONDS = 300 -- a lure that didn't go on is skipped this long
+local PRESS_CHECK_SECONDS = 2        -- a lure press with no lure cast by then failed
 
 local function PoleSlots()
 	if fishingToolSlot == nil then
@@ -131,7 +136,10 @@ function FFF:GetAutoLure()
 		local skill = (lure.line == nil or lure.line == zoneLine) and lure.skill or 0
 		if skill > 0 and (not best or skill > best.skill) then
 			for _, item in ipairs(lure.items) do
-				if C_Item.GetItemCount(item) > 0 and not C_Item.IsEquippableItem(item) and self:CanUseLure(item) then
+				local failedAt = failedLures[item]
+				local recentlyFailed = failedAt and GetTime() - failedAt < FAILED_LURE_SKIP_SECONDS
+				if not recentlyFailed and C_Item.GetItemCount(item) > 0 and not C_Item.IsEquippableItem(item)
+					and self:CanUseLure(item) then
 					local start, duration = C_Container.GetItemCooldown(item)
 					if not (start and start > 0 and duration and duration > 1.5) then
 						best = { item = item, skill = skill, slot = slot }
@@ -144,6 +152,64 @@ function FFF:GetAutoLure()
 	return best
 end
 
+-- The fishing key was pressed with a lure queued (OneKey.lua). If no lure cast starts within
+-- PRESS_CHECK_SECONDS, the lure didn't go on: say so, skip that lure for a while, and the key
+-- goes back to casting, so it's never stuck on a lure that can't be applied.
+function FFF:NoteLurePress(item)
+	if lureCasting then
+		return -- a press while the lure is going on starts nothing new; not a failure
+	end
+	local press = { item = item, at = GetTime() }
+	pendingPress = press
+	C_Timer.After(PRESS_CHECK_SECONDS, function()
+		if pendingPress ~= press then
+			return
+		end
+		pendingPress = nil
+		failedLures[item] = GetTime()
+		local name = C_Item.GetItemNameByID(item) or ("item:" .. item)
+		self:Print(L["%s didn't go on your pole, so the fishing key casts again. It's skipped for 5 minutes."]:format(name))
+		self:Fire("STATUS_CHANGED")
+	end)
+end
+
+-- A lure cast in progress (UNIT_SPELLCAST_START of a lure's spell, until it stops).
+function FFF:IsApplyingLure()
+	return lureCasting
+end
+
+local function LureSpell(self, spellID)
+	return not self.IsSecret(spellID) and self.LURE_SPELLS[spellID]
+end
+
+function FFF:UNIT_SPELLCAST_START(unit, castGUID, spellID)
+	if LureSpell(self, spellID) then
+		pendingPress = nil
+		lureCasting = true
+		self:Fire("STATUS_CHANGED")
+	end
+end
+
+local function LureCastEnded(self, spellID)
+	if LureSpell(self, spellID) and lureCasting then
+		lureCasting = false
+		self:Fire("STATUS_CHANGED")
+	end
+end
+function FFF:UNIT_SPELLCAST_STOP(unit, castGUID, spellID)
+	LureCastEnded(self, spellID)
+end
+function FFF:UNIT_SPELLCAST_FAILED(unit, castGUID, spellID)
+	LureCastEnded(self, spellID)
+end
+function FFF:UNIT_SPELLCAST_INTERRUPTED(unit, castGUID, spellID)
+	LureCastEnded(self, spellID)
+end
+FFF:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+FFF:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
+FFF:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
+FFF:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
+
 -- Remember which lure item was used, so the log names it exactly (several share one enchant).
 function FFF:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if self.IsSecret(spellID) or not self.dbWritable then
@@ -153,6 +219,8 @@ function FFF:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if not item then
 		return
 	end
+	pendingPress = nil
+	lureCasting = false
 	for enchant, lure in pairs(self.LURE_ENCHANTS) do
 		for _, id in ipairs(lure.items) do
 			if id == item then

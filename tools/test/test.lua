@@ -534,6 +534,43 @@ H.Slash("mode off")
 check(button.attrs.type == "spell", "fishing mode off: back to a plain cast")
 H.bags, H.equipped, H.itemClass[6256] = {}, {}, nil
 
+-- 42. Lure statuses follow what happens: queued, being applied, done; a press that applies nothing
+--     falls back to casting so the key is never stuck
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.mv, H.timers = 37, {}, {}, {}
+H.skills = { [2592] = { professionName = "Classic Fishing", skillLevel = 82, maxSkillLevel = 300, skillModifier = 0 } }
+H.bags, H.equipped = { [6530] = 3 }, { [H.FISHING_TOOL_SLOT] = 6256 } -- Nightcrawlers, plain pole
+FFF = H.Load(root)
+H.Slash("key SPACE")
+H.Slash("mode on")
+local button = H.CastButton()
+local function Status() return Row("Status").right end
+check(button.attrs.item == "item:6530" and Status():find("Lure on next press", 1, true), "queued lure: 'Lure on next press': " .. Status())
+H.clock = H.clock + 120
+check(Status():find("Idle", 1, true), "idle after two minutes")
+H.PressKey()
+check(Status():find("Lure on next press", 1, true), "a key press is activity: no longer idle")
+H.Event("UNIT_SPELLCAST_START", "player", "guid", 8088) -- Nightcrawlers' spell starts
+check(Status():find("Applying lure", 1, true), "the lure cast shows as Applying lure")
+H.PressKey() -- pressed again mid-cast: not a failure
+H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 8088)
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 264, remainingTimeMs = 600000, chargesRemaining = 0, hasExpirationTime = true }
+H.RunTimers()
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), "lure on: ready to cast: " .. Status())
+check(not H.LastChat():find("didn't go on", 1, true), "no failure message for a lure that went on")
+-- Lure runs out; the next press tries again but no lure cast starts (e.g. the game refused it).
+H.enchants = {}
+H.gtime = H.gtime + 10
+H.Event("BAG_UPDATE_DELAYED")
+check(button.attrs.item == "item:6530", "lure gone: queued again")
+H.PressKey()
+H.RunTimers()
+check(H.LastChat():find("didn't go on your pole", 1, true), "a lure that didn't go on is reported")
+check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), "and the key casts again: " .. Status())
+H.Slash("mode off")
+H.bags, H.equipped, H.skills = {}, {}, {}
+
 -- 39. Settings page: registered in Options > AddOns, values reach the log
 H.settingsPages = {}
 FFF = H.Load(root)

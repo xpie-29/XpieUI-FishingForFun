@@ -37,6 +37,8 @@ local function NewFrame(_, name, _, template)
 	f.RegisterUnitEvent = f.RegisterEvent
 	function f:UnregisterEvent(e) self.events[e] = nil end
 	function f:SetScript(k, fn) self.scripts[k] = fn end
+	f.hooks = {}
+	function f:HookScript(k, fn) self.hooks[k] = fn end
 	f.attrs = {}
 	function f:SetAttribute(k, v) self.attrs[k] = v end
 	function f:GetAttribute(k) return self.attrs[k] end
@@ -109,6 +111,13 @@ _G.C_Item = {
 H.bags, H.equipped, H.equippable, H.cooldowns = {}, {}, {}, {}
 _G.GetInventoryItemID = function(_, slot) return H.equipped[slot] end
 _G.C_Container = { GetItemCooldown = function(id) local c = H.cooldowns[id] or { 0, 0 }; return c[1], c[2], true end }
+-- A press of the fishing key: the cast button's PreClick hook on key down (the secure action
+-- itself isn't simulated; tests send the spell events it would cause).
+function H.PressKey()
+	local button = H.CastButton()
+	if button.hooks.PreClick then button.hooks.PreClick(button, "LeftButton", true) end
+	if button.hooks.PreClick then button.hooks.PreClick(button, "LeftButton", false) end
+end
 function H.CastButton()
 	for _, f in ipairs(H.frames) do
 		if f.name == "XpieFFF_CastButton" then return f end

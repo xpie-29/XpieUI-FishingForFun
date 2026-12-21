@@ -92,7 +92,7 @@ end
 local STATUS_COLORS = {
 	ready = "|cff33ff33",   -- green
 	fishing = "|cff4da6ff", -- blue: bobber out
-	lure = "|cff66e0ff",    -- light blue: the next press applies a lure
+	lure = "|cff66e0ff",    -- light blue: a lure going on, or queued for the next press
 	warn = "|cffffd100",    -- yellow: about to end, key released, no key
 	combat = "|cffff4040",  -- red
 	ended = GRAY,
@@ -102,8 +102,8 @@ local IDLE_WARNING_SECONDS = 60  -- idle this long: count down to the timeout
 local AWAY_WARNING_SHARE = 0.5   -- this share of the leave distance away: show the distance
 
 -- The session's state for the Status line, colored. Most important first: combat, swimming or
--- flying (the key is released), bobber out, about to end (moving away, idle), a lure queued, no
--- key set, ready.
+-- flying (the key is released), a lure being applied, bobber out, about to end (moving away, idle),
+-- a lure queued for the next press, no key set, ready.
 function FFF:GetSessionStatus(s)
 	local function Color(kind, text)
 		return STATUS_COLORS[kind] .. text .. "|r"
@@ -118,6 +118,8 @@ function FFF:GetSessionStatus(s)
 		return Color("warn", L["Swimming"])
 	elseif IsFlying() then
 		return Color("warn", L["Flying"])
+	elseif self:IsApplyingLure() then
+		return Color("lure", L["Applying lure"])
 	elseif self.isFishing then
 		return Color("fishing", L["Bobber out"])
 	end
@@ -131,7 +133,7 @@ function FFF:GetSessionStatus(s)
 		return Color("warn", L["Idle, ends in %s"]:format(FormatDuration(math.max(0, self.GetSessionTimeout() - idle))))
 	end
 	if self:GetPendingLure() then
-		return Color("lure", L["Applying lure"])
+		return Color("lure", L["Lure on next press"])
 	elseif not self.db.settings.oneKey then
 		return Color("warn", L["No fishing key set"])
 	end

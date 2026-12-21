@@ -183,8 +183,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   (Session, Catches) with Reputation's header art and +/-: click to collapse, remembered in
   `settings.log.collapsed`. Under the bar, a full-width title in the header font: where you're fishing
   ("Zone: Subzone"; the last catch's spot once the session ended; where you stand with no session).
-  Session: one colored Status line (most important first: in combat, swimming / flying, bobber out, moving
-  away N / 100 yd, idle with a countdown to the timeout, applying lure, no fishing key, ready to cast; after
+  Session: one colored Status line (most important first: in combat, swimming / flying, applying lure (the
+  lure's cast is running), bobber out, moving away N / 100 yd, idle with a countdown to the timeout, lure on
+  next press (auto-lure queued), no fishing key, ready to cast; after
   the session "Ended: moved away / idle / stopped"), then time, casts, fish and fish/hour in two columns,
   then the pole and its own bonus (`Data/Lures.lua` FISHING_GEAR, from equip effects), the lure, and the
   gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
@@ -208,7 +209,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   fishing key applies the best lure in your bags for this zone, and the next press casts. The cast button
   switches to `type=item` + `target-slot=<pole slot>` (SecureActionButtonTemplate uses the item, then sends
   its item-target to that slot). Lures tied to another expansion's line, equippable lures (fishing hats),
-  lures on cooldown and lures your skill is too low for are skipped. Skill requirements come from
+  lures on cooldown and lures your skill is too low for are skipped. A press with a lure queued must start
+  the lure's cast (UNIT_SPELLCAST_START) within 2 s; if not, chat says so, that lure is skipped for 5 minutes
+  and the key casts again, so it's never stuck. Every press of the fishing key counts as session activity. Skill requirements come from
   ItemSparse.RequiredSkill/RequiredSkillRank (`Data/Lures.lua` LURE_REQUIREMENTS): an expansion line
   (Aquadynamic Fish Attractor: Classic Fishing 100) or Fishing itself, 356 (Nightcrawlers: 50). For 356 the
   check uses the higher of what the game reports for 356 and your best expansion line (unverified: `/fff
