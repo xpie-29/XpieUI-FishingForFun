@@ -10,6 +10,9 @@
 --   Session: status (one colored line), then time / casts / fish / fish per hour in two columns,
 --            then the pole and its bonus, the lure and its timer, and the gear bonus
 --   Catches
+-- Label/value rows look like the Character window's stats pane (CharacterStatFrameTemplate,
+-- CharacterFrame.xml 12.1.7): gold labels ending in a colon (STAT_FORMAT), white values on the
+-- right, and a faint UI-Character-Info-Line-Bounce stripe behind every other row.
 -- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
@@ -135,6 +138,13 @@ function FFF:GetSessionStatus(s)
 	return Color("ready", L["Ready to cast"])
 end
 
+-- A stat label: gold, with Blizzard's own "%s:" (STAT_FORMAT) so it reads as a changing value.
+local function Label(text)
+	return "|cffffd100" .. (STAT_FORMAT or "%s:"):format(text) .. "|r" -- the gold of GameFontNormal
+end
+
+local STRIPE_ATLAS, STRIPE_ALPHA = "UI-Character-Info-Line-Bounce", 0.3
+
 -- The log's content: { { id, title, rows = { row, ... } }, ... }. A row is { left, right|nil }, or
 -- { cells = { { left, right }, { left, right } } } for two columns.
 -- Sections with nothing to show are left out, except Session.
@@ -144,8 +154,11 @@ function FFF:GetLogSections()
 	local function Add(left, right)
 		session.rows[#session.rows + 1] = { left = left, right = right }
 	end
-	local function AddPair(left1, right1, left2, right2)
-		session.rows[#session.rows + 1] = { cells = { { left = left1, right = right1 }, { left = left2, right = right2 } } }
+	local function AddStat(label, value)
+		Add(Label(label), value)
+	end
+	local function AddPair(label1, value1, label2, value2)
+		session.rows[#session.rows + 1] = { cells = { { left = Label(label1), right = value1 }, { left = Label(label2), right = value2 } } }
 	end
 	sections[1] = session
 
@@ -154,7 +167,7 @@ function FFF:GetLogSections()
 	if not s then
 		Add(GRAY .. L["No fishing sessions yet. Cast to start one."] .. "|r")
 	else
-		Add(L["Status"], self:GetSessionStatus(s))
+		AddStat(L["Status"], self:GetSessionStatus(s))
 		AddPair(L["Time"], FormatDuration(stats.duration), L["Casts"], tostring(stats.casts))
 		-- Fish per hour needs a minute of data.
 		AddPair(L["Fish"], tostring(stats.fish), L["Fish/hour"], stats.perHour and ("%.0f"):format(stats.perHour) or (GRAY .. "-|r"))
@@ -163,24 +176,25 @@ function FFF:GetLogSections()
 	-- Pole and lure always show; the gear bonus only when there is one.
 	local pole = self:GetPole()
 	if pole then
-		Add(L["Pole: %s"]:format(ItemText(pole.item)), pole.skill > 0 and ("+%d"):format(pole.skill) or nil)
+		AddStat(L["Pole"], pole.skill > 0 and L["%s (+%d)"]:format(ItemText(pole.item), pole.skill) or ItemText(pole.item))
 	else
-		Add(L["Pole"], GRAY .. L["None"] .. "|r")
+		AddStat(L["Pole"], GRAY .. L["None"] .. "|r")
 	end
 	local lure = self:GetLure()
 	if lure then
-		local name = lure.item and ItemText(lure.item) or L["Lure"]
-		Add(L["Lure: %s (+%d)"]:format(name, lure.skill), lure.remaining and FormatDuration(lure.remaining) or nil)
+		local name = L["%s (+%d)"]:format(lure.item and ItemText(lure.item) or L["Lure"], lure.skill)
+		AddStat(L["Lure"], lure.remaining and (name .. "  " .. FormatDuration(lure.remaining)) or name)
 	elseif self:GetPendingLure() then
 		-- Auto-lure: the fishing key's next press applies this one.
-		Add(L["Lure: %s (+%d)"]:format(ItemText(self:GetPendingLure()), self:GetAutoLure() and self:GetAutoLure().skill or 0),
-			GRAY .. L["next press"] .. "|r")
+		local auto = self:GetAutoLure()
+		AddStat(L["Lure"], L["%s (+%d)"]:format(ItemText(self:GetPendingLure()), auto and auto.skill or 0)
+			.. "  " .. GRAY .. L["next press"] .. "|r")
 	else
-		Add(L["Lure"], GRAY .. L["None"] .. "|r")
+		AddStat(L["Lure"], GRAY .. L["None"] .. "|r")
 	end
 	local skill = self:GetFishingSkill()
 	if skill and skill.gear > 0 then
-		Add(L["Gear bonus"], ("+%d"):format(skill.gear))
+		AddStat(L["Gear bonus"], ("+%d"):format(skill.gear))
 	end
 
 	if stats and #stats.byItem > 0 then
@@ -358,7 +372,12 @@ local function InitRow(row, data)
 	if not row.Left then
 		row.Left, row.Right = RowText(row, "LEFT"), RowText(row, "RIGHT")
 		row.Left2, row.Right2 = RowText(row, "LEFT"), RowText(row, "RIGHT")
+		row.Stripe = row:CreateTexture(nil, "BACKGROUND")
+		row.Stripe:SetAtlas(STRIPE_ATLAS)
+		row.Stripe:SetAlpha(STRIPE_ALPHA)
+		row.Stripe:SetAllPoints()
 	end
+	row.Stripe:SetShown(data.stripe == true)
 	if data.cells then
 		-- Two columns split at the middle.
 		PlaceCell(row, row.Left, row.Right, data.cells[1], "LEFT", ROW_INDENT, "CENTER", -COLUMN_GAP / 2)
@@ -386,8 +405,8 @@ local function Refresh()
 		local isCollapsed = collapsed[section.id] == true
 		elements[#elements + 1] = { header = true, id = section.id, title = section.title, collapsed = isCollapsed }
 		if not isCollapsed then
-			for _, row in ipairs(section.rows) do
-				elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells }
+			for i, row in ipairs(section.rows) do
+				elements[#elements + 1] = { left = row.left, right = row.right, cells = row.cells, stripe = i % 2 == 0 }
 			end
 		end
 	end
