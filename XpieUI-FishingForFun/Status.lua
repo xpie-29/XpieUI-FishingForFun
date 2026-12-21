@@ -75,8 +75,38 @@ end
 -- for 356 and your best expansion line. How the game measures that isn't documented; /fff debug
 -- prints both numbers so it can be checked in game.
 local FISHING = 356
-local function LineLevel(line)
+
+-- What the spellbook's profession data says about Fishing (GetProfessions' fourth index): name, rank,
+-- maxRank, skillLine, rankModifier and the 11th return, skillLineName. nil without Fishing.
+function FFF.GetSpellbookFishing()
+	local fish = GetProfessions and select(4, GetProfessions())
+	if not fish then
+		return nil
+	end
+	local name, _, rank, maxRank, _, _, skillLine, modifier, _, _, lineName = GetProfessionInfo(fish)
+	return { name = name, rank = rank, maxRank = maxRank, skillLine = skillLine, modifier = modifier, lineName = lineName }
+end
+
+-- C_TradeSkillUI.GetProfessionInfoBySkillLineID, or nil. Right after a fresh client start it can
+-- answer 0/0 (seen in game 2026-12-21: the log's bar read just "Fishing" until a /reload).
+-- Blizzard's Professions book handles the same case (ProfessionsBookFrameMixin:UpdateRankBar,
+-- Blizzard_ProfessionsBook) by taking rank, maxRank and rankModifier from GetProfessionInfo instead.
+-- That fallback is used here only when it's about this same skill line.
+function FFF.GetSkillLineInfo(line)
 	local info = C_TradeSkillUI.GetProfessionInfoBySkillLineID(line)
+	if info and info.maxSkillLevel and info.maxSkillLevel > 0 then
+		return info
+	end
+	local book = FFF.GetSpellbookFishing()
+	if book and book.skillLine == line and book.maxRank and book.maxRank > 0 then
+		return { professionName = book.lineName or book.name or "", skillLevel = book.rank or 0,
+			maxSkillLevel = book.maxRank, skillModifier = book.modifier or 0 }
+	end
+	return info
+end
+
+local function LineLevel(line)
+	local info = FFF.GetSkillLineInfo(line)
 	return info and info.skillLevel or 0
 end
 
@@ -245,7 +275,7 @@ function FFF:GetFishingSkill()
 	if not line then
 		return nil
 	end
-	local info = C_TradeSkillUI.GetProfessionInfoBySkillLineID(line)
+	local info = FFF.GetSkillLineInfo(line)
 	if not info or not info.maxSkillLevel or info.maxSkillLevel <= 0 then
 		return nil
 	end

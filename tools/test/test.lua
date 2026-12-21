@@ -380,7 +380,28 @@ check(FFF:GetSkillBarText() == "Fishing" and not Row("Gear bonus"), "unknown zon
 H.map = 37
 H.skills[2592].maxSkillLevel = 0
 check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
-H.skills[2592].maxSkillLevel = 300
+-- Fresh client start: the line answers 0/0; the spellbook's Fishing fills in only for the same line.
+H.skills[2592] = { professionName = "", skillLevel = 0, maxSkillLevel = 0, skillModifier = 0 }
+_G.GetProfessions = function() return nil, nil, nil, 4, nil end
+local bookLine = 356
+_G.GetProfessionInfo = function(index)
+	assert(index == 4)
+	return "Fishing", 136245, 119, 300, 0, 0, bookLine, 13, nil, nil, "Classic Fishing"
+end
+check(FFF:GetSkillBarText() == "Fishing", "spellbook data for another line isn't used")
+bookLine = 2592
+check(FFF:GetSkillBarText() == "Classic Fishing 119/300", "0/0 line falls back to the spellbook's Fishing")
+local function DebugPrints()
+	local before = #H.chat
+	H.Slash("debug"); H.Slash("debug")
+	for i = before + 1, #H.chat do
+		if H.chat[i]:find("spellbook Fishing:", 1, true) then return H.chat[i] end
+	end
+end
+check((DebugPrints() or ""):find("line 2592 (Classic Fishing) 119/300 +13", 1, true), "/fff debug prints the spellbook's Fishing")
+_G.GetProfessions, _G.GetProfessionInfo = nil, nil
+check((DebugPrints() or ""):find("none", 1, true), "/fff debug without Fishing in the spellbook")
+H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 46, maxSkillLevel = 300, skillModifier = 14 }
 
 -- 37. The log's title is where you're fishing (the subzone only); spots kept forever in the account
 CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)

@@ -96,6 +96,15 @@ function commands.debug()
 	local auto = FFF:GetAutoLure()
 	print("  Fishing (356) reports level", tostring(base and base.skillLevel), "max", tostring(base and base.maxSkillLevel),
 		"| lure checks use", FFF:GetFishingLevel(356), "| auto-lure next:", auto and auto.item or "none")
+	local map = C_Map.GetBestMapForUnit("player")
+	local expansion = map and FFF.ZONE_EXPANSION[FFF.GetZoneMapID(map)]
+	local zoneLine = expansion and FFF.FISHING_SKILL_LINES[expansion]
+	local direct = zoneLine and C_TradeSkillUI.GetProfessionInfoBySkillLineID(zoneLine)
+	print("  zone line", tostring(zoneLine), "direct lookup:", direct and ("%s/%s"):format(tostring(direct.skillLevel),
+		tostring(direct.maxSkillLevel)) or "nil")
+	local book = FFF.GetSpellbookFishing()
+	print("  spellbook Fishing:", book and ("%s line %s (%s) %s/%s +%s"):format(tostring(book.name), tostring(book.skillLine),
+		tostring(book.lineName), tostring(book.rank), tostring(book.maxRank), tostring(book.modifier)) or "none")
 	local distance = FFF:GetDistanceFromSpot()
 	print("  yards from last cast:", distance and ("%.1f"):format(distance) or "n/a",
 		"/ leave at", FFF.db.settings.leaveDistance)
