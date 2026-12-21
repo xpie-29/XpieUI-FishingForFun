@@ -15,7 +15,7 @@ local options = {
 	title = "XpieUI: Fishing For Fun",
 	needs = 1, -- XpieUI.API 1 is the first core
 	-- Every XpieUI: Core lib these files look up, at the version they need (a test keeps this in step).
-	-- Missing one, or a lib too old: one "needs a newer XpieUI: Core" chat line and the addon stays off.
+	-- Missing one, or a lib too old: the addon stays off (with /xui debug on, debug lines say why).
 	libs = {
 		Addon = 2, Locale = 1, Settings = 1, Format = 1, ItemCache = 1, Keys = 1, Style = 2,
 		Window = 1, StatsList = 1, CollectionGrid = 1, RankBar = 1, ProfessionTab = 1,

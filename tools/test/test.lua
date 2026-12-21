@@ -1189,15 +1189,26 @@ do
 		if name == "XpieUI-Core" then XpieUI.libs.ProfessionTab = nil end
 		return ns
 	end
-	H.chat, XpieFFF = {}, nil -- a restart: the old global is gone
-	local ok, err = pcall(H.Load, { MAIN, PACK })
+	-- XpieUI-Core #10: the "needs a newer XpieUI: Core" line shows only with the family debug switch on
+	-- (no addon name in game otherwise).
+	for _, debug in ipairs({ false, true }) do
+		XpieUI_CoreDB = { debug = debug }
+		H.chat, XpieFFF = {}, nil -- a restart: the old global is gone
+		local ok, err = pcall(H.Load, { MAIN, PACK })
+		check(ok, "an old core loads with no Lua error: " .. tostring(err))
+		check(H.ns["XpieUI-FishingForFun"].FFF == nil and XpieFFF == nil and XpieUI:GetAddon("fff") == nil,
+			"Fishing For Fun stays off")
+		check(SlashCmdList.XPIEFFF == nil and H.FindFrame("XpieFFF_CastButton") == nil, "no slash command or fishing key")
+		local text = table.concat(H.chat, "\n")
+		if debug then
+			check(text:find("needs a newer XpieUI: Core", 1, true) and text:find("ProfessionTab", 1, true),
+				"debug on: debug lines say it needs a newer XpieUI: Core, and which lib: " .. text)
+		else
+			check(#H.chat == 0, "debug off: nothing in chat: " .. text)
+		end
+	end
 	H.LoadAddon = LoadAddon
-	check(ok, "an old core loads with no Lua error: " .. tostring(err))
-	check(H.ns["XpieUI-FishingForFun"].FFF == nil and XpieFFF == nil and XpieUI:GetAddon("fff") == nil,
-		"Fishing For Fun stays off")
-	check(#H.chat == 1 and H.chat[1]:find("XpieUI: Fishing For Fun needs a newer XpieUI: Core.", 1, true),
-		"one chat line says it needs a newer XpieUI: Core")
-	check(SlashCmdList.XPIEFFF == nil and H.FindFrame("XpieFFF_CastButton") == nil, "no slash command or fishing key")
+	XpieUI_CoreDB = nil
 end
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))
