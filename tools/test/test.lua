@@ -428,6 +428,7 @@ do
 	check(page:find("Best specimen: Legendary", 1, true) and page:find("Citations: 3", 1, true), "journal: best specimen and citations")
 	check(PageText(FFF:GetJournalDetail(6303)):find("Citations: 0", 1, true), "a fish with no citation yet shows 0")
 
+
 	-- /fff debug odds
 	H.chat = {}
 	H.Slash("debug odds")
@@ -1044,6 +1045,17 @@ for _, c in ipairs(H.gridCells) do
 	if c.data.caught then fishSub = c.frame.Sub.shown and c.frame.Sub.text:find("Best", 1, true) ~= nil end
 end
 check(fishSub, "a caught fish shows its best weight under its name")
+local function SubText()
+	for _, c in ipairs(H.gridCells) do
+		if c.data.item == 6291 then return c.frame.Sub.text end
+	end
+end
+check(not SubText():find("|c", 1, true), "no tier yet (older catches): the plain color")
+for tier, hex in pairs({ [1] = "|cffffffff", [3] = "|cff0070dd", [5] = "|cffff8000" }) do
+	XpieFFF_DB.records[6291].tier = tier
+	FFF.RefreshJournal()
+	check(SubText() == hex .. "Best 1.50 lb|r", "best line in the best tier's color: " .. tier .. " " .. SubText())
+end
 XpieFFF_DB.collection[6291], XpieFFF_DB.records[6291] = nil, nil
 FFF:SetCollectionCategory("tackle")
 check(#H.gridCells == byKind.all.total, "Equipment: the pack's tackle")

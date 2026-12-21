@@ -479,7 +479,9 @@ Needs XpieUI: Core with `Notify` v2 (core PR #11): merge it and pull the core fi
 3. An Epic (about 1 in 40) or Legendary specimen: the same toast, labeled "Epic specimen: <weight>".
    Legendary only happens in a fish's native waters (about 1 in 300 there).
 4. A fish's tooltip: "Best specimen" in its tier's color, once you've caught one since this change.
-5. The journal card: "Best specimen: <tier>" and "Citations: <n>" under Personal best (citations are
+5. The journal: a fish's "Best <weight>" line under its name is in the color of your best tier for it (white
+   for Common .. orange for Legendary; plain until you've caught one since this change). Its card:
+   "Best specimen: <tier>" and "Citations: <n>" under Personal best (citations are
    Rare or better).
 6. `/fff debug odds`: lines for Uncommon to Legendary, with native-waters and elsewhere odds close to the
    aims (1 in 3, 10, 40, 300; Legendary "never" elsewhere).

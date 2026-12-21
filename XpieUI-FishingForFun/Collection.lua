@@ -502,12 +502,17 @@ end
 local function SlotData(data)
 	local itemID = data.item
 	-- Only a caught fish has a second line (its best weight); tackle and recipes aren't secrets.
+	-- It's in the color of your best specimen tier for that fish (Common white .. Legendary orange);
+	-- the plain color until you've caught one with a tier (Phase 3).
 	local sub
 	if data.caught and not (data.tackle or data.recipe) then
 		local record = FFF.db.records[itemID]
 		local entry = FFF.db.collection[itemID]
 		sub = record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
 			or L["Caught %d"]:format(entry.count)
+		if record and record.tier then
+			sub = FFF.ColorByTier(record.tier, sub)
+		end
 	end
 	data.icon = C_Item.GetItemIconByID(itemID)
 	data.name = ItemName(itemID)
