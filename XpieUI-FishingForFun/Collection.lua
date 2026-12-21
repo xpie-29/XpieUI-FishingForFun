@@ -899,10 +899,33 @@ local function CreatePage(parent)
 	gridView:SetElementInitializer("Button", InitCell)
 	ScrollUtil.InitScrollBoxListWithScrollBar(gridBox, gridBar, gridView)
 
+	-- The first time the page shows, the window (and so both scroll boxes) gets its size only after
+	-- OnShow: lists filled at that moment are laid out at zero size (slots piled up, no names) until the
+	-- next refresh. So the page lays itself out again on the next frame and whenever a box is resized.
+	local relayoutQueued = false
+	local function Relayout()
+		if relayoutQueued then
+			return
+		end
+		relayoutQueued = true
+		C_Timer.After(0, function()
+			relayoutQueued = false
+			Refresh()
+		end)
+	end
+	local function OnBoxSizeChanged(_, width, height)
+		if width and width > 0 and height and height > 0 then
+			Relayout()
+		end
+	end
+	listBox:HookScript("OnSizeChanged", OnBoxSizeChanged)
+	gridBox:HookScript("OnSizeChanged", OnBoxSizeChanged)
+
 	page:SetScript("OnShow", function()
 		FFF:ScanTackle()
 		FFF:ScanRecipes()
 		Refresh()
+		Relayout()
 	end)
 	page:SetScript("OnHide", function()
 		if card then
