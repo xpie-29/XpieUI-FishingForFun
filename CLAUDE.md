@@ -12,7 +12,8 @@ Retail WoW fishing addon (core + per-expansion data packs). Jeremy's personal ad
   Fun. Everywhere else: no addon name in frame titles, tooltip lines or headers, chat prefixes or messages, and no
   "click to..." hints or other addon-style instructions. Word every string the way Blizzard would for a native
   feature. Tell the player things with the core's `Notify` (`Alert`: middle of the screen; `System`: a chat line in
-  the system color), never `FFF:Print`, which carries the branded prefix (slash replies and debug only).
+  the system color); `FFF:Print` is for slash replies and debug only. Exception (Jeremy): an export (`/fff export`)
+  may name the addon in its header, since it identifies where the data came from.
 
 ## XpieUI-Core (family core addon, required dependency)
 
