@@ -223,14 +223,18 @@ end
 
 -- The title under the skill bar: where the session is ("Zone: Subzone", see GetCurrentSpot), or
 -- where you stand when there's no session.
+-- Just the subzone (the zone when there's none): "Zone: Subzone" ran too long for the window.
+-- Where you're fishing; after a session ends, its last catch's spot.
 function FFF:GetLogTitle()
 	local s = self:GetLatestSession()
-	local name = s and self:GetCurrentSpot(s)
-	if not name then
-		local here = self:GetPlayerLocation()
-		name = (here.zoneMap or here.zone) and self.SpotName(here.zoneMap, here.zone, here.subzone)
+	local here = s and s.ended and s.catches[#s.catches] or self:GetPlayerLocation()
+	if not here then
+		return ""
 	end
-	return name or ""
+	if here.subzone and here.subzone ~= "" then
+		return here.subzone
+	end
+	return (here.zoneMap or here.zone) and self.SpotName(here.zoneMap, here.zone) or ""
 end
 
 local function Collapsed()

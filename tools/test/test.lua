@@ -369,9 +369,9 @@ H.skills[2592].maxSkillLevel = 0
 check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
 H.skills[2592].maxSkillLevel = 300
 
--- 37. The log's title is where you're fishing ("Zone: Subzone"); spots kept forever in the account
+-- 37. The log's title is where you're fishing (the subzone only); spots kept forever in the account
 CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
-check(FFF:GetLogTitle() == "Elwynn Forest: Lakeshire", "title: where you're fishing: " .. FFF:GetLogTitle())
+check(FFF:GetLogTitle() == "Lakeshire", "title: where you're fishing: " .. FFF:GetLogTitle())
 local sections = FFF:GetLogSections()
 check(#sections == 2 and sections[1].id == "session" and sections[2].id == "catches", "sections: session, catches (no spot section)")
 H.Slash("log"); FFF:RefreshLog(); H.Slash("log"); H.Slash("log")
@@ -407,13 +407,15 @@ HeaderFrame("session").frame.scripts.OnClick(HeaderFrame("session").frame)
 check(XpieFFF_DB.settings.log.collapsed.session == true, "session collapses too")
 HeaderFrame("session").frame.scripts.OnClick(HeaderFrame("session").frame)
 H.subzone = "Stonewatch Falls"
-check(FFF:GetLogTitle() == "Elwynn Forest: Stonewatch Falls", "walking to a new subzone: the title follows")
+check(FFF:GetLogTitle() == "Stonewatch Falls", "walking to a new subzone: the title follows")
+H.subzone = ""
+check(FFF:GetLogTitle() == "Elwynn Forest", "no subzone: the zone instead: " .. FFF:GetLogTitle())
 H.subzone = "Lakeshire"
 local spot = XpieFFF_DB.spots["37\tLakeshire"]
 check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
 H.Slash("stop")
 H.subzone = "Somewhere Else"
-check(FFF:GetLogTitle() == "Elwynn Forest: Lakeshire", "ended session keeps its last catch's spot as the title")
+check(FFF:GetLogTitle() == "Lakeshire", "ended session keeps its last catch's spot as the title")
 H.subzone = "Lakeshire"
 FFF = H.Load(root)
 CatchWith(6303, 0.5)

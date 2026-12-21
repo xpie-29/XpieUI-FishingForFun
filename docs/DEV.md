@@ -192,7 +192,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   with the fishing icon as portrait, a skill bar where Reputation has its filter dropdown, and sections
   (Session, Catches) with Reputation's header art and +/-: click to collapse, remembered in
   `settings.log.collapsed`. Under the bar, a full-width title in the header font: where you're fishing
-  ("Zone: Subzone"; the last catch's spot once the session ended; where you stand with no session).
+  (the subzone only, or the zone when there is none; the last catch's spot once the session ended; where you stand with no session).
   Session: one colored Status line (most important first: in combat, swimming / flying, applying lure (the
   lure's cast is running), bobber out, moving away N / 100 yd, idle with a countdown to the timeout, lure on
   next press (auto-lure queued), no fishing key, ready to cast; after
@@ -263,7 +263,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     The log reads "Lure: <name> (+N)  next press". Press the key: the lure goes onto the pole (no cursor
     targeting). Press again: you cast. Try with the pole in the fishing tool slot and, if you have one, an old
     pole in the main hand. Turn it off under `/fff options` > Fishing: the key just casts.
-12. The title under the bar reads "Zone: Subzone" and follows you into a new subzone. Open the journal with nothing selected to see your
+12. The title under the bar reads the subzone only and follows you into a new subzone. Open the journal with nothing selected to see your
     all-time top spots, and on a fish for its best spots.
 14. `/xui fff` opens the settings; `/xui fffOptions journal` opens the Fishing Journal page; `/xui fffLog`
     toggles the log; `/xui` alone lists the XpieUI addons. `/fff` still works.
