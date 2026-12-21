@@ -19,7 +19,8 @@ local ACCOUNT_DEFAULTS = {
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
-		announce = true,        -- chat lines for new fish and new personal bests
+		-- announceTo: where new fish and personal bests are announced (Records.lua); unset = your own
+		-- chat window. announce = false (saved before announceTo existed) means off.
 		-- journal: standalone (own window instead of a tab in the Fishing window) and its position;
 		-- page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
 		-- reveal (uncollected items show their icon and name)

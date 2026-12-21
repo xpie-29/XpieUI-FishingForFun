@@ -111,9 +111,11 @@ function commands.export()
 end
 
 function commands.announce()
+	-- Off, or back to your own chat window (Settings picks a group or guild channel).
 	local settings = FFF.db.settings
-	settings.announce = not settings.announce
-	FFF:Print(settings.announce and L["New fish and personal bests are announced in chat."]
+	settings.announceTo = FFF:GetAnnounceTo() == "off" and "self" or "off"
+	settings.announce = nil
+	FFF:Print(settings.announceTo ~= "off" and L["New fish and personal bests are announced in chat."]
 		or L["New fish and personal bests are no longer announced in chat."])
 end
 

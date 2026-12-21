@@ -139,8 +139,22 @@ local function BuildJournal(category, layout)
 		L["Uncollected fish, equipment and recipes show their icon and name, faded. Off: a question mark."])
 
 	Header(layout, L["Chat"])
-	Settings.CreateCheckbox(category, Proxy(category, "ANNOUNCE", Bool, L["Announce new fish and personal bests"], true,
-		GeneralValue("announce")), L["Prints a chat line when you catch a fish new to your collection or beat a personal best."])
+	Settings.CreateDropdown(category, Proxy(category, "ANNOUNCE_TO", Settings.VarType.String, L["Announce new fish and personal bests"], "self",
+		function() return FFF:GetAnnounceTo() end,
+		function(value)
+			FFF.db.settings.announceTo = value
+			FFF.db.settings.announce = nil
+		end),
+		function()
+			local options = Settings.CreateControlTextContainer()
+			options:Add("off", L["Off"])
+			options:Add("self", L["My chat window"])
+			options:Add("PARTY", PARTY or L["Party"])
+			options:Add("INSTANCE_CHAT", INSTANCE_CHAT or L["Instance"])
+			options:Add("GUILD", GUILD or L["Guild"])
+			return options:GetData()
+		end,
+		L["Where a line goes when you catch a fish new to your collection or beat a personal best. Not in a party, instance group or guild right now: your own chat window."])
 end
 
 local function BuildOther(_, layout)

@@ -302,11 +302,28 @@ check(FFF:GetRecord(6303).best.w == 1.94, "records persist")
 
 -- 32. /fff announce off silences new-fish and record lines
 H.Slash("announce")
-check(XpieFFF_DB.settings.announce == false, "announce off")
+check(FFF:GetAnnounceTo() == "off", "announce off")
 chatBefore = #H.chat
 CatchWith(6303, 0.999)
 check(XpieFFF_DB.records[6303].best.w > 1.94 and #H.chat == chatBefore, "record kept silently")
 H.Slash("announce")
+check(FFF:GetAnnounceTo() == "self", "announce back on: your chat window")
+-- 32b. Announce to a group or guild channel (Settings dropdown)
+local announceChoices = {}
+for _, o in ipairs(H.settingsOptions.XPIEFFF_ANNOUNCE_TO) do announceChoices[#announceChoices + 1] = o.value end
+check(table.concat(announceChoices, ",") == "off,self,PARTY,INSTANCE_CHAT,GUILD", "announce choices: no yell, say or global channels")
+H.settings.XPIEFFF_ANNOUNCE_TO.set("GUILD")
+H.inGuild = true
+H.sent = {}
+CatchWith(6303, 1)
+check(#H.sent == 1 and H.sent[1].chatType == "GUILD" and H.sent[1].text:find("New personal best", 1, true)
+	and not H.sent[1].text:find("|cff", 1, true), "personal best goes to guild chat, plain text: " .. tostring(H.sent[1] and H.sent[1].text))
+H.inGuild = false
+chatBefore = #H.chat
+XpieFFF_DB.records[6303].best.w = 0.1 -- so the next one is a personal best
+CatchWith(6303, 0.5)
+check(#H.sent == 1 and #H.chat > chatBefore, "not in a guild: your own chat window instead")
+H.settings.XPIEFFF_ANNOUNCE_TO.set("self")
 H.Slash("stop")
 
 -- 33. Weight curve: min at u=0, max at u=1, half the rolls in the bottom 18%

@@ -54,6 +54,43 @@ local function CharacterName()
 	return realm and realm ~= "" and (name .. "-" .. realm) or name
 end
 
+-- Where new fish and personal bests are announced (settings.announceTo): "off", "self" (your own
+-- chat window), or a chat type other players see: "PARTY", "INSTANCE_CHAT", "GUILD". Addons can send
+-- those three at any time. SAY and YELL outdoors need a key press or click to send
+-- (C_ChatInfo.SendChatMessage, warcraft.wiki.gg), and a catch isn't one, so they aren't offered; nor
+-- are the global channels. Not in that group or guild right now: your own chat window instead.
+-- Saved before the dropdown: announce = false means "off".
+FFF.ANNOUNCE_CHANNELS = { "PARTY", "INSTANCE_CHAT", "GUILD" }
+
+function FFF:GetAnnounceTo()
+	local settings = self.db.settings
+	return settings.announceTo or (settings.announce == false and "off") or "self"
+end
+
+local function CanSend(chatType)
+	if chatType == "PARTY" then
+		return IsInGroup(LE_PARTY_CATEGORY_HOME)
+	elseif chatType == "INSTANCE_CHAT" then
+		return IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
+	elseif chatType == "GUILD" then
+		return IsInGuild()
+	end
+	return false
+end
+
+-- ownText: for your chat window (with the addon's name). chatText: plain, for other players.
+function FFF:Announce(ownText, chatText)
+	local to = self:GetAnnounceTo()
+	if to == "off" then
+		return
+	end
+	if to ~= "self" and CanSend(to) then
+		C_ChatInfo.SendChatMessage(chatText, to)
+	else
+		self:Print(ownText)
+	end
+end
+
 local function ItemLink(itemID)
 	local _, link = C_Item.GetItemInfo(itemID)
 	return link or ("item:%d"):format(itemID)
@@ -154,17 +191,14 @@ FFF:On("CATCH", function(self, catch)
 		return
 	end
 	local previous = Record(catch)
-	local announce = self.db.settings.announce
 	if isNew then
-		if announce then
-			self:Print(L["New fish added to your collection: %s"]:format(ItemLink(catch.item)))
-		end
+		self:Announce(L["New fish added to your collection: %s"]:format(ItemLink(catch.item)),
+			L["New fish for my collection: %s"]:format(ItemLink(catch.item)))
 		self:Fire("NEW_FISH", catch)
 	elseif previous and previous > 0 then
-		if announce then
-			self:Print(L["New personal best: %s at %s (was %s)."]:format(ItemLink(catch.item),
-				self.FormatWeight(catch.weight), self.FormatWeight(previous)))
-		end
+		local text = L["New personal best: %s at %s (was %s)."]:format(ItemLink(catch.item),
+			self.FormatWeight(catch.weight), self.FormatWeight(previous))
+		self:Announce(text, text)
 		self:Fire("NEW_RECORD", catch, previous)
 	end
 end)

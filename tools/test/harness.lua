@@ -380,6 +380,16 @@ _G.date = os.date
 _G.UISpecialFrames = {}
 _G.InCombatLockdown = function() return H.combat == true end
 _G.ClearOverrideBindings = function() H.bindings = {} end
+-- Groups and chat: H.inParty, H.inInstanceGroup, H.inGuild; H.sent = { { text, chatType } }.
+_G.LE_PARTY_CATEGORY_HOME, _G.LE_PARTY_CATEGORY_INSTANCE = 1, 2
+_G.IsInGroup = function(category)
+	if category == 2 then return H.inInstanceGroup == true end
+	return H.inParty == true
+end
+_G.IsInGuild = function() return H.inGuild == true end
+H.sent = {}
+_G.C_ChatInfo = _G.C_ChatInfo or {}
+_G.C_ChatInfo.SendChatMessage = function(text, chatType) H.sent[#H.sent + 1] = { text = text, chatType = chatType } end
 -- The player's own bindings and action bars: H.actionButtons = { { action = slot, bindingAction = cmd } },
 -- H.actions[slot] = { type, id }, H.macroSpells[index] = spellID, H.keyBindings[cmd] = { key1, key2 }.
 H.actionButtons, H.actions, H.macroSpells, H.keyBindings = {}, {}, {}, {}

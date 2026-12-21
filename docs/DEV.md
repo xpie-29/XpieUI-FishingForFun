@@ -182,7 +182,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   `C_Map.GetMapInfo` parents to the zone map (type 3), so records and the journal group by zone.
 - **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
   date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
-  Chat announces a new fish and a new personal best (`/fff announce` toggles it).
+  Chat announces a new fish and a new personal best. Settings > Fishing Journal picks where: off, your own
+  chat window (default), or Party / Instance / Guild (plain text; not in one right now: your own window).
+  `/fff announce` toggles between off and your own window.
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
   weight range and times caught, on pack fish and on any fish you've caught. Dates are DD/MM/YYYY.
 - **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
@@ -317,3 +319,6 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     on those keys breaks after fishing mode ends.
 18. **Closing the log ends fishing mode.** Click the log's close button while fishing: fishing mode ends
     with the usual chat summary.
+19. **Announce channel.** Settings > Fishing Journal > Announce new fish and personal bests: pick Guild (or
+    Party in a group) and beat a personal best: the line appears in that chat for everyone. Leave the
+    group / pick Party while solo: it prints in your own chat window instead.
