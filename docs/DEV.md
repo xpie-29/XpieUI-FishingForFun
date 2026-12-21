@@ -272,9 +272,16 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
     `/reload`.
     - `/xui fffJournal` opens the Fishing window on **Collection**; the bottom tabs read Journal, Collection.
       Switching between them must not resize the window (both 942 wide; minimized mode hides the tabs).
-    - Left: **All waters 0/44** and a zone per water with caught/total; the selected one is highlighted.
-    - Grid: Toy Box-style slots. Caught fish: gold border, name, "Best x lb". Uncaught: dark slot, "???".
-      Columns follow the width.
+    - Same layout as Blizzard's Journal page: the left column (search and filter at its top, every other
+      row striped), Blizzard's own skill bar at the top (showing **Classic Fishing**, not whatever the
+      native page has selected), the expansion dropdown left of it (only "Classic (Vanilla + Cataclysm)"
+      until more packs exist), and Fish / Equipment / Recipes buttons right of it. No counts in the corners.
+    - Fish: **All waters x/44** and a zone per water with caught/total. Toy Box-style slots: caught fish
+      with gold border, name, "Best x lb"; uncaught: dark slot, "???". Columns follow the width.
+    - Equipment: All / Fishing poles / Fishing gear / Lures. Tackle you carry, wear, or have in the bank
+      (open it once) shows collected; the rest keep their names, grayed. Click one: a card with its bonus.
+      Expansions come from the client data (by item ID for old items): tell me anything misplaced.
+    - Recipes: "Recipes are on their way." for now.
     - Hover an uncaught slot: "Not caught yet / Lives in N waters / Click for its card". Hover a caught one:
       its normal item tooltip (with our lines) plus "Click for its card".
     - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape

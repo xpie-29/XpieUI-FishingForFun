@@ -13,6 +13,12 @@
 --   FFF.FISHING_GEAR[itemID] = { skill = n, line = skillLineID|nil }   gear whose equip effect raises
 --     fishing (ItemEffect.TriggerType 1 -> a spell with aura 30 MOD_SKILL on Fishing or one of its
 --     expansion lines): poles (Strong Fishing Pole +5), hats, boots... line nil = all fishing.
+--   FFF.TACKLE[itemID] = { expansion = n, kind = "pole"|"gear"|"lure" }   every fishing pole, fishing
+--     gear and lure item, for the journal's Equipment collection. A pole is Item ClassID 19/Subclass 9
+--     (profession tool) or 2/20 (old fishing pole weapon); other equippable items (InventoryType > 0)
+--     are gear, the rest lures. Expansion: ItemSparse.ExpansionID when it's above 0; old items carry
+--     0 or -3 whatever their expansion, so those go by item ID range instead (IDS_BEFORE: IDs roughly
+--     follow the patch an item was added in). Test items ("[DNT", "[PH]") are left out.
 -- and XpieUI_FishingForFun/Data/Zones.lua:
 --   FFF.ZONE_EXPANSION[uiMapID] = expansionID   for every zone map (0 Classic ... 11 Midnight)
 --   FFF.FISHING_SKILL_LINES[expansionID] = skillLineID   (Classic Fishing, Outland Fishing, ...)
@@ -190,6 +196,56 @@ for _, row in ipairs(ReadCSV("ItemXItemEffect.csv")) do
 	end
 end
 
+-- Expansion and kind of every tackle item.
+-- First item ID of each expansion after Classic (approximate; used only when ExpansionID is 0 or less).
+local IDS_BEFORE = {
+	{ 1, 24300 }, { 2, 36000 }, { 3, 56900 }, { 4, 79000 }, { 5, 108000 }, { 6, 128700 },
+	{ 7, 153000 }, { 8, 175100 }, { 9, 190900 }, { 10, 212500 }, { 11, 235500 },
+}
+local function ExpansionByID(item)
+	local expansion = 0
+	for _, step in ipairs(IDS_BEFORE) do
+		if item >= step[2] then
+			expansion = step[1]
+		end
+	end
+	return expansion
+end
+local tackle = {}
+for item in pairs(gear) do tackle[item] = {} end
+for item in pairs(lureItems) do tackle[item] = {} end
+for _, row in ipairs(ReadCSV("Item.csv", function(line)
+	local class, sub = line:match("^%d+,(%d+),(%d+),")
+	return (class == "19" and sub == "9") or (class == "2" and sub == "20")
+end)) do
+	tackle[tonumber(row.ID)] = tackle[tonumber(row.ID)] or {}
+end
+for _, row in ipairs(ReadCSV("ItemSparse.csv", function(line)
+	return tackle[tonumber(line:match("^(%d+),"))]
+end)) do
+	local item = tonumber(row.ID)
+	local t = tackle[item]
+	local listed = tonumber(row.ExpansionID) or 0
+	t.expansion = listed > 0 and listed or ExpansionByID(item)
+	t.name = row.Display_lang
+	if t.name == "" or t.name:find("[DNT", 1, true) or t.name:find("[PH]", 1, true) or t.name:find("Test", 1, true) then
+		t.skip = true
+	end
+end
+for _, row in ipairs(ReadCSV("Item.csv", function(line)
+	return tackle[tonumber(line:match("^(%d+),"))]
+end)) do
+	local t = tackle[tonumber(row.ID)]
+	local class, sub, slot = row.ClassID, row.SubclassID, tonumber(row.InventoryType) or 0
+	if (class == "19" and sub == "9") or (class == "2" and sub == "20") then
+		t.kind = "pole"
+	elseif slot > 0 then
+		t.kind = "gear"
+	else
+		t.kind = "lure"
+	end
+end
+
 local function SortedKeys(t)
 	local keys = {}
 	for k in pairs(t) do
@@ -235,6 +291,18 @@ for _, item in ipairs(SortedKeys(gear)) do
 end
 lines[#lines + 1] = "}"
 lines[#lines + 1] = ""
+lines[#lines + 1] = "-- [itemID] = { expansion = expansionID, kind = \"pole\" | \"gear\" | \"lure\" }: the Equipment collection"
+lines[#lines + 1] = "FFF.TACKLE = {"
+local tackleCount = 0
+for _, item in ipairs(SortedKeys(tackle)) do
+	local t = tackle[item]
+	if t.kind and t.expansion and not t.skip then
+		lines[#lines + 1] = ("\t[%d] = { expansion = %d, kind = %q }, -- %s"):format(item, t.expansion, t.kind, t.name or "?")
+		tackleCount = tackleCount + 1
+	end
+end
+lines[#lines + 1] = "}"
+lines[#lines + 1] = ""
 lines[#lines + 1] = "-- [itemID] = { line = fishing skill line (356 = Fishing itself), rank = skill needed to use it }"
 lines[#lines + 1] = "FFF.LURE_REQUIREMENTS = {"
 for _, item in ipairs(SortedKeys(requirements)) do
@@ -246,7 +314,7 @@ lines[#lines + 1] = ""
 local f = assert(io.open("XpieUI_FishingForFun/Data/Lures.lua", "wb"))
 f:write(table.concat(lines, "\n"))
 f:close()
-print(("wrote XpieUI_FishingForFun/Data/Lures.lua: %d lure enchants, %d fishing gear items"):format(lureCount, gearCount))
+print(("wrote XpieUI_FishingForFun/Data/Lures.lua: %d lure enchants, %d fishing gear items, %d tackle items"):format(lureCount, gearCount, tackleCount))
 
 -- Zones -> expansion, through UiMap.ContentTuningID -> ContentTuning.ExpansionID.
 local tuningExpansion = {}

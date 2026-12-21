@@ -1,30 +1,36 @@
--- The journal's Collection page: every fish as a grid of collection slots, waters down the left,
--- search and a filter on top, a card with the details on click.
+-- The journal's Collection page: what you've collected, one expansion pack at a time.
+--   Fish:      every fish of the pack as collection slots, waters down the left. Uncaught fish stay a
+--              mystery ("???"), and search only finds fish you've caught.
+--   Equipment: the pack's fishing poles, gear and lures (FFF.TACKLE), collected once seen in your
+--              bags, bank or worn (db.tackle).
+--   Recipes:   next (needs recipe data).
 --
--- Where it lives: a tab of its own on the game's Fishing window (ProfessionsFrame, the window the
--- Fishing journal opens in), next to Blizzard's "Journal" tab. Settings > Fishing Journal can put
--- it in a window of its own instead (settings.journal.standalone).
+-- Layout copies the native Fishing "Journal" page (ProfessionsCraftingPageTemplate,
+-- Blizzard_Professions 12.1.7): the left column at (5, -72), 274 wide, with the search box and filter
+-- inside its top (ProfessionsRecipeListTemplate: Professions-background-summarylist in an inset); the
+-- skill bar at (280, -40) is Blizzard's own ProfessionsRankBarTemplate, fed the chosen pack's
+-- skill line with C_TradeSkillUI.GetProfessionInfoBySkillLineID and told not to follow the native
+-- page (ownerManagesEvents; its own expansion arrow hidden). The expansion dropdown sits left of the
+-- bar, the Fish / Equipment / Recipes buttons right of it. Rows alternate the stats-pane stripe
+-- (UI-Character-Info-Line-Bounce), like the fishing log.
 --
--- Blizzard pieces it uses (all checked against the 12.1.7 UI source, Gethe/wow-ui-source):
---   ProfessionsFrame (Blizzard_Professions, loaded on demand): a TabSystemOwner. AddNamedTab(name,
---     page) adds a tab and its page; SetTab(tabID) shows it and sizes the window to
---     page:GetDesiredPageWidth(). Pages fill the window (setAllPoints). UpdateTabs() runs on every
---     profession change; it's hooked (hooksecurefunc, nothing replaced) to show our tab only for
---     Fishing. GetProfessionInfo(): professionID / parentProfessionID (356 = Fishing).
+-- Where it lives: a tab of its own on the game's Fishing window (ProfessionsFrame), next to
+-- Blizzard's "Journal" tab. Settings > Fishing Journal can put it in a window of its own instead
+-- (settings.journal.standalone).
+--
+-- Other Blizzard pieces (checked against the 12.1.7 UI source, Gethe/wow-ui-source):
+--   ProfessionsFrame: a TabSystemOwner. AddNamedTab(name, page) adds a tab and its page; SetTab(tabID)
+--     shows it and sizes the window to page:GetDesiredPageWidth(). UpdateTabs() runs on every
+--     profession change; it's hooked (hooksecurefunc) to show our tab only for Fishing.
+--     GetProfessionInfo(): professionID / parentProfessionID (356 = Fishing).
 --   The page reports the native Journal page's width (CraftingPage:GetDesiredPageWidth()), so the
 --     window never resizes when switching tabs.
---   C_TradeSkillUI.OpenTradeSkill(skillLineID) / CloseTradeSkill() open and close the window
---     (the window shows and hides itself on the resulting events).
---   Collection slot art from the Toy Box (Blizzard_Collections templates, drawn here rather than
---     loading that addon): collections-itemborder-collected / -uncollected / -uncollected-innerglow,
---     collections-background-tile inside an InsetFrameTemplate.
---   List rows from the Settings category list: Options_List_Active / Options_List_Hover.
---   SearchBoxTemplate; WowStyle1FilterDropdownTemplate (DropdownButton) with SetupMenu and
---     rootDescription:CreateCheckbox(text, isSelected, setSelected), as the Toy Box filter does.
---   Scroll: WowScrollBoxList + MinimalScrollBar; CreateScrollBoxListGridView with SetElementSize
---     and SetStrideExtent (columns follow the width); CreateScrollBoxListLinearView for the list.
---
--- Uncaught fish stay a mystery: dark slot, "???", and search only finds fish you've caught.
+--   C_TradeSkillUI.OpenTradeSkill(skillLineID) / CloseTradeSkill() open and close the window.
+--   Toy Box slot art: collections-itemborder-collected / -uncollected / -uncollected-innerglow,
+--     collections-background-tile in an InsetFrameTemplate. List rows: Options_List_Active / _Hover.
+--   WowStyle1DropdownTemplate / WowStyle1FilterDropdownTemplate (DropdownButton) with SetupMenu,
+--     rootDescription:CreateRadio / CreateCheckbox.
+--   WowScrollBoxList + MinimalScrollBar; CreateScrollBoxListGridView (SetElementSize, SetStrideExtent).
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -32,16 +38,29 @@ local L = ns.L
 local FISHING_SKILL_LINE = 356
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark
 local STANDALONE_WIDTH, STANDALONE_HEIGHT = 942, 658 -- the Fishing window's own size
-local LIST_WIDTH = 220
+local LIST_WIDTH = 274
 local LIST_ROW_HEIGHT = 24
 local CELL_WIDTH, CELL_HEIGHT = 208, 62
 local CELL_SPACING = 8
 local CARD_WIDTH = 320
-local HINT_COLOR = "|cff66bbff"
+local STRIPE_ATLAS = "UI-Character-Info-Line-Bounce"
 local GRAY = "|cff999999"
 local MYSTERY = "???"
 
-local state = { water = "all", showCaught = true, showMissing = true, search = "", card = nil }
+local CATEGORIES = {
+	{ id = "fish", name = L["Fish"], icon = "Interface\\Icons\\INV_Misc_Fish_02" },
+	{ id = "tackle", name = L["Equipment"], icon = "Interface\\Icons\\INV_Fishingpole_02" },
+	{ id = "recipes", name = L["Recipes"], icon = "Interface\\Icons\\INV_Misc_Food_15" },
+}
+local TACKLE_KINDS = {
+	{ id = "all", name = L["All equipment"] },
+	{ id = "pole", name = L["Fishing poles"] },
+	{ id = "gear", name = L["Fishing gear"] },
+	{ id = "lure", name = L["Lures"] },
+}
+
+-- pack: packId (nil = the first installed); group: water mapID / tackle kind / "all".
+local state = { pack = nil, category = "fish", group = "all", showCaught = true, showMissing = true, search = "", card = nil }
 
 ---------------------------------------------------------------------------
 -- Data (plain Lua; tests read these)
@@ -60,6 +79,14 @@ local function IsCaught(itemID)
 	return entry ~= nil and entry.count > 0
 end
 
+local function ByName(a, b)
+	local na, nb = ItemName(a.item) or "", ItemName(b.item) or ""
+	if na ~= nb then
+		return na < nb
+	end
+	return a.item < b.item
+end
+
 -- The zones a fish lives in: its pack's zones plus zones you've caught it in.
 local function FishZones(itemID)
 	local zones = {}
@@ -73,17 +100,29 @@ local function FishZones(itemID)
 	return zones
 end
 
--- Every fish the collection shows: pack fish (not junk) and caught fish no pack knows yet.
-local function AllFish()
-	local list, seen = {}, {}
-	for itemID, fish in pairs(FFF.fish) do
-		if not fish.junk then
-			list[#list + 1] = itemID
-			seen[itemID] = true
-		end
+-- The installed packs for the expansion dropdown: { id, name, skillLine }, in pack order.
+function FFF:GetCollectionPacks()
+	local packs = {}
+	for _, packId in ipairs(self.packOrder) do
+		local pack = self.packs[packId]
+		local first = pack.expansions[1]
+		packs[#packs + 1] = { id = packId, name = pack.name, skillLine = first and self.FISHING_SKILL_LINES[first] }
 	end
-	for itemID, entry in pairs(FFF.db.collection) do
-		if not seen[itemID] and entry.count > 0 and FFF.IsFish(itemID) then
+	return packs
+end
+
+local function CurrentPack()
+	if state.pack and FFF.packs[state.pack] then
+		return state.pack
+	end
+	return FFF.packOrder[1]
+end
+
+-- A pack's fish (no junk). Caught fish no pack knows yet are only in the Log's chat line and the export.
+local function PackFish(packId)
+	local list = {}
+	for itemID, fish in pairs(FFF.fish) do
+		if fish.packId == packId and not fish.junk then
 			list[#list + 1] = itemID
 		end
 	end
@@ -91,10 +130,10 @@ local function AllFish()
 end
 
 -- The Waters list: { id = "all" | mapID, name, caught, total }, "All waters" first, then by name.
-function FFF:GetCollectionWaters()
+function FFF:GetCollectionWaters(packId)
 	local all = { id = "all", name = L["All waters"], caught = 0, total = 0 }
 	local byZone, waters = {}, {}
-	for _, itemID in ipairs(AllFish()) do
+	for _, itemID in ipairs(PackFish(packId)) do
 		local caught = IsCaught(itemID)
 		all.total = all.total + 1
 		all.caught = all.caught + (caught and 1 or 0)
@@ -119,12 +158,12 @@ function FFF:GetCollectionWaters()
 	return waters
 end
 
--- The grid: { item = itemID, caught = bool } for the chosen water and filters, by name.
+-- The fish grid: { item, caught } for the pack, water and filters, by name.
 -- Search matches caught fish only, so it never gives away a fish you haven't found.
-function FFF:GetCollectionItems(water, showCaught, showMissing, search)
+function FFF:GetCollectionItems(packId, water, showCaught, showMissing, search)
 	search = search and search ~= "" and search:lower() or nil
 	local items = {}
-	for _, itemID in ipairs(AllFish()) do
+	for _, itemID in ipairs(PackFish(packId)) do
 		local caught = IsCaught(itemID)
 		local keep = (caught and showCaught) or (not caught and showMissing)
 		if keep and water and water ~= "all" then
@@ -138,14 +177,91 @@ function FFF:GetCollectionItems(water, showCaught, showMissing, search)
 			items[#items + 1] = { item = itemID, caught = caught }
 		end
 	end
-	table.sort(items, function(a, b)
-		local na, nb = ItemName(a.item) or "", ItemName(b.item) or ""
-		if na ~= nb then
-			return na < nb
-		end
-		return a.item < b.item
-	end)
+	table.sort(items, ByName)
 	return items
+end
+
+-- A pack's tackle: FFF.TACKLE items of the pack's expansions.
+local function PackTackle(packId)
+	local expansions = {}
+	for _, e in ipairs(FFF.packs[packId] and FFF.packs[packId].expansions or {}) do
+		expansions[e] = true
+	end
+	local list = {}
+	for itemID, t in pairs(FFF.TACKLE or {}) do
+		if expansions[t.expansion] then
+			list[#list + 1] = itemID
+		end
+	end
+	return list
+end
+
+local function HasTackle(itemID)
+	return FFF.db.tackle[itemID] ~= nil
+end
+
+-- The Equipment list: { id = "all" | kind, name, caught, total }.
+function FFF:GetTackleGroups(packId)
+	local groups, byKind = {}, {}
+	for _, kind in ipairs(TACKLE_KINDS) do
+		local group = { id = kind.id, name = kind.name, caught = 0, total = 0 }
+		groups[#groups + 1] = group
+		byKind[kind.id] = group
+	end
+	for _, itemID in ipairs(PackTackle(packId)) do
+		local have = HasTackle(itemID) and 1 or 0
+		for _, group in ipairs({ byKind.all, byKind[FFF.TACKLE[itemID].kind] }) do
+			group.total = group.total + 1
+			group.caught = group.caught + have
+		end
+	end
+	return groups
+end
+
+-- The Equipment grid: { item, caught } (caught = collected). Names aren't secret: search finds all.
+function FFF:GetTackleItems(packId, kind, showCollected, showMissing, search)
+	search = search and search ~= "" and search:lower() or nil
+	local items = {}
+	for _, itemID in ipairs(PackTackle(packId)) do
+		local have = HasTackle(itemID)
+		local keep = (have and showCollected) or (not have and showMissing)
+		if keep and kind and kind ~= "all" then
+			keep = FFF.TACKLE[itemID].kind == kind
+		end
+		if keep and search then
+			local name = ItemName(itemID)
+			keep = name and name:lower():find(search, 1, true) ~= nil or false
+		end
+		if keep then
+			items[#items + 1] = { item = itemID, caught = have, tackle = true }
+		end
+	end
+	table.sort(items, ByName)
+	return items
+end
+
+-- Tackle counts as collected once it's in your bags (or bank, as the game last saw it) or worn.
+function FFF:ScanTackle()
+	if not (self.db and self.TACKLE) then
+		return
+	end
+	local worn = {}
+	for slot = 1, 30 do
+		local item = GetInventoryItemID("player", slot)
+		if item then
+			worn[item] = true
+		end
+	end
+	local found = false
+	for itemID in pairs(self.TACKLE) do
+		if not self.db.tackle[itemID] and (worn[itemID] or C_Item.GetItemCount(itemID, true) > 0) then
+			self.db.tackle[itemID] = time()
+			found = true
+		end
+	end
+	if found then
+		self:Fire("TACKLE_CHANGED")
+	end
 end
 
 -- Tooltip lines for a fish you haven't caught (a caught fish shows its own item tooltip).
@@ -160,18 +276,54 @@ function FFF:GetMysteryTooltip(itemID)
 	elseif zones > 1 then
 		lines[#lines + 1] = L["Lives in %d waters."]:format(zones)
 	end
-	lines[#lines + 1] = HINT_COLOR .. L["Click for its card"] .. "|r"
+	lines[#lines + 1] = L["Click for its card"]
 	return lines
 end
 
--- The card for one fish: { title, icon, caught, lines }.
+local KIND_NAMES = { pole = L["Fishing pole"], gear = L["Fishing gear"], lure = L["Lure"] }
+
+-- The card: { title, icon, caught, status, lines }.
 function FFF:GetCollectionCard(itemID)
+	local tackle = self.TACKLE and self.TACKLE[itemID]
+	if tackle then
+		local have = self.db.tackle[itemID]
+		local lines = { KIND_NAMES[tackle.kind] }
+		local gear = self.FISHING_GEAR[itemID]
+		if gear then
+			lines[#lines + 1] = L["Fishing +%d while equipped"]:format(gear.skill)
+		end
+		for _, enchant in pairs(self.LURE_ENCHANTS) do
+			for _, lureItem in ipairs(enchant.items) do
+				if lureItem == itemID then
+					lines[#lines + 1] = L["Fishing +%d on your pole"]:format(enchant.skill)
+				end
+			end
+		end
+		local req = self.LURE_REQUIREMENTS[itemID]
+		if req and req.rank > 0 then
+			lines[#lines + 1] = L["Needs %d fishing skill"]:format(req.rank)
+		end
+		return {
+			title = ItemName(itemID) or ("item:%d"):format(itemID),
+			icon = C_Item.GetItemIconByID(itemID),
+			caught = have ~= nil,
+			status = have and L["Collected %s"]:format(self.FormatDate(have))
+				or L["Not collected yet. It counts once it's in your bags, worn, or in your bank."],
+			lines = lines,
+		}
+	end
 	local caught = IsCaught(itemID)
+	local lines = self:GetJournalDetail(itemID)
+	if not caught then
+		-- GetJournalDetail starts with "Not caught yet"; the status line says it.
+		lines = { unpack(lines, 2) }
+	end
 	return {
 		title = caught and (ItemName(itemID) or ("item:%d"):format(itemID)) or MYSTERY,
 		icon = caught and C_Item.GetItemIconByID(itemID) or QUESTION_MARK_ICON,
 		caught = caught,
-		lines = self:GetJournalDetail(itemID),
+		status = not caught and L["Not caught yet. Land one to turn this card over."] or nil,
+		lines = lines,
 	}
 end
 
@@ -179,35 +331,81 @@ end
 -- Page
 ---------------------------------------------------------------------------
 
-local page, card, listView, gridView, progressText, shownText, searchBox
+local page, card, listView, gridView, rankBar, expansionDropdown, emptyText
+local categoryButtons = {}
 local host = { kind = nil, frame = nil, tabID = nil, pending = false }
+
+local function UpdateRankBar()
+	local pack
+	for _, p in ipairs(FFF:GetCollectionPacks()) do
+		if p.id == CurrentPack() then
+			pack = p
+		end
+	end
+	local info = pack and pack.skillLine and C_TradeSkillUI.GetProfessionInfoBySkillLineID(pack.skillLine)
+	if not info then
+		rankBar:Hide()
+		return
+	end
+	rankBar:Show()
+	if rankBar.Update then
+		rankBar:Update(info)
+	else
+		-- Standalone without Blizzard's profession templates: a plain bar with the same text.
+		rankBar.Bar:SetMinMaxValues(0, math.max(1, info.maxSkillLevel))
+		rankBar.Bar:SetValue(info.skillLevel)
+		rankBar.Text:SetText(("%s %d/%d"):format(info.professionName, info.skillLevel, info.maxSkillLevel))
+	end
+end
 
 local function Refresh()
 	if not (page and page:IsShown()) then
 		return
 	end
-	local caught, total = FFF:GetJournalProgress()
-	progressText:SetText(L["%d of %d fish caught"]:format(caught, total))
+	local packId = CurrentPack()
+	UpdateRankBar()
+	if expansionDropdown.GenerateMenu then
+		expansionDropdown:GenerateMenu()
+	end
+	for _, button in ipairs(categoryButtons) do
+		button:SetChecked(button.categoryID == state.category)
+	end
 
-	local waters = FFF:GetCollectionWaters()
+	local groups, items = {}, {}
+	if packId and state.category == "fish" then
+		groups = FFF:GetCollectionWaters(packId)
+	elseif packId and state.category == "tackle" then
+		groups = FFF:GetTackleGroups(packId)
+	end
 	local found = false
-	for _, water in ipairs(waters) do
-		found = found or water.id == state.water
+	for _, group in ipairs(groups) do
+		found = found or group.id == state.group
 	end
 	if not found then
-		state.water = "all"
+		state.group = "all"
 	end
-	listView:SetDataProvider(CreateDataProvider(waters), ScrollBoxConstants.RetainScrollPosition)
-
-	local items = FFF:GetCollectionItems(state.water, state.showCaught, state.showMissing, state.search)
+	if packId and state.category == "fish" then
+		items = FFF:GetCollectionItems(packId, state.group, state.showCaught, state.showMissing, state.search)
+	elseif packId and state.category == "tackle" then
+		items = FFF:GetTackleItems(packId, state.group, state.showCaught, state.showMissing, state.search)
+	end
+	for i, group in ipairs(groups) do
+		group.stripe = i % 2 == 0
+	end
+	listView:SetDataProvider(CreateDataProvider(groups), ScrollBoxConstants.RetainScrollPosition)
 	gridView:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
-	shownText:SetText(L["%d fish shown"]:format(#items))
+	emptyText:SetText(state.category == "recipes" and L["Recipes are on their way."] or "")
+	emptyText:SetShown(state.category == "recipes")
 end
 FFF.RefreshJournal = Refresh
 
-local function InitWater(row, water)
+local function InitGroup(row, group)
 	if not row.Name then
-		row.Background = row:CreateTexture(nil, "BACKGROUND")
+		row.Stripe = row:CreateTexture(nil, "BACKGROUND")
+		row.Stripe:SetAllPoints()
+		row.Stripe:SetAtlas(STRIPE_ATLAS)
+		row.Stripe:SetAlpha(0.3)
+		row.Background = row:CreateTexture(nil, "BACKGROUND", nil, 1)
 		row.Background:SetAllPoints()
 		row.Background:SetAtlas("Options_List_Active")
 		row.Hover = row:CreateTexture(nil, "HIGHLIGHT")
@@ -220,31 +418,36 @@ local function InitWater(row, water)
 		row.Count:SetPoint("RIGHT", -8, 0)
 		row.Name:SetPoint("RIGHT", row.Count, "LEFT", -6, 0)
 		row:SetScript("OnClick", function(self)
-			state.water = self.waterID
+			state.group = self.groupID
 			Refresh()
 		end)
 	end
-	row.waterID = water.id
-	local selected = water.id == state.water
+	row.groupID = group.id
+	local selected = group.id == state.group
+	row.Stripe:SetShown(group.stripe == true)
 	row.Background:SetShown(selected)
-	row.Name:SetText(water.name)
+	row.Name:SetText(group.name)
 	row.Name:SetFontObject(selected and "GameFontNormal" or "GameFontHighlight")
-	row.Count:SetText(("%d/%d"):format(water.caught, water.total))
+	row.Count:SetText(("%d/%d"):format(group.caught, group.total))
 end
 
 local ShowCard -- defined with the card, below
 
 local function CellOnEnter(cell)
 	GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-	if cell.caught then
+	if cell.caught or cell.tackle then
 		GameTooltip:SetItemByID(cell.itemID)
+		if cell.tackle and not cell.caught then
+			GameTooltip:AddLine(L["Not collected yet"], 1, 0.82, 0)
+		end
 		GameTooltip:AddLine(L["Click for its card"], 0.4, 0.73, 1)
 	else
 		local lines = FFF:GetMysteryTooltip(cell.itemID)
 		GameTooltip:SetText(lines[1], 1, 1, 1)
-		for i = 2, #lines do
+		for i = 2, #lines - 1 do
 			GameTooltip:AddLine(lines[i], 1, 1, 1)
 		end
+		GameTooltip:AddLine(lines[#lines], 0.4, 0.73, 1)
 	end
 	GameTooltip:Show()
 end
@@ -284,7 +487,7 @@ local function InitCell(cell, data)
 		end)
 	end
 	local itemID = data.item
-	cell.itemID, cell.caught = itemID, data.caught
+	cell.itemID, cell.caught, cell.tackle = itemID, data.caught == true, data.tackle == true
 	cell.Icon:SetTexture(C_Item.GetItemIconByID(itemID))
 	cell.Selected:SetShown(state.card == itemID)
 	if data.caught then
@@ -295,19 +498,24 @@ local function InitCell(cell, data)
 		cell.Glow:Hide()
 		cell.Name:SetText(ItemName(itemID) or "")
 		cell.Name:SetFontObject("GameFontNormal")
-		local record = FFF.db.records[itemID]
-		local entry = FFF.db.collection[itemID]
-		cell.Sub:SetText(record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
-			or L["Caught %d"]:format(entry.count))
+		if data.tackle then
+			cell.Sub:SetText(KIND_NAMES[FFF.TACKLE[itemID].kind])
+		else
+			local record = FFF.db.records[itemID]
+			local entry = FFF.db.collection[itemID]
+			cell.Sub:SetText(record and record.best and L["Best %s"]:format(FFF.FormatWeight(record.best.w))
+				or L["Caught %d"]:format(entry.count))
+		end
 	else
 		cell.Icon:SetDesaturated(true)
-		cell.Icon:SetAlpha(0.18)
+		cell.Icon:SetAlpha(data.tackle and 0.5 or 0.18)
 		cell.Border:SetAtlas("collections-itemborder-uncollected")
 		cell.Border:SetSize(50, 50)
 		cell.Glow:Show()
-		cell.Name:SetText(MYSTERY)
+		-- Tackle isn't a secret: its name shows, grayed. Fish stay "???".
+		cell.Name:SetText(data.tackle and (ItemName(itemID) or "") or MYSTERY)
 		cell.Name:SetFontObject("GameFontDisable")
-		cell.Sub:SetText("")
+		cell.Sub:SetText(data.tackle and KIND_NAMES[FFF.TACKLE[itemID].kind] or "")
 	end
 end
 
@@ -325,11 +533,12 @@ end
 
 local function SetupFilter(dropdown)
 	dropdown:SetupMenu(function(_, rootDescription)
-		rootDescription:CreateCheckbox(L["Caught"], function() return state.showCaught end, function()
+		local tackle = state.category == "tackle"
+		rootDescription:CreateCheckbox(tackle and L["Collected"] or L["Caught"], function() return state.showCaught end, function()
 			state.showCaught = not state.showCaught
 			Refresh()
 		end)
-		rootDescription:CreateCheckbox(L["Not caught yet"], function() return state.showMissing end, function()
+		rootDescription:CreateCheckbox(tackle and L["Not collected yet"] or L["Not caught yet"], function() return state.showMissing end, function()
 			state.showMissing = not state.showMissing
 			Refresh()
 		end)
@@ -343,52 +552,135 @@ local function SetupFilter(dropdown)
 	end
 end
 
--- The page fills its host (setAllPoints); content starts under the host's title bar.
+function FFF:SetCollectionPack(packId)
+	state.pack, state.group = packId, "all"
+	Refresh()
+end
+
+function FFF:SetCollectionCategory(categoryID)
+	state.category, state.group = categoryID, "all"
+	if card then
+		card:Hide()
+	end
+	Refresh()
+end
+
+local function SetupExpansionDropdown(dropdown)
+	dropdown:SetupMenu(function(_, rootDescription)
+		for _, pack in ipairs(FFF:GetCollectionPacks()) do
+			rootDescription:CreateRadio(pack.name, function(id) return id == CurrentPack() end,
+				function(id) FFF:SetCollectionPack(id) end, pack.id)
+		end
+	end)
+end
+
+-- The native skill bar, or (standalone, without Blizzard's profession templates) a plain one.
+local function CreateRankBar(parent)
+	if ProfessionsRankBarMixin then
+		local bar = CreateFrame("Frame", nil, parent, "ProfessionsRankBarTemplate")
+		bar.ownerManagesEvents = true -- it shows our pack's skill, not the native page's
+		if bar.ExpansionDropdownButton then
+			bar.ExpansionDropdownButton:Hide()
+		end
+		return bar
+	end
+	local bar = CreateFrame("Frame", nil, parent)
+	bar:SetSize(453, 18)
+	bar.Bar = CreateFrame("StatusBar", nil, bar)
+	bar.Bar:SetAllPoints()
+	bar.Bar:SetStatusBarTexture("ui-castingbar-filling-applyingcrafting")
+	bar.Text = bar.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	bar.Text:SetPoint("CENTER")
+	return bar
+end
+
+local function CreateCategoryButton(parent, category)
+	local button = CreateFrame("CheckButton", nil, parent)
+	button:SetSize(30, 30)
+	button.categoryID = category.id
+	button:SetNormalTexture(category.icon)
+	button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+	button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	button:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
+	button:SetScript("OnClick", function(self)
+		FFF:SetCollectionCategory(self.categoryID)
+	end)
+	button:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(category.name, 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	button:SetScript("OnLeave", GameTooltip_Hide)
+	return button
+end
+
+-- The page fills its host (setAllPoints), laid out like the native Journal page.
 local function CreatePage(parent)
 	page = CreateFrame("Frame", "XpieFFF_CollectionPage", parent)
 	page:SetAllPoints(parent)
 	page:Hide()
 
-	progressText = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	progressText:SetPoint("TOPLEFT", 20, -36)
+	rankBar = CreateRankBar(page)
+	rankBar:SetPoint("TOPLEFT", 280, -40)
 
-	local filter = CreateFrame("DropdownButton", nil, page, "WowStyle1FilterDropdownTemplate")
-	filter:SetPoint("TOPRIGHT", -12, -30)
-	filter:SetWidth(90)
+	expansionDropdown = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate")
+	expansionDropdown:SetWidth(190)
+	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -12, -2)
+	SetupExpansionDropdown(expansionDropdown)
+
+	for i, category in ipairs(CATEGORIES) do
+		local button = CreateCategoryButton(page, category)
+		if i == 1 then
+			button:SetPoint("LEFT", rankBar, "RIGHT", 16, -2)
+		else
+			button:SetPoint("LEFT", categoryButtons[i - 1], "RIGHT", 6, 0)
+		end
+		categoryButtons[i] = button
+	end
+
+	-- Left column, as the native recipe list.
+	local list = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+	list:SetPoint("TOPLEFT", 5, -72)
+	list:SetPoint("BOTTOMLEFT", 5, 5)
+	list:SetWidth(LIST_WIDTH)
+	local listBackground = list:CreateTexture(nil, "BACKGROUND", nil, -1)
+	listBackground:SetAtlas("Professions-background-summarylist")
+	listBackground:SetAllPoints()
+
+	local filter = CreateFrame("DropdownButton", nil, list, "WowStyle1FilterDropdownTemplate")
+	filter:SetPoint("TOPRIGHT", -8, -9)
 	SetupFilter(filter)
 
-	searchBox = CreateFrame("EditBox", nil, page, "SearchBoxTemplate")
-	searchBox:SetSize(180, 20)
+	local searchBox = CreateFrame("EditBox", nil, list, "SearchBoxTemplate")
+	searchBox:SetHeight(20)
 	searchBox:SetAutoFocus(false)
-	searchBox:SetPoint("RIGHT", filter, "LEFT", -10, 0)
+	searchBox:SetPoint("TOPLEFT", 13, -8)
+	searchBox:SetPoint("RIGHT", filter, "LEFT", -4, 0)
 	-- The template has its own OnTextChanged (clear button, instructions): hook, don't replace.
 	searchBox:HookScript("OnTextChanged", function(box)
 		state.search = box:GetText() or ""
 		Refresh()
 	end)
 
-	local list = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-	list:SetPoint("TOPLEFT", 8, -60)
-	list:SetPoint("BOTTOMLEFT", 8, 8)
-	list:SetWidth(LIST_WIDTH)
 	local listBox = CreateFrame("Frame", nil, list, "WowScrollBoxList")
-	listBox:SetPoint("TOPLEFT", 4, -4)
-	listBox:SetPoint("BOTTOMRIGHT", -16, 4)
+	listBox:SetPoint("TOPLEFT", 8, -35)
+	listBox:SetPoint("BOTTOMRIGHT", -20, 5)
 	local listBar = CreateFrame("EventFrame", nil, list, "MinimalScrollBar")
-	listBar:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 2, 0)
-	listBar:SetPoint("BOTTOMLEFT", listBox, "BOTTOMRIGHT", 2, 0)
+	listBar:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 0, 0)
+	listBar:SetPoint("BOTTOMLEFT", listBox, "BOTTOMRIGHT", 0, 0)
 	listBar:SetHideIfUnscrollable(true)
 	listView = CreateScrollBoxListLinearView()
 	listView:SetElementExtent(LIST_ROW_HEIGHT)
-	listView:SetElementInitializer("Button", InitWater)
+	listView:SetElementInitializer("Button", InitGroup)
 	ScrollUtil.InitScrollBoxListWithScrollBar(listBox, listBar, listView)
 
+	-- The collection itself.
 	local grid = CollectionsInset(page)
-	grid:SetPoint("TOPLEFT", list, "TOPRIGHT", 6, 0)
-	grid:SetPoint("BOTTOMRIGHT", -8, 8)
+	grid:SetPoint("TOPLEFT", list, "TOPRIGHT", 2, 0)
+	grid:SetPoint("BOTTOMRIGHT", -5, 5)
 	local gridBox = CreateFrame("Frame", nil, grid, "WowScrollBoxList")
 	gridBox:SetPoint("TOPLEFT", 10, -10)
-	gridBox:SetPoint("BOTTOMRIGHT", -20, 24)
+	gridBox:SetPoint("BOTTOMRIGHT", -20, 10)
 	local gridBar = CreateFrame("EventFrame", nil, grid, "MinimalScrollBar")
 	gridBar:SetPoint("TOPLEFT", gridBox, "TOPRIGHT", 4, 0)
 	gridBar:SetPoint("BOTTOMLEFT", gridBox, "BOTTOMRIGHT", 4, 0)
@@ -398,11 +690,13 @@ local function CreatePage(parent)
 	gridView:SetStrideExtent(CELL_WIDTH)
 	gridView:SetElementInitializer("Button", InitCell)
 	ScrollUtil.InitScrollBoxListWithScrollBar(gridBox, gridBar, gridView)
+	emptyText = grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	emptyText:SetPoint("CENTER")
 
-	shownText = grid:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	shownText:SetPoint("BOTTOMRIGHT", -12, 8)
-
-	page:SetScript("OnShow", Refresh)
+	page:SetScript("OnShow", function()
+		FFF:ScanTackle()
+		Refresh()
+	end)
 	page:SetScript("OnHide", function()
 		if card then
 			card:Hide()
@@ -448,13 +742,8 @@ function ShowCard(itemID)
 	local info = FFF:GetCollectionCard(itemID)
 	card:SetTitle(info.title)
 	card:SetPortraitToAsset(info.icon)
-	card.Status:SetText(info.caught and "" or (GRAY .. L["Not caught yet. Land one to turn this card over."] .. "|r"))
-	-- GetJournalDetail starts with "Caught N times" or "Not caught yet"; the status line covers the latter.
-	local lines = info.lines
-	if not info.caught then
-		lines = { unpack(lines, 2) }
-	end
-	card.Text:SetText(table.concat(lines, "\n"))
+	card.Status:SetText(info.status and (GRAY .. info.status .. "|r") or "")
+	card.Text:SetText(table.concat(info.lines, "\n"))
 	card:ClearAllPoints()
 	card:SetPoint("TOPLEFT", host.frame or page, "TOPRIGHT", 4, 0)
 	card:SetHeight((host.frame or page):GetHeight())
@@ -633,3 +922,16 @@ local function QueueRefresh()
 end
 FFF:On("CATCH", QueueRefresh)
 FFF:On("ITEM_INFO_RECEIVED", QueueRefresh)
+FFF:On("TACKLE_CHANGED", QueueRefresh)
+
+-- Tackle you have: scanned when bags or worn gear change, at login, and when the bank opens.
+local function ScanTackle()
+	FFF:ScanTackle()
+end
+FFF:On("BAGS_CHANGED", ScanTackle)
+FFF:On("EQUIPMENT_CHANGED", ScanTackle)
+FFF:On("ENTERING_WORLD", ScanTackle)
+function FFF:BANKFRAME_OPENED()
+	self:ScanTackle()
+end
+FFF:RegisterEvent("BANKFRAME_OPENED")

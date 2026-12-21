@@ -10,6 +10,7 @@ FFF.RegisterPack({
 	id = PACK_ID,
 	name = L["Classic (Vanilla + Cataclysm)"],
 	order = 1,
+	expansions = { 0, 3 }, -- Classic, Cataclysm
 })
 
 FFF.RegisterFish(PACK_ID, ns.fish)

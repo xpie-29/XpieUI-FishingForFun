@@ -29,6 +29,7 @@ local ACCOUNT_DEFAULTS = {
 	learned = { zones = {}, pools = {} },
 	records = {},
 	collection = {},
+	tackle = {},   -- [itemID] = time() first seen in your bags, bank or equipped (journal Equipment)
 	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
 }
 

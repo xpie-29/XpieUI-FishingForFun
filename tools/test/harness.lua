@@ -34,7 +34,7 @@ local function noop() end
 -- Child fields addon code sets on its frames: nil until set (every other key is a no-op method).
 local CHILD_FIELDS = {}
 for _, k in ipairs({ "Name", "Left", "Right", "Middle", "Inset", "Icon", "Border", "Glow", "Highlight", "Selected",
-	"Sub", "Background", "Hover", "Count", "Status", "Text" }) do
+	"Sub", "Background", "Hover", "Count", "Status", "Text", "Stripe", "Bar" }) do
 	CHILD_FIELDS[k] = true
 end
 local function NewFrame(_, name, _, template)
@@ -82,6 +82,13 @@ local function NewFrame(_, name, _, template)
 	function f:GetWidth() return 300 end
 	function f:GetHeight() return 400 end
 	if template == "ButtonFrameTemplate" then f.Inset = NewFrame() end
+	f.template = template
+	function f:SetupMenu(fn) self.menu = fn end
+	-- Blizzard's profession skill bar: H.rankBarInfo is the last profession info it showed.
+	if template == "ProfessionsRankBarTemplate" then
+		function f:Update(info) H.rankBarInfo = info end
+		f.ExpansionDropdownButton = NewFrame()
+	end
 	H.frames[#H.frames + 1] = f
 	if name then _G[name] = f end -- named frames are globals, as in game
 	-- Child fields addon code sets itself (and Inset, which only ButtonFrameTemplate has) start out nil.
@@ -241,6 +248,7 @@ C_AddOns.IsAddOnLoaded = function(name) return H.loadedAddons[name] == true end
 -- The game's Fishing window (ProfessionsFrame), loaded on demand: enough of its tab system for
 -- the Collection tab. H.professionID is the profession it shows (Fishing's child line by default).
 function H.MakeProfessionsFrame()
+	_G.ProfessionsRankBarMixin = {} -- Blizzard_ProfessionsTemplates loads with the window
 	local pf = NewFrame(nil, "ProfessionsFrame")
 	pf.shown = false
 	pf.tabs, pf.elements, pf.tabShown, pf.recipesTabID, pf.tab = {}, {}, {}, 1, false
@@ -382,7 +390,7 @@ function H.Load(root)
 	H.frames, H.bindings, H.timers, H.tickers = {}, {}, {}, {}
 	H.logShown = false
 	_G.XpieUI_Slash = nil -- globals start empty after a reload
-	_G.ProfessionsFrame, H.loadedAddons = nil, {}
+	_G.ProfessionsFrame, H.loadedAddons, _G.ProfessionsRankBarMixin, H.rankBarInfo = nil, {}, nil, nil
 	for k, v in pairs(_G) do
 		if type(k) == "string" and k:find("^XpieFFF_") and type(v) == "table" and v.scripts then _G[k] = nil end
 	end

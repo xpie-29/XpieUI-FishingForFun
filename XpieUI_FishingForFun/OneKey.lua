@@ -300,6 +300,7 @@ FFF:On("STATUS_CHANGED", function() UpdateCastAction() end)
 
 function FFF:BAG_UPDATE_DELAYED()
 	UpdateCastAction()
+	self:Fire("BAGS_CHANGED")
 end
 FFF:RegisterEvent("BAG_UPDATE_DELAYED")
 
@@ -307,6 +308,7 @@ FFF:RegisterEvent("BAG_UPDATE_DELAYED")
 function FFF:PLAYER_ENTERING_WORLD()
 	boundState, boundKey = nil, nil
 	self:UpdateOneKey()
+	self:Fire("ENTERING_WORLD")
 end
 
 function FFF:PLAYER_REGEN_DISABLED()

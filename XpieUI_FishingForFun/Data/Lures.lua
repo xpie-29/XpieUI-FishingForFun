@@ -127,6 +127,88 @@ FFF.FISHING_GEAR = {
 	[278109] = { skill = 18, line = 2911 },
 }
 
+-- [itemID] = { expansion = expansionID, kind = "pole" | "gear" | "lure" }: the Equipment collection
+FFF.TACKLE = {
+	[6256] = { expansion = 0, kind = "pole" }, -- Fishing Pole
+	[6365] = { expansion = 0, kind = "pole" }, -- Strong Fishing Pole
+	[6366] = { expansion = 0, kind = "pole" }, -- Darkwood Fishing Pole
+	[6367] = { expansion = 0, kind = "pole" }, -- Big Iron Fishing Pole
+	[6529] = { expansion = 0, kind = "lure" }, -- Shiny Bauble
+	[6530] = { expansion = 0, kind = "lure" }, -- Nightcrawlers
+	[6532] = { expansion = 0, kind = "lure" }, -- Bright Baubles
+	[6533] = { expansion = 0, kind = "lure" }, -- Aquadynamic Fish Attractor
+	[6811] = { expansion = 0, kind = "lure" }, -- Aquadynamic Fish Lens
+	[7307] = { expansion = 0, kind = "lure" }, -- Flesh Eating Worm
+	[12225] = { expansion = 0, kind = "pole" }, -- Blump Family Fishing Pole
+	[19022] = { expansion = 0, kind = "pole" }, -- Nat Pagle's Extreme Angler FC-5000
+	[19969] = { expansion = 0, kind = "gear" }, -- Nat Pagle's Extreme Anglin' Boots
+	[19970] = { expansion = 0, kind = "pole" }, -- Arcanite Fishing Pole
+	[19972] = { expansion = 0, kind = "gear" }, -- Lucky Fishing Hat
+	[25978] = { expansion = 1, kind = "pole" }, -- Seth's Graphite Fishing Pole
+	[33820] = { expansion = 1, kind = "gear" }, -- Weather-Beaten Fishing Hat
+	[34861] = { expansion = 1, kind = "lure" }, -- Sharpened Fish Hook
+	[44050] = { expansion = 2, kind = "pole" }, -- Mastercraft Kalu'ak Fishing Pole
+	[45120] = { expansion = 2, kind = "pole" }, -- Basic Fishing Pole
+	[45858] = { expansion = 2, kind = "pole" }, -- Nat's Lucky Fishing Pole
+	[45991] = { expansion = 2, kind = "pole" }, -- Bone Fishing Pole
+	[45992] = { expansion = 2, kind = "pole" }, -- Jeweled Fishing Pole
+	[46006] = { expansion = 2, kind = "lure" }, -- Glow Worm
+	[46337] = { expansion = 2, kind = "pole" }, -- Staats' Fishing Pole
+	[50287] = { expansion = 2, kind = "gear" }, -- Boots of the Bay
+	[52678] = { expansion = 2, kind = "pole" }, -- Jonathan's Fishing Pole
+	[62673] = { expansion = 3, kind = "lure" }, -- Feathered Lure
+	[67404] = { expansion = 3, kind = "lure" }, -- Glass Fishing Bobber
+	[68049] = { expansion = 3, kind = "lure" }, -- Heat-Treated Spinning Lure
+	[69907] = { expansion = 3, kind = "lure" }, -- Corpse Worm
+	[84660] = { expansion = 4, kind = "pole" }, -- Pandaren Fishing Pole
+	[84661] = { expansion = 4, kind = "pole" }, -- Dragon Fishing Pole
+	[88710] = { expansion = 4, kind = "gear" }, -- Nat's Hat
+	[93732] = { expansion = 4, kind = "gear" }, -- Darkmoon Fishing Cap
+	[116825] = { expansion = 5, kind = "pole" }, -- Savage Fishing Pole
+	[116826] = { expansion = 5, kind = "pole" }, -- Draenic Fishing Pole
+	[117405] = { expansion = 4, kind = "gear" }, -- Nat's Drinking Hat
+	[118380] = { expansion = 5, kind = "gear" }, -- Hightfish Cap
+	[118381] = { expansion = 5, kind = "pole" }, -- Ephemeral Fishing Pole
+	[118391] = { expansion = 5, kind = "lure" }, -- Worm Supreme
+	[118393] = { expansion = 5, kind = "gear" }, -- Tentacled Hat
+	[120163] = { expansion = 5, kind = "pole" }, -- Thruk's Fishing Rod
+	[124674] = { expansion = 5, kind = "lure" }, -- Day-Old Darkmoon Doughnut
+	[155459] = { expansion = 7, kind = "gear" }, -- Anglin' Art's Sandals
+	[155468] = { expansion = 7, kind = "gear" }, -- Anglin' Art's Treads
+	[155476] = { expansion = 7, kind = "gear" }, -- Anglin' Art's Waders
+	[155484] = { expansion = 7, kind = "gear" }, -- Anglin' Art's Stompers
+	[168804] = { expansion = 7, kind = "pole" }, -- Powered Piscine Procurement Pole
+	[173044] = { expansion = 8, kind = "pole" }, -- Wreathed Fishing Pole
+	[177030] = { expansion = 8, kind = "pole" }, -- Aquatic Extractor
+	[177036] = { expansion = 8, kind = "lure" }, -- Aquatic Enticer
+	[180136] = { expansion = 8, kind = "pole" }, -- "The Brokers Angle'r"
+	[193529] = { expansion = 9, kind = "gear" }, -- Wildercloth Fishing Cap
+	[193543] = { expansion = 9, kind = "gear" }, -- Master's Wildercloth Fishing Cap
+	[198225] = { expansion = 9, kind = "pole" }, -- Draconium Fisherfriend
+	[198226] = { expansion = 9, kind = "pole" }, -- Khaz'gorite Fisherfriend
+	[200218] = { expansion = 9, kind = "pole" }, -- Charred Fishing Pole
+	[221790] = { expansion = 10, kind = "pole" }, -- Bismuth Fisherfriend
+	[221791] = { expansion = 10, kind = "pole" }, -- Aqirite Fisherfriend
+	[222848] = { expansion = 10, kind = "gear" }, -- Artisan Fishing Cap
+	[223979] = { expansion = 10, kind = "lure" }, -- Whispering Squirmworm
+	[224171] = { expansion = 9, kind = "pole" }, -- Master's Wildercloth Fishing Cap
+	[239638] = { expansion = 11, kind = "gear" }, -- Elegant Artisan's Fishing Hat
+	[239644] = { expansion = 11, kind = "gear" }, -- Bright Linen Fishing Hat
+	[244711] = { expansion = 11, kind = "pole" }, -- Farstrider Hobbyist Rod
+	[244712] = { expansion = 11, kind = "pole" }, -- Sin'dorei Angler's Rod
+	[244790] = { expansion = 11, kind = "pole" }, -- The Coiled Huntress
+	[259179] = { expansion = 11, kind = "pole" }, -- Sin'dorei Reeler's Rod
+	[262650] = { expansion = 11, kind = "lure" }, -- Writhing Wiggleworm
+	[262651] = { expansion = 11, kind = "lure" }, -- Pointed Spikesnail
+	[278110] = { expansion = 11, kind = "pole" }, -- DNT Ula'tek Pole Dummy A
+	[278111] = { expansion = 11, kind = "pole" }, -- DNT Ula'tek Pole Dummy B
+	[278112] = { expansion = 11, kind = "pole" }, -- DNT Ula'tek Pole Dummy C
+	[278113] = { expansion = 11, kind = "pole" }, -- DNT Ula'tek Pole Dummy D
+	[278114] = { expansion = 11, kind = "pole" }, -- DNT Ula'tek Pole Dummy E
+	[278115] = { expansion = 11, kind = "pole" }, -- DNT Ula'tek Pole Dummy F
+	[281022] = { expansion = 11, kind = "pole" }, -- Eerie Lure
+}
+
 -- [itemID] = { line = fishing skill line (356 = Fishing itself), rank = skill needed to use it }
 FFF.LURE_REQUIREMENTS = {
 	[6530] = { line = 356, rank = 50 },

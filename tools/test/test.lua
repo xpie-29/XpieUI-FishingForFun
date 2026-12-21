@@ -667,7 +667,7 @@ H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 48, {}, {}, {}, {}, {}
 H.professionID, H.noFishing = nil, nil
 FFF = H.Load(root)
 H.Slash("key SPACE")
-local waters = FFF:GetCollectionWaters()
+local waters = FFF:GetCollectionWaters("classic")
 check(waters[1].id == "all" and waters[1].total == 44 and waters[1].caught == 0, "All waters first: 0 / 44")
 local loch
 for _, w in ipairs(waters) do if w.id == 48 then loch = w end end
@@ -676,18 +676,18 @@ for i = 3, #waters do
 	check(waters[i - 1].name <= waters[i].name, "waters after All are by name")
 end
 CatchWith(6291, 0.5)
-waters = FFF:GetCollectionWaters()
+waters = FFF:GetCollectionWaters("classic")
 check(waters[1].caught == 1, "a catch counts in All waters")
-local items = FFF:GetCollectionItems(48, true, true, "")
+local items = FFF:GetCollectionItems("classic", 48, true, true, "")
 local caughtOne, missing = 0, 0
 for _, e in ipairs(items) do if e.caught then caughtOne = caughtOne + 1 else missing = missing + 1 end end
 check(#items == loch.total and caughtOne == 1, "Loch Modan's grid: its fish, one caught")
-check(#FFF:GetCollectionItems(48, true, false, "") == 1, "caught only")
-check(#FFF:GetCollectionItems(48, false, true, "") == missing, "not caught only")
-check(#FFF:GetCollectionItems("all", true, true, "fish6291") == 1, "search finds a caught fish")
+check(#FFF:GetCollectionItems("classic", 48, true, false, "") == 1, "caught only")
+check(#FFF:GetCollectionItems("classic", 48, false, true, "") == missing, "not caught only")
+check(#FFF:GetCollectionItems("classic", "all", true, true, "fish6291") == 1, "search finds a caught fish")
 local missingID
 for _, e in ipairs(items) do if not e.caught then missingID = e.item end end
-check(#FFF:GetCollectionItems("all", true, true, "fish" .. missingID) == 0, "search never finds an uncaught fish (no spoilers)")
+check(#FFF:GetCollectionItems("classic", "all", true, true, "fish" .. missingID) == 0, "search never finds an uncaught fish (no spoilers)")
 local mystery = FFF:GetMysteryTooltip(missingID)
 check(mystery[1] == "Not caught yet" and mystery[2]:find("Lives in", 1, true) and mystery[#mystery]:find("Click for its card", 1, true),
 	"uncaught tooltip: not caught, where it lives, click hint: " .. table.concat(mystery, " | "))
@@ -771,6 +771,61 @@ H.pos.x = 300; H.Wait(2)
 check(not FFF.session or FFF.session.ended, "unchecked: moving away ends it again")
 H.pos.x = 0
 H.Slash("mode off")
+
+-- 47. Collection: expansion packs, native skill bar, Fish / Equipment / Recipes, tackle collected
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.mv = 48, {}, {}
+H.skills = { [2592] = { professionName = "Classic Fishing", professionID = 2592, skillLevel = 88, maxSkillLevel = 300, skillModifier = 0 } }
+H.bags, H.equipped = { [6530] = 2 }, { [H.FISHING_TOOL_SLOT] = 6365 } -- Nightcrawlers in bags, Strong Fishing Pole worn
+FFF = H.Load(root)
+local packs = FFF:GetCollectionPacks()
+check(#packs == 1 and packs[1].id == "classic" and packs[1].skillLine == 2592, "one pack (Classic + Cataclysm), Classic Fishing's bar")
+local groups = FFF:GetTackleGroups("classic")
+local byKind = {}
+for _, g in ipairs(groups) do byKind[g.id] = g end
+check(groups[1].id == "all" and byKind.pole and byKind.gear and byKind.lure, "equipment groups: all, poles, gear, lures")
+check(byKind.all.total == byKind.pole.total + byKind.gear.total + byKind.lure.total and byKind.all.total > 10,
+	"Classic + Cataclysm tackle: " .. byKind.all.total)
+check(byKind.all.caught == 2, "the login scan collects what you carry and wear: " .. byKind.all.caught)
+local hasWrath = false
+for _, e in ipairs(FFF:GetTackleItems("classic", "all", true, true, "")) do
+	if e.item == 46337 then hasWrath = true end -- Staats' Fishing Pole (Wrath)
+end
+check(not hasWrath, "another expansion's tackle isn't in Classic")
+FFF:ScanTackle()
+check(XpieFFF_DB.tackle[6530] and XpieFFF_DB.tackle[6365], "bags and worn gear count as collected")
+check(#FFF:GetTackleItems("classic", "pole", true, false, "") == 1, "one pole collected")
+check(#FFF:GetTackleItems("classic", "all", true, true, "fish6529") == 1, "tackle search finds uncollected items too (no secret)")
+local tackleCard = FFF:GetCollectionCard(6365)
+check(tackleCard.caught and table.concat(tackleCard.lines, " "):find("Fishing +5 while equipped", 1, true), "pole card: its bonus")
+check(FFF:GetCollectionCard(6529).status:find("Not collected yet", 1, true), "uncollected tackle card says how it counts")
+
+FFF:ShowJournal()
+check(H.rankBarInfo and H.rankBarInfo.professionName == "Classic Fishing" and H.rankBarInfo.skillLevel == 88,
+	"the native skill bar shows the pack's skill")
+-- Expansion dropdown lists the packs
+local radios = {}
+local menuRoot = { CreateRadio = function(_, text, isSelected, select, id) radios[#radios + 1] = { text = text, selected = isSelected(id) } end }
+for _, f in ipairs(H.frames) do
+	if f.menu and f.template == "WowStyle1DropdownTemplate" then f.menu(f, menuRoot) end
+end
+check(#radios == 1 and radios[1].text:find("Classic", 1, true) and radios[1].selected, "expansion dropdown: Classic, selected")
+FFF:SetCollectionCategory("tackle")
+check(#H.gridCells == byKind.all.total, "Equipment: the pack's tackle")
+local namedMissing = false
+for _, c in ipairs(H.gridCells) do
+	if not c.data.caught and c.frame.Name.text ~= "???" then namedMissing = true end
+end
+check(namedMissing, "uncollected tackle keeps its name")
+local rows = {}
+for _, r in ipairs(H.listRows) do rows[#rows + 1] = r.data.id end
+check(table.concat(rows, ",") == "all,pole,gear,lure", "left column: equipment groups")
+check(H.listRows[2].frame.Stripe and H.listRows[2].data.stripe and not H.listRows[1].data.stripe, "every other row striped")
+FFF:SetCollectionCategory("recipes")
+check(#H.gridCells == 0, "recipes: nothing yet")
+FFF:SetCollectionCategory("fish")
+check(#H.gridCells == 44, "back to fish")
+H.bags, H.equipped, H.skills = {}, {}, {}
 
 -- 39. Settings page: registered in Options > AddOns, values reach the log
 H.settingsPages = {}
