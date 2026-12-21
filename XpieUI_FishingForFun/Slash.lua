@@ -5,14 +5,15 @@ local L = ns.L
 -- Key Bindings UI labels for Bindings.xml.
 BINDING_HEADER_XPIEFFF = FFF.DISPLAY_NAME
 BINDING_NAME_XPIEFFF_TOGGLE_MODE = L["Toggle fishing mode"]
-BINDING_NAME_XPIEFFF_TOGGLE_LOG = L["Show or hide the session log"]
+BINDING_NAME_XPIEFFF_TOGGLE_LOG = L["Show or hide the fishing log"]
 BINDING_NAME_XPIEFFF_TOGGLE_JOURNAL = L["Show or hide the journal"]
 
 local commands = {}
 
 function commands.help()
 	FFF:Print(L["Version %s. Commands:"]:format(FFF.version))
-	print("  /fff log - " .. L["Show or hide the session log"])
+	print("  /fff log - " .. L["Show or hide the fishing log"])
+	print("  /fff options - " .. L["Open the settings"])
 	print("  /fff mode - " .. L["Start or stop fishing mode"])
 	print("  /fff key SPACE - " .. L["Set the one-key fishing key (e.g. SPACE, BUTTON4, SHIFT-F). /fff key clear removes it"])
 	print("  /fff distance 100 - " .. L["How far (yards) you can move from your last cast before fishing mode ends"])
@@ -24,6 +25,11 @@ end
 function commands.log()
 	FFF:ToggleLog()
 end
+
+function commands.options()
+	FFF:OpenOptions()
+end
+commands.config = commands.options
 
 function commands.mode(arg)
 	arg = arg:lower()

@@ -20,7 +20,8 @@ local ACCOUNT_DEFAULTS = {
 		autoShowLog = true,     -- show the session log when a session starts
 		announce = true,        -- chat lines for new fish and new personal bests
 		journal = {},           -- journal window position
-		log = {},               -- session log window position
+		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).
+		log = { locked = false, headerSize = 12, textSize = 12, barSize = 12 },
 	},
 	-- zones[itemID][mapID] = times caught; pools[gameObjectID][itemID] = times caught
 	learned = { zones = {}, pools = {} },

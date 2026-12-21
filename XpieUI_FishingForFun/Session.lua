@@ -201,6 +201,22 @@ FFF:On("DB_READY", function(self)
 	end
 end)
 
+-- The spot a session is at: where the player stands while it runs, its last catch's spot once it
+-- has ended. Returns "Zone: Subzone" and the session's catches there (0 if none yet).
+function FFF:GetCurrentSpot(s)
+	local here = s.ended and s.catches[#s.catches] or self:GetPlayerLocation()
+	if not here or not (here.zoneMap or here.zone) then
+		return nil
+	end
+	local key, count = self.SpotKey(here), 0
+	for _, c in ipairs(s.catches) do
+		if self.SpotKey(c) == key then
+			count = count + c.qty
+		end
+	end
+	return self.SpotName(here.zoneMap, here.zone, here.subzone), count
+end
+
 -- Summary numbers for display. Quantities count, so a stack of 2 is 2 fish.
 function FFF:GetSessionStats(s)
 	local now = time()

@@ -31,7 +31,7 @@ H.maps = {
 }
 
 local function noop() end
-local function NewFrame(_, name)
+local function NewFrame(_, name, _, template)
 	local f = { events = {}, scripts = {}, shown = true, name = name }
 	function f:RegisterEvent(e) self.events[e] = true end
 	f.RegisterUnitEvent = f.RegisterEvent
@@ -57,6 +57,10 @@ local function NewFrame(_, name)
 	end
 	function f:CreateTexture() return setmetatable({}, { __index = function() return noop end }) end
 	function f:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
+	function f:GetFrameLevel() return 1 end
+	function f:GetWidth() return 300 end
+	function f:GetHeight() return 400 end
+	if template == "ButtonFrameTemplate" then f.Inset = NewFrame() end
 	H.frames[#H.frames + 1] = f
 	return setmetatable(f, { __index = function() return noop end })
 end
@@ -115,6 +119,34 @@ _G.CreateDataProvider = function(t) return { rows = t } end
 _G.ScrollBoxConstants = { RetainScrollPosition = true }
 _G.C_Texture = { GetAtlasInfo = function() return nil end }
 _G.ButtonFrameTemplate_HideButtonBar = noop
+-- Fonts: H.fonts[name] records the last SetFont size.
+H.fonts = {}
+local function FakeFont(name)
+	return { GetFont = function() return "Fonts\\FRIZQT__.TTF", 12, "" end, CopyFontObject = noop,
+		SetFont = function(_, _, size) if name then H.fonts[name] = size end end }
+end
+_G.GameFontNormal, _G.GameFontHighlight = FakeFont(), FakeFont()
+_G.CreateFont = FakeFont
+-- Settings API: H.settings[variable] = { get, set, default }; H.settingsCategory once registered.
+H.settings = {}
+_G.MinimalSliderWithSteppersMixin = { Label = { Right = 2 } }
+_G.CreateSettingsListSectionHeaderInitializer = function(name) return { header = name } end
+_G.CreateSettingsButtonInitializer = function(name, text, click) H.settingsButton = click; return {} end
+_G.Settings = {
+	VarType = { Boolean = "boolean", Number = "number" },
+	RegisterVerticalLayoutCategory = function(name)
+		return { name = name, GetID = function() return 77 end }, { AddInitializer = noop }
+	end,
+	RegisterProxySetting = function(_, variable, _, _, default, get, set)
+		H.settings[variable] = { get = get, set = set, default = default }
+		return variable
+	end,
+	CreateCheckbox = noop,
+	CreateSlider = noop,
+	CreateSliderOptions = function() return { SetLabelFormatter = noop } end,
+	RegisterAddOnCategory = function(category) H.settingsCategory = category end,
+	OpenToCategory = function(id) H.openedCategory = id end,
+}
 _G.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end }
 _G.date = os.date
 _G.UISpecialFrames = {}
@@ -122,7 +154,8 @@ _G.InCombatLockdown = function() return false end
 _G.ClearOverrideBindings = function() H.bindings = {} end
 _G.SetOverrideBindingClick = function(_, _, key, btn) H.bindings[key] = "CLICK " .. btn end
 _G.SetOverrideBinding = function(_, _, key, cmd) H.bindings[key] = cmd end
-_G.GetSubZoneText = function() return "Lakeshire" end
+H.subzone = "Lakeshire"
+_G.GetSubZoneText = function() return H.subzone end
 _G.GetZoneText = function() return "Redridge" end
 _G.IsFishingLoot = function() return true end
 _G.GetNumLootItems = function() return 2 end

@@ -95,6 +95,12 @@ local function CurrentLocation()
 	return C_Map.GetBestMapForUnit("player"), GetZoneText(), subzone ~= "" and subzone or nil
 end
 
+-- Where the player stands, in catch form: { map, zoneMap, zone, subzone }.
+function FFF:GetPlayerLocation()
+	local map, zone, subzone = CurrentLocation()
+	return { map = map, zoneMap = map and self.GetZoneMapID(map), zone = zone, subzone = subzone }
+end
+
 -- LOOT_READY can fire more than once for one loot window; handle each window once.
 local lootHandled = false
 

@@ -1,11 +1,11 @@
--- The session log, styled after Blizzard's Reputation window:
+-- The fishing log (the session log window), styled after Blizzard's Reputation window:
 --   - ButtonFrameTemplate: rock background, portrait circle (the fishing icon), title, close button
 --   - a fishing skill bar where the Reputation window has its filter dropdown, in the style of
 --     the profession rank bar (Professions-skillbar-* art)
---   - a scroll list of collapsible section headers (Options_ListExpand_* atlases, as
---     ReputationHeaderTemplate uses) with data rows below them
--- Sections: Session (status, time, casts, fish, fish/hour, lure, gear bonus), Catches, Spots.
--- Collapsed sections are remembered in settings.log.collapsed. Value comes later.
+--   - a scroll list of section headers (the Options_ListExpand_* art ReputationHeaderTemplate uses,
+--     without the +/- since sections don't collapse) with data rows below them
+-- Sections: Session (status, time, casts, fish, fish/hour, lure, gear bonus), Catches, Current Spot.
+-- Movable and resizable unless locked; header, text and bar font sizes are settings (Options.lua).
 --
 -- Templates and atlases checked against Blizzard's 12.1.7 UI source (Blizzard_SharedXML
 -- SharedUIPanelTemplates.xml, Blizzard_UIPanels_Game ReputationFrame.xml, and
@@ -15,16 +15,43 @@ local FFF = ns.FFF
 local L = ns.L
 
 local WIDTH, HEIGHT = 330, 440
-local HEADER_HEIGHT, ROW_HEIGHT = 26, 20
+FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT = 260, 200
+FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT = 600, 900
+FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX = 8, 20
 local ROW_INDENT = 22
-local BAR_WIDTH, BAR_HEIGHT = 250, 22
+local BAR_LEFT, BAR_RIGHT, BAR_TOP = 66, 14, 30 -- clear of the portrait circle and the close button
 local MAX_FISH_LINES = 15
-local MAX_SPOT_LINES = 8
 local FISHING_ICON = 4620674 -- the fishing profession icon (SkillLine.SpellIconFileID)
 
 local GRAY = "|cff999999"
 
-local frame, scrollView, skillBar, ticker
+local frame, scrollView, skillBar, resizeButton, ticker
+
+-- One font object each for headers, rows and the skill bar, so a size change reaches every line.
+local fonts = {}
+local function MakeFont(name, template)
+	local font = CreateFont(name)
+	font:CopyFontObject(template)
+	return { object = font, template = template }
+end
+
+fonts.header = MakeFont("XpieFFF_LogHeaderFont", GameFontNormal)
+fonts.text = MakeFont("XpieFFF_LogTextFont", GameFontHighlight)
+fonts.bar = MakeFont("XpieFFF_LogBarFont", GameFontHighlight)
+
+local function LogSettings()
+	return FFF.db.settings.log
+end
+
+-- Sizes in use, from settings. Rows and the bar grow with their font.
+local function Metrics()
+	local log = LogSettings()
+	return {
+		header = math.max(26, log.headerSize + 12),
+		row = log.textSize + 8,
+		bar = math.max(22, log.barSize + 10),
+	}
+end
 
 local FormatDuration = FFF.FormatDuration
 
@@ -90,13 +117,13 @@ function FFF:GetLogSections()
 		sections[#sections + 1] = catches
 	end
 
-	if stats and #stats.bySpot > 0 then
-		local spots = { id = "spots", title = L["Spots"], rows = {} }
-		for i = 1, math.min(#stats.bySpot, MAX_SPOT_LINES) do
-			local entry = stats.bySpot[i]
-			spots.rows[i] = { left = ("%d. %s"):format(i, entry.spot), right = tostring(entry.count) }
-		end
-		sections[#sections + 1] = spots
+	local spotName, spotCount
+	if s then
+		spotName, spotCount = self:GetCurrentSpot(s)
+	end
+	if spotName then
+		sections[#sections + 1] = { id = "spot", title = L["Current Spot"],
+			rows = { { left = spotName, right = tostring(spotCount) } } }
 	end
 	return sections
 end
@@ -121,12 +148,6 @@ function FFF:GetSkillBarText()
 	end
 	return L["%s %d/%d"]:format(skill.name or L["Fishing"], skill.level, skill.max),
 		math.min(1, skill.level / skill.max)
-end
-
-local function Collapsed()
-	local log = FFF.db.settings.log
-	log.collapsed = log.collapsed or {}
-	return log.collapsed
 end
 
 ---------------------------------------------------------------------------
@@ -162,13 +183,14 @@ end
 
 local function CreateSkillBar(parent)
 	local bar = CreateFrame("Frame", nil, parent)
-	bar:SetSize(BAR_WIDTH, BAR_HEIGHT)
+	bar:SetPoint("TOPLEFT", BAR_LEFT, -BAR_TOP)
+	bar:SetPoint("TOPRIGHT", -BAR_RIGHT, -BAR_TOP)
 	ThreeSlice(bar, "Professions-skillbar-bg", "ARTWORK", 1)
 
 	-- The fill is the first frame of the profession bar's flipbook (2 columns, 34 px rows).
 	bar.fill = bar:CreateTexture(nil, "ARTWORK", nil, 2)
 	bar.fill:SetPoint("TOPLEFT", 4, -4)
-	bar.fill:SetHeight(BAR_HEIGHT - 8)
+	bar.fill:SetPoint("BOTTOMLEFT", 4, 4)
 	local info = C_Texture.GetAtlasInfo("Skillbar_Fill_Flipbook_DefaultBlue")
 	if info then
 		local rows = math.max(1, math.floor(info.height / 34 + 0.5))
@@ -181,8 +203,10 @@ local function CreateSkillBar(parent)
 
 	ThreeSlice(bar, "Professions-skillbar-frame", "ARTWORK", 3)
 
-	bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	bar.text = bar:CreateFontString(nil, "OVERLAY")
+	bar.text:SetFontObject(fonts.bar.object)
 	bar.text:SetPoint("CENTER", 0, 0)
+	bar:SetScript("OnSizeChanged", function() bar.update() end)
 	return bar
 end
 
@@ -190,7 +214,7 @@ local function UpdateSkillBar()
 	local text, fill = FFF:GetSkillBarText()
 	skillBar.text:SetText(text)
 	if fill and fill > 0 then
-		skillBar.fill:SetWidth(math.max(1, (BAR_WIDTH - 8) * fill))
+		skillBar.fill:SetWidth(math.max(1, ((skillBar:GetWidth() or 0) - 8) * fill))
 		skillBar.fill:Show()
 	else
 		skillBar.fill:Hide()
@@ -201,42 +225,51 @@ end
 -- List elements
 ---------------------------------------------------------------------------
 
-local function InitHeader(button, data)
-	if not button.Name then
-		button.Left = button:CreateTexture(nil, "BACKGROUND")
-		button.Left:SetAtlas("Options_ListExpand_Left", true)
-		button.Left:SetPoint("TOPLEFT")
-		button.Right = button:CreateTexture(nil, "BACKGROUND")
-		button.Right:SetPoint("TOPRIGHT")
-		button.Middle = button:CreateTexture(nil, "BACKGROUND")
-		button.Middle:SetAtlas("_Options_ListExpand_Middle")
-		button.Middle:SetPoint("TOPLEFT", button.Left, "TOPRIGHT")
-		button.Middle:SetPoint("BOTTOMRIGHT", button.Right, "BOTTOMLEFT")
-		button.Highlight = button:CreateTexture(nil, "HIGHLIGHT")
-		button.Highlight:SetAllPoints()
-		button.Highlight:SetColorTexture(1, 1, 1, 0.06)
-		button.Name = button:CreateFontString(nil, "OVERLAY", "GameFontNormalLeft")
-		button.Name:SetPoint("LEFT", 10, 0)
-		button.Name:SetPoint("RIGHT", button.Right, "LEFT")
-		button:SetScript("OnClick", function(self)
-			local collapsed = Collapsed()
-			collapsed[self.sectionID] = not collapsed[self.sectionID] or nil
-			FFF:RefreshLog()
-		end)
+local CAP_WIDTH = 12
+
+local function InitHeader(header, data)
+	if not header.Name then
+		-- The Reputation header art. Its right caps carry the +/- icon, so the right end is the
+		-- left cap mirrored instead.
+		header.Left = header:CreateTexture(nil, "BACKGROUND")
+		header.Left:SetAtlas("Options_ListExpand_Left")
+		header.Left:SetPoint("TOPLEFT")
+		header.Left:SetPoint("BOTTOMLEFT")
+		header.Left:SetWidth(CAP_WIDTH)
+		header.Right = header:CreateTexture(nil, "BACKGROUND")
+		header.Right:SetPoint("TOPRIGHT")
+		header.Right:SetPoint("BOTTOMRIGHT")
+		header.Right:SetWidth(CAP_WIDTH)
+		local info = C_Texture.GetAtlasInfo("Options_ListExpand_Left")
+		if info then
+			header.Right:SetTexture(info.file)
+			header.Right:SetTexCoord(info.rightTexCoord, info.leftTexCoord, info.topTexCoord, info.bottomTexCoord)
+			header.Left:SetWidth(info.width)
+			header.Right:SetWidth(info.width)
+		end
+		header.Middle = header:CreateTexture(nil, "BACKGROUND")
+		header.Middle:SetAtlas("_Options_ListExpand_Middle")
+		header.Middle:SetPoint("TOPLEFT", header.Left, "TOPRIGHT")
+		header.Middle:SetPoint("BOTTOMRIGHT", header.Right, "BOTTOMLEFT")
+		header.Name = header:CreateFontString(nil, "OVERLAY")
+		header.Name:SetFontObject(fonts.header.object)
+		header.Name:SetJustifyH("LEFT")
+		header.Name:SetWordWrap(false)
+		header.Name:SetPoint("LEFT", 10, 0)
+		header.Name:SetPoint("RIGHT", -10, 0)
 	end
-	button.sectionID = data.id
-	button.Name:SetText(data.title)
-	-- Same art as the Reputation headers: the right cap shows + when collapsed, - when open.
-	button.Right:SetAtlas(data.collapsed and "Options_ListExpand_Right" or "Options_ListExpand_Right_Expanded", true)
+	header.Name:SetText(data.title)
 end
 
 local function InitRow(row, data)
 	if not row.Left then
-		row.Left = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		row.Left = row:CreateFontString(nil, "OVERLAY")
+		row.Left:SetFontObject(fonts.text.object)
 		row.Left:SetJustifyH("LEFT")
 		row.Left:SetWordWrap(false)
 		row.Left:SetPoint("LEFT", ROW_INDENT, 0)
-		row.Right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		row.Right = row:CreateFontString(nil, "OVERLAY")
+		row.Right:SetFontObject(fonts.text.object)
 		row.Right:SetJustifyH("RIGHT")
 		row.Right:SetWordWrap(false)
 		row.Right:SetPoint("RIGHT", -6, 0)
@@ -256,15 +289,11 @@ local function Refresh()
 		return
 	end
 	UpdateSkillBar()
-	local collapsed = Collapsed()
 	local elements = {}
 	for _, section in ipairs(FFF:GetLogSections()) do
-		local isCollapsed = collapsed[section.id] == true
-		elements[#elements + 1] = { header = true, id = section.id, title = section.title, collapsed = isCollapsed }
-		if not isCollapsed then
-			for _, row in ipairs(section.rows) do
-				elements[#elements + 1] = { left = row.left, right = row.right }
-			end
+		elements[#elements + 1] = { header = true, id = section.id, title = section.title }
+		for _, row in ipairs(section.rows) do
+			elements[#elements + 1] = { left = row.left, right = row.right }
 		end
 	end
 	scrollView:SetDataProvider(CreateDataProvider(elements), ScrollBoxConstants.RetainScrollPosition)
@@ -276,17 +305,58 @@ end
 
 local function SavePosition()
 	local point, _, relativePoint, x, y = frame:GetPoint(1)
-	local pos = FFF.db.settings.log
+	local pos = LogSettings()
 	pos.point, pos.relativePoint, pos.x, pos.y = point, relativePoint, x, y
 end
 
+local function SaveSize()
+	local log = LogSettings()
+	log.width, log.height = math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5)
+	SavePosition() -- sizing from the corner can move the anchor point
+end
+
+local function Clamp(value, low, high)
+	return math.min(high, math.max(low, value))
+end
+
 local function RestorePosition()
-	local pos = FFF.db.settings.log
+	local pos = LogSettings()
+	frame:SetSize(Clamp(pos.width or WIDTH, FFF.LOG_MIN_WIDTH, FFF.LOG_MAX_WIDTH),
+		Clamp(pos.height or HEIGHT, FFF.LOG_MIN_HEIGHT, FFF.LOG_MAX_HEIGHT))
 	frame:ClearAllPoints()
 	if pos.point then
 		frame:SetPoint(pos.point, UIParent, pos.relativePoint, pos.x, pos.y)
 	else
 		frame:SetPoint("RIGHT", UIParent, "RIGHT", -60, 80)
+	end
+end
+
+-- Applies lock, fonts and sizes from settings. Options.lua calls this when one changes.
+function FFF:ApplyLogSettings()
+	local log = LogSettings()
+	for key, font in pairs(fonts) do
+		local file, _, flags = font.template:GetFont()
+		font.object:SetFont(file, Clamp(log[key .. "Size"], FFF.LOG_FONT_MIN, FFF.LOG_FONT_MAX), flags)
+	end
+	if not frame then
+		return
+	end
+	local m = Metrics()
+	skillBar:SetHeight(m.bar)
+	-- The list starts below the bar; at default sizes that's where ButtonFrameTemplate puts its inset.
+	if frame.Inset then
+		frame.Inset:SetPoint("TOPLEFT", 4, -(BAR_TOP + m.bar + 8))
+	end
+	resizeButton:SetShown(not log.locked)
+	Refresh()
+end
+
+function FFF:ResetLogWindow()
+	local log = LogSettings()
+	log.point, log.relativePoint, log.x, log.y, log.width, log.height = nil, nil, nil, nil, nil, nil
+	if frame then
+		RestorePosition()
+		self:ApplyLogSettings()
 	end
 end
 
@@ -310,20 +380,33 @@ local function Create()
 	frame:SetFrameStrata("MEDIUM")
 	frame:SetClampedToScreen(true)
 	frame:SetMovable(true)
+	frame:SetResizable(true)
+	frame:SetResizeBounds(FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT, FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT)
 	frame:EnableMouse(true)
 	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", frame.StartMoving)
+	frame:SetScript("OnDragStart", function(f)
+		if not LogSettings().locked then
+			f:StartMoving()
+		end
+	end)
 	frame:SetScript("OnDragStop", function(f)
 		f:StopMovingOrSizing()
 		SavePosition()
 	end)
-	frame:SetTitle(L["Session log"])
+	frame:SetTitle(L["Fishing log"])
 	frame:SetPortraitToAsset(FISHING_ICON)
 	ButtonFrameTemplate_HideButtonBar(frame)
 
 	-- The skill bar sits where the Reputation window has its filter dropdown.
 	skillBar = CreateSkillBar(frame)
-	skillBar:SetPoint("TOPRIGHT", -14, -30)
+	skillBar.update = UpdateSkillBar
+
+	-- Blizzard's corner grip (the chat frame's), hidden while locked.
+	resizeButton = CreateFrame("Button", nil, frame, "PanelResizeButtonTemplate")
+	resizeButton:SetPoint("BOTTOMRIGHT", -3, 3)
+	resizeButton:SetFrameLevel(frame:GetFrameLevel() + 10)
+	resizeButton:Init(frame, FFF.LOG_MIN_WIDTH, FFF.LOG_MIN_HEIGHT, FFF.LOG_MAX_WIDTH, FFF.LOG_MAX_HEIGHT)
+	resizeButton.resizeStoppedCallback = SaveSize
 
 	local inset = frame.Inset or frame
 	local scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
@@ -337,13 +420,14 @@ local function Create()
 	scrollView = CreateScrollBoxListLinearView(6, 6, 6, 4, 3)
 	scrollView:SetElementFactory(function(factory, data)
 		if data.header then
-			factory("Button", InitHeader)
+			factory("Frame", InitHeader)
 		else
 			factory("Frame", InitRow)
 		end
 	end)
 	scrollView:SetElementExtentCalculator(function(_, data)
-		return data.header and HEADER_HEIGHT or ROW_HEIGHT
+		local m = Metrics()
+		return data.header and m.header or m.row
 	end)
 	ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, scrollView)
 
@@ -354,6 +438,7 @@ local function Create()
 	frame:SetScript("OnHide", StopTicker)
 
 	RestorePosition()
+	FFF:ApplyLogSettings()
 	frame:Hide()
 end
 
@@ -387,6 +472,10 @@ FFF:On("SESSION_UPDATED", Refresh)
 -- Fishing mode ending closes the log; /fff log still opens it to see the last session.
 FFF:On("SESSION_END", function(self)
 	self:HideLog()
+end)
+
+FFF:On("DB_READY", function(self)
+	self:ApplyLogSettings()
 end)
 
 FFF:On("ITEM_INFO_RECEIVED", Refresh)

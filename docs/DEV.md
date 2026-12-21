@@ -88,7 +88,8 @@ build as multi-version and rejects `@version-*@` keywords. Check the first packa
 | `Fishing.lua` | Detects the fishing channel and fishing loot. Fires `FISHING_START`, `FISHING_STOP`, `CATCH`. |
 | `Session.lua` | Session model, inactivity timeout, learned zone/pool data and collection counts. |
 | `OneKey.lua` | One-key cast and reel through override bindings, and fishing mode. |
-| `LogWindow.lua` | Rough session log window. Placeholder look. |
+| `LogWindow.lua` | The Fishing log window (session log): Reputation-window look, skill bar, sections. |
+| `Options.lua` | Settings page in Options > AddOns (`/fff options`). |
 | `Bindings.xml` | Key Bindings entries: toggle fishing mode, show/hide the log. |
 
 - **Internal messages:** each game event has one handler (`FFF:EVENT_NAME`). Modules talk through
@@ -177,9 +178,13 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   journal shows each fish's best spots and, with nothing selected, your top spots. Character schema 2
   backfills them from that character's saved sessions. Subzone names are the client's localized text (the
   game gives no subzone ID for the player's position).
-- **Session log** looks like Blizzard's Reputation window: `ButtonFrameTemplate` with the fishing icon as
-  portrait, a skill bar where Reputation has its filter dropdown, and collapsible sections (Session, Catches,
-  Spots) with Reputation's header art. Session holds status, time, casts, fish, fish/hour, the lure (always:
+- **Fishing log** (the session log window) looks like Blizzard's Reputation window: `ButtonFrameTemplate`
+  with the fishing icon as portrait, a skill bar where Reputation has its filter dropdown, and sections
+  (Session, Catches, Current Spot) with Reputation's header art, minus the +/- (sections don't collapse).
+  Current Spot is where you stand while the session runs (its catches there, 0 if none yet), and the last
+  catch's spot once it has ended. It moves and resizes (corner grip, 260x200 to 600x900) unless locked.
+- **Settings** (`Options.lua`, Options > AddOns, `/fff options`): lock the log, show it when fishing starts,
+  header / text / skill bar font sizes (8-20, default 12), reset the log's position and size, announcements. Session holds status, time, casts, fish, fish/hour, the lure (always:
   None, or its name, bonus and timer) and the gear bonus (only when above 0).
 - **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
   poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
@@ -206,12 +211,14 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with
    Claude or a file, and it can go back into the pack.
 8. Key Bindings shows the third binding, **Show or hide the journal**.
-9. The log looks like the Reputation window: fishing icon in the portrait circle, a skill bar reading e.g.
-   "Classic Fishing 42/300" matching the native fishing journal, and Session / Catches / Spots headers that
-   collapse and expand on click (and stay that way after `/reload`).
+9. The window is titled "Fishing log": fishing icon in the portrait circle, a skill bar reading e.g.
+   "Classic Fishing 42/300", and Session / Catches / Current Spot headers with no +/- and no click action.
+   Drag it, resize it from the bottom-right grip (it stops at the min and max), `/reload`: same place and size.
+   `/fff options`: lock it (no drag, grip hidden), change each font size and watch the log follow, Reset.
 10. Lure: "None" without one. Apply a lure: its name, bonus and a counting-down timer. In Midnight or
     Khaz Algar zones the bar switches to that expansion's fishing line.
 11. Gear bonus appears only with fishing gear on. `/fff debug` prints the raw skill modifier: check whether it
     includes the lure (if a lure makes the gear bonus drop, tell Claude).
-12. Spots read "Zone: Subzone" with counts on the right. Open the journal with nothing selected to see your
+12. Current Spot reads "Zone: Subzone" with this session's count on the right, and follows you into a new
+    subzone (count 0 until you catch there). Open the journal with nothing selected to see your
     all-time top spots, and on a fish for its best spots.

@@ -21,6 +21,7 @@ Records.lua
 Status.lua
 OneKey.lua
 LogWindow.lua
+Options.lua
 Tooltip.lua
 Journal.lua
 Export.lua

@@ -368,16 +368,23 @@ H.skills[2592].maxSkillLevel = 0
 check(FFF:GetSkillBarText() == "Fishing", "unlearned line: empty bar")
 H.skills[2592].maxSkillLevel = 300
 
--- 37. Spots: "Zone: Subzone" in the log with the count on the right, kept forever in the account
+-- 37. Current Spot: "Zone: Subzone" in the log with the session's count there; spots kept forever in the account
 CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
 local spotRow = Row("Elwynn Forest: Lakeshire")
-check(spotRow and spotRow.right == "3", "log spot row: " .. (spotRow and spotRow.left or "none"))
-check(RowIndex("Lure") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Spots"), "session section, then catches, then spots")
+check(spotRow and spotRow.right == "3", "current spot row: " .. (spotRow and (spotRow.left .. " = " .. tostring(spotRow.right)) or "none"))
+check(RowIndex("Lure") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Current Spot"), "session, then catches, then current spot")
 local sections = FFF:GetLogSections()
-check(#sections == 3 and sections[1].id == "session" and sections[2].id == "catches" and sections[3].id == "spots", "three sections")
+check(#sections == 3 and sections[3].id == "spot" and #sections[3].rows == 1, "one current spot row")
+H.subzone = "Stonewatch Falls"
+spotRow = Row("Elwynn Forest: Stonewatch Falls")
+check(spotRow and spotRow.right == "0" and not Row("Elwynn Forest: Lakeshire"), "walking to a new subzone: the spot follows, count 0")
+H.subzone = "Lakeshire"
 local spot = XpieFFF_DB.spots["37\tLakeshire"]
 check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
 H.Slash("stop")
+H.subzone = "Somewhere Else"
+check(Row("Elwynn Forest: Lakeshire") and Row("Elwynn Forest: Lakeshire").right == "3", "ended session keeps its last catch's spot")
+H.subzone = "Lakeshire"
 FFF = H.Load(root)
 CatchWith(6303, 0.5)
 check(XpieFFF_DB.spots["37\tLakeshire"].count == 4, "spot totals carry across sessions and reloads")
@@ -401,5 +408,30 @@ check(old and old.count == 3 and old.fish[6291] == 1 and old.map == 27, "old ses
 check(XpieFFF_CharDB.schemaVersion == 2, "char schema 2")
 FFF = H.Load(root)
 check(XpieFFF_DB.spots["27\tNew Tinkertown"].count == 3, "backfill runs once")
+
+-- 39. Settings page: registered in Options > AddOns, values reach the log
+FFF = H.Load(root)
+check(H.settingsCategory and H.settingsCategory.name == FFF.DISPLAY_NAME, "settings category registered")
+H.Slash("options")
+check(H.openedCategory == 77, "/fff options opens it")
+local text = H.settings.XPIEFFF_LOG_TEXT_SIZE
+check(text and text.get() == 12 and text.default == 12, "text size defaults to 12")
+text.set(16)
+check(XpieFFF_DB.settings.log.textSize == 16 and H.fonts.XpieFFF_LogTextFont == 16, "text size reaches the font")
+H.settings.XPIEFFF_LOG_HEADER_SIZE.set(18)
+H.settings.XPIEFFF_LOG_BAR_SIZE.set(10)
+check(H.fonts.XpieFFF_LogHeaderFont == 18 and H.fonts.XpieFFF_LogBarFont == 10, "header and bar sizes are separate")
+XpieFFF_DB.settings.log.textSize = 99
+FFF:ApplyLogSettings()
+check(H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "font size clamped")
+H.settings.XPIEFFF_LOG_LOCKED.set(true)
+check(XpieFFF_DB.settings.log.locked == true, "lock saved")
+H.Slash("log")
+local log = XpieFFF_DB.settings.log
+log.point, log.width, log.height = "TOPLEFT", 400, 500
+H.settingsButton()
+check(log.point == nil and log.width == nil and log.height == nil and log.locked == true, "reset clears position and size, keeps lock")
+FFF = H.Load(root)
+check(XpieFFF_DB.settings.log.textSize == 99 and H.fonts.XpieFFF_LogTextFont == FFF.LOG_FONT_MAX, "sizes survive reload")
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))
