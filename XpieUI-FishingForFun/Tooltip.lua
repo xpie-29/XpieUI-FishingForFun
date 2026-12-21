@@ -1,4 +1,4 @@
--- Item tooltips: our lines on fish items. Shown for any fish a pack registers, and for
+-- Item tooltips: our lines on fish items, after a blank line and with no addon title (it breaks immersion). Shown for any fish a pack registers, and for
 -- unregistered fish once caught. Specimen tiers join in Phase 3.
 --
 -- TooltipDataProcessor.AddTooltipPostCall(type, fn) calls fn(tooltip, tooltipData) after the
@@ -9,8 +9,6 @@ local FFF = ns.FFF
 local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
-
-local HEADER_COLOR = { r = 0.2, g = 0.8, b = 1 }
 
 -- Lines as { left, right } pairs, or nil when there's nothing to add. Separate from the
 -- tooltip so tests can read it.
@@ -46,7 +44,6 @@ local function OnItemTooltip(tooltip, data)
 		return
 	end
 	tooltip:AddLine(" ")
-	tooltip:AddLine(FFF.title, HEADER_COLOR.r, HEADER_COLOR.g, HEADER_COLOR.b)
 	for _, line in ipairs(lines) do
 		tooltip:AddDoubleLine(line[1], line[2], 1, 0.82, 0, 1, 1, 1)
 	end

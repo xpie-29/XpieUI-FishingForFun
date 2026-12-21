@@ -258,7 +258,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 3. Keep fishing until you land a heavier one of a species you've caught: its personal best goes up.
 4. Click that fish in the Collection: its card has the caught count, first-caught date, personal best.
    The zone you fished has a green `*` if it was seeded, or appears under "Also caught by you in".
-5. Hover the fish in your bags: the tooltip shows the **XpieUI: Fishing For Fun** lines. Hover a fish
+5. Hover the fish in your bags: the tooltip shows our lines (after a blank line, no addon title). Hover a fish
    you haven't caught (Auction House or a link): weight range and "Times caught 0". Junk shows nothing.
 6. `/reload`: the journal, records and tooltips still have everything.
 7. `/fff export`: a window with your learned data, already selected. Ctrl+C, paste it into a chat with
@@ -306,8 +306,8 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
       **Please check:** open Cooking once, then the Collection's Recipes. Fish recipes you know should
       show as known. If they don't, `/dump C_SpellBook.IsSpellKnown(7751)` with Brilliant Smallfish
       known tells me which of the two checks works.
-    - Hover an uncaught slot: "Not caught yet / Lives in N waters / Click for its card". Hover a caught one:
-      its normal item tooltip (with our lines) plus "Click for its card".
+    - Hover an uncaught slot: "Not caught yet / Lives in N waters". Hover a caught one: its normal item
+      tooltip (with our lines). No "click" hint either way.
     - Click a slot: a card opens to the right of the window (fish portrait, or a question mark). Escape
       closes it; so does leaving the tab.
     - Search only finds fish you've caught. The filter button (top right) toggles Caught / Not caught yet.
