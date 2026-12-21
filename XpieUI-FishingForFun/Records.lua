@@ -21,26 +21,8 @@
 --   NEW_RECORD (catch, previous) beat the species record; previous is the old weight
 local _, ns = ...
 local FFF = ns.FFF
+local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
-
-local ZONE_MAP_TYPE = Enum.UIMapType and Enum.UIMapType.Zone or 3
-
--- The zone a map belongs to: sub-zone maps (e.g. New Tinkertown) climb to their zone
--- (Dun Morogh). Continents and above, or maps we can't read, return themselves.
-function FFF.GetZoneMapID(mapID)
-	local id = mapID
-	for _ = 1, 10 do
-		local info = id and C_Map.GetMapInfo(id)
-		if not info or info.mapType <= ZONE_MAP_TYPE then
-			return info and info.mapType == ZONE_MAP_TYPE and id or mapID
-		end
-		if not info.parentMapID or info.parentMapID == 0 then
-			return mapID
-		end
-		id = info.parentMapID
-	end
-	return mapID
-end
 
 local function Increment(t, key)
 	t[key] = (t[key] or 0) + 1
@@ -60,7 +42,7 @@ end
 
 -- "Zone: Subzone", or just "Zone".
 function FFF.SpotName(map, zone, subzone)
-	local zoneName = FFF.GetMapName(map) or zone or "?"
+	local zoneName = Map.GetMapName(map) or zone or "?"
 	return subzone and (zoneName .. ": " .. subzone) or zoneName
 end
 

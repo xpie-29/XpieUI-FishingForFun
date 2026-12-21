@@ -6,15 +6,11 @@
 -- tooltipData.id is the item ID for item tooltips.
 local _, ns = ...
 local FFF = ns.FFF
+local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 
 local HEADER_COLOR = { r = 0.2, g = 0.8, b = 1 }
-
-function FFF.GetMapName(mapID)
-	local info = mapID and C_Map.GetMapInfo(mapID)
-	return info and info.name or nil
-end
 
 -- Lines as { left, right } pairs, or nil when there's nothing to add. Separate from the
 -- tooltip so tests can read it.
@@ -28,7 +24,7 @@ function FFF:GetTooltipLines(itemID)
 	local record = self.db.records[itemID]
 	if record and record.best then
 		local best = record.best
-		local place = self.GetMapName(best.map)
+		local place = Map.GetMapName(best.map)
 		lines[#lines + 1] = { L["Personal best"], place
 			and L["%s (%s, %s)"]:format(self.FormatWeight(best.w), place, Format.Date(best.t))
 			or L["%s (%s)"]:format(self.FormatWeight(best.w), Format.Date(best.t)) }

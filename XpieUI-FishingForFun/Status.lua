@@ -14,6 +14,7 @@
 -- skillModifier.
 local _, ns = ...
 local FFF = ns.FFF
+local Professions = XpieUI:Lib("Professions", 1)
 local L = ns.L
 
 local fishingToolSlot
@@ -128,7 +129,7 @@ function FFF:GetFishingLevel(line)
 		return LineLevel(line)
 	end
 	local best = LineLevel(FISHING)
-	for _, expansionLine in pairs(self.FISHING_SKILL_LINES) do
+	for _, expansionLine in pairs(Professions.SkillLines(FISHING)) do
 		best = math.max(best, LineLevel(expansionLine))
 	end
 	return best
@@ -172,8 +173,7 @@ function FFF:GetAutoLure()
 		return nil
 	end
 	local map = C_Map.GetBestMapForUnit("player")
-	local expansion = map and self.ZONE_EXPANSION[self.GetZoneMapID(map)]
-	local zoneLine = expansion and self.FISHING_SKILL_LINES[expansion]
+	local zoneLine = map and Professions.ZoneSkillLine(FISHING, map)
 	local best
 	for _, lure in pairs(self.LURE_ENCHANTS) do
 		local skill = (lure.line == nil or lure.line == zoneLine) and lure.skill or 0
@@ -283,8 +283,7 @@ FFF:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 -- lines), when they raise this line.
 function FFF:GetFishingSkill()
 	local map = C_Map.GetBestMapForUnit("player")
-	local expansion = map and self.ZONE_EXPANSION[self.GetZoneMapID(map)]
-	local line = expansion and self.FISHING_SKILL_LINES[expansion]
+	local line = map and Professions.ZoneSkillLine(FISHING, map)
 	if not line then
 		return nil
 	end

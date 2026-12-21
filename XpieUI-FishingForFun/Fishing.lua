@@ -14,6 +14,7 @@
 -- learned from real data. Item names are never stored: they come from the client.
 local _, ns = ...
 local FFF = ns.FFF
+local Map = XpieUI:Lib("Map", 1)
 
 -- 131474 is the retail "Fishing" spell the cast button uses (Wowhead, 2026-12-20).
 -- The channel event reports 131476 (seen in game, 2026-12-20, 12.1.7).
@@ -98,7 +99,7 @@ end
 -- Where the player stands, in catch form: { map, zoneMap, zone, subzone }.
 function FFF:GetPlayerLocation()
 	local map, zone, subzone = CurrentLocation()
-	return { map = map, zoneMap = map and self.GetZoneMapID(map), zone = zone, subzone = subzone }
+	return { map = map, zoneMap = map and Map.GetZoneMapID(map), zone = zone, subzone = subzone }
 end
 
 -- LOOT_READY can fire more than once for one loot window; handle each window once.
@@ -129,7 +130,7 @@ function FFF:LOOT_READY()
 					item = itemID,
 					qty = quantity,
 					map = map,
-					zoneMap = map and self.GetZoneMapID(map),
+					zoneMap = map and Map.GetZoneMapID(map),
 					weight = self.RollWeight(itemID, quantity),
 					zone = zone,
 					subzone = subzone,

@@ -1,5 +1,7 @@
 local _, ns = ...
 local FFF = ns.FFF
+local Map = XpieUI:Lib("Map", 1)
+local Professions = XpieUI:Lib("Professions", 1)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 
@@ -89,7 +91,7 @@ function commands.debug()
 	local skill = FFF:GetFishingSkill()
 	print("  fishing skill:", skill and ("line %d %s %d/%d, modifier %s, gear %d"):format(skill.line, tostring(skill.name),
 		skill.level, skill.max, tostring(skill.rawModifier), skill.gear) or "none for this zone",
-		"| zone map", tostring(FFF.GetZoneMapID(C_Map.GetBestMapForUnit("player"))))
+		"| zone map", tostring(Map.GetZoneMapID(C_Map.GetBestMapForUnit("player"))))
 	local lure = FFF:GetLure()
 	print("  lure:", lure and ("enchant %d item %s +%d %s"):format(lure.enchant, tostring(lure.item), lure.skill,
 		lure.remaining and Format.Duration(lure.remaining) or "no timer") or "none",
@@ -99,8 +101,7 @@ function commands.debug()
 	print("  Fishing (356) reports level", tostring(base and base.skillLevel), "max", tostring(base and base.maxSkillLevel),
 		"| lure checks use", FFF:GetFishingLevel(356), "| auto-lure next:", auto and auto.item or "none")
 	local map = C_Map.GetBestMapForUnit("player")
-	local expansion = map and FFF.ZONE_EXPANSION[FFF.GetZoneMapID(map)]
-	local zoneLine = expansion and FFF.FISHING_SKILL_LINES[expansion]
+	local zoneLine = map and Professions.ZoneSkillLine(Professions.FISHING, map)
 	local direct = zoneLine and C_TradeSkillUI.GetProfessionInfoBySkillLineID(zoneLine)
 	print("  zone line", tostring(zoneLine), "(" .. tostring(zoneLine and C_TradeSkillUI.GetTradeSkillDisplayName
 		and C_TradeSkillUI.GetTradeSkillDisplayName(zoneLine)) .. ")", "direct lookup:", direct

@@ -2,6 +2,7 @@
 -- records. Plain Lua so tests can read it. The journal's pages are in Collection.lua.
 local _, ns = ...
 local FFF = ns.FFF
+local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
@@ -122,7 +123,7 @@ end
 local function ZoneList(set, mark)
 	local names = {}
 	for mapID in pairs(set) do
-		local name = FFF.GetMapName(mapID) or ("map %d"):format(mapID)
+		local name = Map.GetMapName(mapID) or ("map %d"):format(mapID)
 		names[#names + 1] = mark and mark[mapID] and (name .. " |cff33ff33*|r") or name
 	end
 	table.sort(names)
@@ -173,7 +174,7 @@ function FFF:GetJournalDetail(itemID)
 	if record and record.best then
 		local best = record.best
 		Heading(L["Personal best"])
-		local place = self.GetMapName(best.map)
+		local place = Map.GetMapName(best.map)
 		Add(place and L["%s in %s on %s"]:format(self.FormatWeight(best.w), place, Format.Date(best.t))
 			or L["%s on %s"]:format(self.FormatWeight(best.w), Format.Date(best.t)))
 		if best.char then
@@ -181,7 +182,7 @@ function FFF:GetJournalDetail(itemID)
 		end
 		local zones = {}
 		for mapID, zoneBest in pairs(record.zones) do
-			zones[#zones + 1] = { name = self.GetMapName(mapID) or ("map %d"):format(mapID), w = zoneBest.w }
+			zones[#zones + 1] = { name = Map.GetMapName(mapID) or ("map %d"):format(mapID), w = zoneBest.w }
 		end
 		if #zones > 1 then
 			table.sort(zones, function(a, b) return a.w > b.w end)
@@ -195,7 +196,7 @@ function FFF:GetJournalDetail(itemID)
 	-- Where to find it: seeded zones, plus zones learned from your catches.
 	local learned = {}
 	for mapID in pairs(self.db.learned.zones[itemID] or {}) do
-		learned[self.GetZoneMapID(mapID)] = true
+		learned[Map.GetZoneMapID(mapID)] = true
 	end
 	local seeded = fish and fish.zones or {}
 	local extra = {}

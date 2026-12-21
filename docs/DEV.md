@@ -188,7 +188,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   fish gets a `hint` line instead of invented zones. Real catches add zones (`learned.zones`, raw map IDs,
   shown per zone in the journal) and pools (`learned.pools`, by loot game object; the bobber 35591 is open
   water). `/fff export` prints all of it as Lua to feed back into `tools/packs/`.
-- **Zone maps.** Catch maps can be sub-zone maps (New Tinkertown, 469). `FFF.GetZoneMapID` climbs
+- **Zone maps.** Catch maps can be sub-zone maps (New Tinkertown, 469). XpieUI: Core's `Map.GetZoneMapID` climbs
   `C_Map.GetMapInfo` parents to the zone map (type 3), so records and the journal group by zone.
 - **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
   date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
@@ -242,8 +242,9 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   check uses the higher of what the game reports for 356 and your best expansion line (unverified: `/fff
   debug` prints both); nothing is offered for 5 s after a lure lands. The log's Lure row shows
   "<lure> (+N)  next press" while one is queued.
-- **Fishing skill** is per expansion (Classic Fishing ... Midnight Fishing). `Data/Zones.lua` maps every zone
-  to its expansion (`UiMap.ContentTuningID` → `ContentTuning.ExpansionID`; old capitals count as Classic), and
+- **Fishing skill** is per expansion (Classic Fishing ... Midnight Fishing). XpieUI: Core's data maps every zone
+  to its expansion (`UiMap.ContentTuningID` → `ContentTuning.ExpansionID`; old capitals count as Classic) and
+  every profession's expansion to its line (`Map.GetZoneExpansion`, `Professions.ZoneSkillLine`), and
   `C_TradeSkillUI.GetProfessionInfoBySkillLineID` gives level, max and the skill modifier. The gear bonus is
   that modifier minus an active lure that raises the same line.
 
@@ -398,3 +399,17 @@ journal should look and behave exactly as before:
 7. Settings > Fishing Journal has no "Open in its own window" any more (removed: the journal is always the
    Fishing window's tab). If you had it on, the journal key now opens the Fishing window.
 8. BugSack: no errors.
+
+## In-game test (XpieUI: Core, step 3)
+
+Zones, expansion names, every profession's skill line per expansion and the map helpers are now XpieUI: Core's
+(`Map`, `Professions`). Needs a **full client restart** (new core files). Everything should work as before:
+
+1. Fish in a Classic zone (and, if you can, one from another expansion): the log's skill bar names that
+   expansion's line ("Classic Fishing 120/300") with the right numbers.
+2. `/fff debug`: "zone map" is the zone's map ID and "zone line" the right line, with its name in brackets.
+3. Auto-lure still picks a lure for the zone (the lure line on the log).
+4. Journal > Collection: waters named, the expansion dropdown lists expansion names, the skill bar shows the
+   chosen pack's line. Recipes: groups named by expansion; a recipe card says "Cooking, <expansion>".
+5. A catch's tooltip names its zone; a sub-zone catch (a town map) counts in its zone.
+6. BugSack: no errors.

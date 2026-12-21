@@ -15,7 +15,8 @@ at the `XPIEUI_CORE` environment variable (for a core worktree): `XPIEUI_CORE=<p
   from `packs/classic.lua`, checking every ID, name and zone against the client tables. It writes
   `references/classic-candidates.txt` with fish-type items the pack doesn't list. See `docs/DEV.md`.
 - `build-core-data.lua`: `luajit tools/build-core-data.lua` builds the addon's `Data/Lures.lua` (lure enchants,
-  bonuses, items) and `Data/Zones.lua` (zone → expansion, expansion → fishing skill line) from the client tables.
+  bonuses, items, tackle) and `Data/Recipes.lua` (cooking recipes with fish) from the client tables. Zones and
+  each expansion's skill line are XpieUI: Core's data (its `tools/build-data.lua`).
 - `packs/`: hand-written pack sources. Edit these, never the generated `Fish.lua`.
 - `test/`: behavior tests for the addon and the Classic pack on the core's fake WoW API (the core loads first,
   like in game). `luajit tools/test/test.lua XpieUI-FishingForFun`. They check logic only; behavior in game still needs
