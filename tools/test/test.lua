@@ -1187,7 +1187,9 @@ check(TocField(packToc, "Version") == mainVersion, "Classic pack version matches
 check(TocField(mainToc, "Dependencies") == "XpieUI-Core", "main addon depends on XpieUI-Core")
 check(TocField(packToc, "Dependencies") == "XpieUI-FishingForFun", "Classic pack depends on the main addon")
 
--- The "no XpieUI in game" rule: nothing the game shows the player on its own names the addon.
+-- The "no XpieUI in game" rule: nothing the game shows the player on its own names the addon. Replies to a
+-- slash command the player typed (/xui list's "/xui fff - Fishing For Fun") are system lines too since
+-- XpieUI-Core #10, and may name it.
 do
 	local named, sawModeOn = {}, false
 	for _, text in ipairs(H.alerts) do
@@ -1195,7 +1197,7 @@ do
 		if text:find("XpieUI", 1, true) or text:find("Fishing For Fun", 1, true) then named[#named + 1] = text end
 	end
 	for _, line in ipairs(H.systemLines) do
-		if line.text:find("XpieUI", 1, true) or line.text:find("Fishing For Fun", 1, true) then
+		if not line.text:find("^%s*/xui ") and (line.text:find("XpieUI", 1, true) or line.text:find("Fishing For Fun", 1, true)) then
 			named[#named + 1] = line.text
 		end
 	end
