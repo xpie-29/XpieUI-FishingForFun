@@ -385,7 +385,7 @@ end
 check(table.concat(striped):sub(1, 4) == "-s-s", "every other row is striped, like the stats pane: " .. table.concat(striped))
 for _, row in ipairs(H.listRows) do
 	if row.data.cells then
-		check(row.frame.Left.text:find("Time:|r ", 1, true) and row.frame.Left2.text:find("Casts:|r ", 1, true),
+		check(row.frame.Left.text:find("Time:|r ", 1, true) and row.frame.Left2.text:find("Fish/hour:|r ", 1, true),
 			"two-column cells render 'Label: value' left-justified: " .. tostring(row.frame.Left.text))
 		break
 	end
@@ -463,9 +463,9 @@ H.pos.x = 0
 H.clock = H.clock + 90
 check(Status():find("Idle, ends in 3:30", 1, true), "idle counts down to the timeout: " .. Status())
 local sections = FFF:GetLogSections()
-check(sections[1].rows[2].cells and sections[1].rows[2].cells[1].left:find("Time:", 1, true) and sections[1].rows[2].cells[2].left:find("Casts:", 1, true),
-	"time and casts share a row")
-check(sections[1].rows[3].cells[1].left:find("Fish:", 1, true) and sections[1].rows[3].cells[2].left:find("Fish/hour:", 1, true), "fish and fish/hour share a row")
+check(sections[1].rows[2].cells and sections[1].rows[2].cells[1].left:find("Time:", 1, true) and sections[1].rows[2].cells[2].left:find("Fish/hour:", 1, true),
+	"time and fish/hour share a row")
+check(sections[1].rows[3].cells[1].left:find("Casts:", 1, true) and sections[1].rows[3].cells[2].left:find("Caught:", 1, true), "casts and caught share a row")
 check(Row("Casts") and Row("Casts").right == "1", "two-column cells still read as rows")
 check(Row("Pole") and Row("Pole").right:find("None", 1, true), "no pole: None")
 H.equipped[H.FISHING_TOOL_SLOT] = 6365 -- Strong Fishing Pole, +5

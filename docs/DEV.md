@@ -186,7 +186,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Session: one colored Status line (most important first: in combat, swimming / flying, applying lure (the
   lure's cast is running), bobber out, moving away N / 100 yd, idle with a countdown to the timeout, lure on
   next press (auto-lure queued), no fishing key, ready to cast; after
-  the session "Ended: moved away / idle / stopped"), then time, casts, fish and fish/hour in two columns,
+  the session "Ended: moved away / idle / stopped"), then time | fish/hour and casts | caught in two columns,
   then the pole and its own bonus (`Data/Lures.lua` FISHING_GEAR, from equip effects), the lure, and the
   gear bonus (skill modifier minus lure and pole). Rows aren't indented under their headers.
   Label/value rows copy the Character window's stats pane (`CharacterStatFrameTemplate`): gold labels with

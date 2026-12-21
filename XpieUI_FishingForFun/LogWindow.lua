@@ -7,7 +7,7 @@
 --   - a scroll list of collapsible section headers (the Options_ListExpand_* art and +/- that
 --     ReputationHeaderTemplate uses) with data rows below them; settings.log.collapsed remembers them
 -- Sections:
---   Session: status (one colored line), then time / casts / fish / fish per hour in two columns,
+--   Session: status (one colored line), then time / fish per hour and casts / caught in two columns,
 --            then the pole and its bonus, the lure and its timer, and the gear bonus
 --   Catches
 -- Label/value rows look like the Character window's stats pane (CharacterStatFrameTemplate,
@@ -170,9 +170,9 @@ function FFF:GetLogSections()
 		Add(GRAY .. L["No fishing sessions yet. Cast to start one."] .. "|r")
 	else
 		AddStat(L["Status"], self:GetSessionStatus(s))
-		AddPair(L["Time"], FormatDuration(stats.duration), L["Casts"], tostring(stats.casts))
 		-- Fish per hour needs a minute of data.
-		AddPair(L["Fish"], tostring(stats.fish), L["Fish/hour"], stats.perHour and ("%.0f"):format(stats.perHour) or (GRAY .. "-|r"))
+		AddPair(L["Time"], FormatDuration(stats.duration), L["Fish/hour"], stats.perHour and ("%.0f"):format(stats.perHour) or (GRAY .. "-|r"))
+		AddPair(L["Casts"], tostring(stats.casts), L["Caught"], tostring(stats.fish))
 	end
 
 	-- Pole and lure always show; the gear bonus only when there is one.
