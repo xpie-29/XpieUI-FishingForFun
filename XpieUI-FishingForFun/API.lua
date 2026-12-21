@@ -9,6 +9,7 @@
 -- and callers fall back to a default size class.
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 
 FFF.packs = {}       -- [packId] = packInfo
 FFF.packOrder = {}   -- array of packIds, sorted by order then id

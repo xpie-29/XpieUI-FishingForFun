@@ -61,6 +61,12 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
   Each has its own `schemaVersion`, defaults and migration list in `Database.lua`, which the core's DB lib
   applies before `DB_READY`. To change a schema, bump its number and add `migrations[n] = function(db) ... end`.
   Data saved by a newer build is left untouched, and `FFF.dbWritable` is set to false.
+- **Core too old:** `Core.lua` lists every core lib the addon looks up (`libs = { Map = 1, ... }`) for
+  `XpieUI:NewAddon`. A missing or too-old lib keeps the addon (and its packs) off, with no Lua error.
+  It says so ("needs a newer XpieUI: Core", and which lib) only with `/xui debug` on: no addon name in game
+  (XpieUI-Core #10). So: a new lib lookup, or a higher version, goes in
+  that list too, and a new file after `Core.lua` starts with `if not FFF then return end` before any lookup.
+  A test checks both.
 - **Localization:** all user-facing strings go through `L["English text"]` (the core's Locale lib). Missing
   keys fall back to the English text. Locale files live in `XpieUI-FishingForFun/Locales/`.
 
@@ -431,6 +437,17 @@ Needs a **full client restart** (a new core file, `Libs\Notify.lua`).
    chat as a plain yellow system line, no "XpieUI: Fishing For Fun:" prefix.
 5. A lure that doesn't go on (optional, hard to cause): a yellow notice in the middle of the screen.
 6. BugSack: no errors.
+
+## In-game test (XpieUI: Core too old)
+
+With an up-to-date XpieUI: Core nothing changes: everything works as before (a quick look at the log and
+journal, BugSack empty). `/reload` is enough: no new files, only changed ones.
+
+To see the message itself (optional): in `XpieUI-FishingForFun/Core.lua`, change `Map = 1` in `libs` to
+`Map = 99` and `/reload`. There's no Fishing For Fun log, journal tab or `/fff`, nothing in chat, and BugSack stays
+empty. `/xui debug`, then `/reload`: debug lines say it needs a newer XpieUI: Core and name `Map`. Put `Map = 1`
+back, `/xui debug` again to turn it off, and `/reload`. (A core
+from before this change ignores `libs`, so an old core checkout still shows the old Lua error.)
 
 ## In-game test (journal cards: field guide)
 

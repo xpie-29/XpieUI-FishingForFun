@@ -1225,4 +1225,60 @@ do
 	check(#named == 0, "no notice or system line names the addon: " .. table.concat(named, " | "))
 end
 
+-- XpieUI: Core too old ------------------------------------------------------------------------------
+-- Core.lua's libs list covers every XpieUI:Lib lookup, and every file after Core.lua stops (guard)
+-- before its first lookup.
+do
+	local libs = H.FFF.options.libs
+	local afterCore, missing, unguarded = false, {}, {}
+	for _, file in ipairs(H.ReadToc(mainToc)) do
+		local f = assert(io.open(root .. "/" .. file, "rb"))
+		local text = f:read("*a")
+		f:close()
+		for name, version in text:gmatch('XpieUI:Lib%("(%w+)", (%d+)%)') do
+			if not libs[name] or libs[name] < tonumber(version) then
+				missing[#missing + 1] = file .. ": " .. name .. " " .. version
+			end
+		end
+		if afterCore then
+			local guard = text:find("\nif not FFF then return end", 1, true)
+			local lookup = text:find("XpieUI:Lib(", 1, true)
+			if not guard or (lookup and lookup < guard) then unguarded[#unguarded + 1] = file end
+		end
+		afterCore = afterCore or file == "Core.lua"
+	end
+	check(#missing == 0, "Core.lua's libs list covers every lib lookup: " .. table.concat(missing, ", "))
+	check(#unguarded == 0, "files after Core.lua stop before their lib lookups when off: " .. table.concat(unguarded, ", "))
+end
+
+-- A core without one of those libs (here ProfessionTab): one chat line, no Lua error, addon and pack off.
+do
+	local LoadAddon = H.LoadAddon
+	H.LoadAddon = function(dir, name)
+		local ns = LoadAddon(dir, name)
+		if name == "XpieUI-Core" then XpieUI.libs.ProfessionTab = nil end
+		return ns
+	end
+	-- XpieUI-Core #10: the "needs a newer XpieUI: Core" line shows only with the family debug switch on
+	-- (no addon name in game otherwise).
+	for _, debug in ipairs({ false, true }) do
+		XpieUI_CoreDB = { debug = debug }
+		H.chat, XpieFFF = {}, nil -- a restart: the old global is gone
+		local ok, err = pcall(H.Load, { MAIN, PACK })
+		check(ok, "an old core loads with no Lua error: " .. tostring(err))
+		check(H.ns["XpieUI-FishingForFun"].FFF == nil and XpieFFF == nil and XpieUI:GetAddon("fff") == nil,
+			"Fishing For Fun stays off")
+		check(SlashCmdList.XPIEFFF == nil and H.FindFrame("XpieFFF_CastButton") == nil, "no slash command or fishing key")
+		local text = table.concat(H.chat, "\n")
+		if debug then
+			check(text:find("needs a newer XpieUI: Core", 1, true) and text:find("ProfessionTab", 1, true),
+				"debug on: debug lines say it needs a newer XpieUI: Core, and which lib: " .. text)
+		else
+			check(#H.chat == 0, "debug off: nothing in chat: " .. text)
+		end
+	end
+	H.LoadAddon = LoadAddon
+	XpieUI_CoreDB = nil
+end
+
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

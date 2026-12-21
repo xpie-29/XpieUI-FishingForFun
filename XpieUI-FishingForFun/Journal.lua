@@ -2,6 +2,7 @@
 -- records. Plain Lua so tests can read it. The journal's pages are in Collection.lua.
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)

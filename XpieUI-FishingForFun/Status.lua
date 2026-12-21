@@ -14,6 +14,7 @@
 -- skillModifier.
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Professions = XpieUI:Lib("Professions", 1)
 local L = ns.L
 local Notify = XpieUI:Lib("Notify", 1) -- messages shown like the game's own

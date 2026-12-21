@@ -8,6 +8,7 @@
 -- in 60 in the top 4%. (P(weight fraction > f) = 1 - f ^ (1 / SKEW).)
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 
 FFF.SIZE_CLASSES = {

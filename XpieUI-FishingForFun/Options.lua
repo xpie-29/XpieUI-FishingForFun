@@ -10,6 +10,7 @@
 -- registers the XpieUI page with the AddOns list at PLAYER_LOGIN, after every addon added its pages).
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 local S = XpieUI:Lib("Settings", 2)
 

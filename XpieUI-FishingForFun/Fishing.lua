@@ -14,6 +14,7 @@
 -- learned from real data. Item names are never stored: they come from the client.
 local _, ns = ...
 local FFF = ns.FFF
+if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
 
 -- 131474 is the retail "Fishing" spell the cast button uses (Wowhead, 2026-12-20).

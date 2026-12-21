@@ -13,7 +13,14 @@ local ADDON_NAME, ns = ...
 local options = {
 	folder = ADDON_NAME,
 	title = "XpieUI: Fishing For Fun",
-	needs = 1, -- XpieUI.API 1 is the first core, so this always starts
+	needs = 1, -- XpieUI.API 1 is the first core
+	-- Every XpieUI: Core lib these files look up, at the version they need (a test keeps this in step).
+	-- Missing one, or a lib too old: the addon stays off (with /xui debug on, debug lines say why).
+	libs = {
+		Addon = 3, Locale = 1, Settings = 2, Notify = 1, Format = 1, ItemCache = 1, Keys = 1, Style = 2,
+		Window = 1, StatsList = 1, CollectionGrid = 1, RankBar = 1, ProfessionTab = 1,
+		Map = 1, Professions = 1, GuideCard = 1,
+	},
 	slash = "fff",
 }
 for key, value in pairs(ns.SAVED_DATA) do
@@ -22,6 +29,8 @@ end
 
 local FFF = XpieUI:NewAddon("fff", options)
 ns.FFF = FFF
+-- Core too old: stay off. Every later file stops too (`if not FFF then return end`, before its lib lookups).
+if not FFF then return end
 FFF.L = ns.L
 
 -- Public handle for data packs (separate addons can't see this addon's private table):
