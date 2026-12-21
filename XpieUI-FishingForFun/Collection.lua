@@ -1221,9 +1221,57 @@ local function ScanTackle()
 end
 FFF:On("BAGS_CHANGED", ScanTackle)
 FFF:On("EQUIPMENT_CHANGED", ScanTackle)
+-- Item names for every page, asked for once per session soon after login, so the pages have them
+-- before they're first opened. On a fresh client start the names aren't cached: without this the
+-- Equipment and Recipes pages visibly redrew a moment after you first switched to them (seen in
+-- game 2026-12-21). Asked in small batches so login isn't one big burst; a /reload finds them cached.
+local PRELOAD_BATCH, PRELOAD_DELAY = 40, 0.1
+local preloaded = false
+function FFF:GetCollectionItemIDs()
+	local ids, seen = {}, {}
+	local function Add(itemID)
+		if itemID and not seen[itemID] then
+			seen[itemID] = true
+			ids[#ids + 1] = itemID
+		end
+	end
+	for _, pack in ipairs(self:GetCollectionPacks()) do
+		for _, itemID in ipairs(PackFish(pack.id)) do Add(itemID) end
+		for _, itemID in ipairs(PackTackle(pack.id)) do Add(itemID) end
+		for _, spell in ipairs(PackRecipes(pack.id)) do
+			local recipe = self.COOKING_RECIPES[spell]
+			Add(recipe.item)
+			for _, fish in ipairs(RecipeFish(recipe)) do Add(fish) end -- named on the recipe cards
+		end
+	end
+	return ids
+end
+
+local function PreloadItemNames()
+	if preloaded then
+		return
+	end
+	preloaded = true
+	local ids, i = FFF:GetCollectionItemIDs(), 1
+	local function Batch()
+		local last = math.min(#ids, i + PRELOAD_BATCH - 1)
+		for n = i, last do
+			if not C_Item.GetItemNameByID(ids[n]) then
+				C_Item.RequestLoadItemDataByID(ids[n])
+			end
+		end
+		i = last + 1
+		if i <= #ids then
+			C_Timer.After(PRELOAD_DELAY, Batch)
+		end
+	end
+	Batch()
+end
+
 FFF:On("ENTERING_WORLD", function()
 	FFF:ScanTackle()
 	FFF:ScanRecipes()
+	PreloadItemNames()
 end)
 function FFF:BANKFRAME_OPENED()
 	self:ScanTackle()

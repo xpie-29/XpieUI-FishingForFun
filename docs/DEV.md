@@ -331,6 +331,6 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 21. **Collection on a fresh client start** (full restart, not `/reload`: after a reload item names are
     already cached and none of this shows). With Settings > Fishing Journal > Opens to: Collection:
     - The very first open (journal key, spellbook or action bar) lands on Collection, not Journal.
-    - Fish, then Equipment, then Recipes, without clicking anything else: each page sorted by name with
-      every name showing within a second of switching to it.
+    - Fish, then Equipment, then Recipes, without clicking anything else: each page already sorted with
+      every name showing, no visible redraw (names are loaded in the first seconds after login).
     - Click a few groups on the left, back and forth: long names (Nat's ... FC-5000) keep both lines.

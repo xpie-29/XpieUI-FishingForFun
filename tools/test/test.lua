@@ -1039,6 +1039,32 @@ H.Event("ITEM_DATA_LOAD_RESULT", 6291, true)
 H.Event("GET_ITEM_INFO_RECEIVED", 6303, true)
 check(H.ef.events.ITEM_DATA_LOAD_RESULT and namesArrived[1] == 6291 and namesArrived[2] == 6303, "both item-data events refresh windows that show items")
 
+-- Fresh client start: every Collection item name is asked for soon after login, in batches, once.
+do
+	local getName, request = C_Item.GetItemNameByID, C_Item.RequestLoadItemDataByID
+	local requested, count = {}, 0
+	C_Item.GetItemNameByID = function() return nil end -- nothing cached yet
+	C_Item.RequestLoadItemDataByID = function(id) requested[id] = (requested[id] or 0) + 1; count = count + 1 end
+	FFF = H.Load(root)
+	local firstBatch = count
+	for _ = 1, 100 do
+		if #H.timers == 0 then break end
+		H.RunTimers()
+	end
+	local ids = FFF:GetCollectionItemIDs()
+	local all = true
+	for _, id in ipairs(ids) do all = all and requested[id] ~= nil end
+	check(#ids > 40 and all, "every Collection item name is requested after login: " .. #ids)
+	check(firstBatch < #ids, "in batches, not all at once")
+	check(requested[6291] and requested[6290], "fish and recipe items included")
+	local before = count
+	H.Event("PLAYER_ENTERING_WORLD") -- a loading screen later
+	H.RunTimers()
+	check(count == before, "only once per session")
+	C_Item.GetItemNameByID, C_Item.RequestLoadItemDataByID = getName, request
+	FFF = H.Load(root)
+end
+
 -- TOC metadata: the core addon and its Classic pack ship together, so their versions match.
 local function TocField(path, field)
 	for line in io.lines(path) do
