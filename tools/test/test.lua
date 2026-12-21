@@ -49,12 +49,21 @@ local function check(cond, msg)
 	if not cond then error("FAIL: " .. msg, 2) end
 	passed = passed + 1
 end
+-- The game knows Bindings.xml's actions (Options lists them as binding rows).
+H.bindingActions = { "XPIEFFF_TOGGLE_MODE", "XPIEFFF_TOGGLE_LOG", "XPIEFFF_TOGGLE_JOURNAL" }
+-- The newest message in the middle of the screen (Notify.Alert).
+local function LastAlert() return H.alerts[#H.alerts] or "" end
 local function bound(key) return H.bindings[key] end
 local function none() return next(H.bindings) == nil end
 
 -- Fresh login: nothing taken
 local FFF = Load()
 check(XpieFFF_DB.settings.leaveDistance == 100, "default leave distance 100")
+check(XpieFFF_DB.settings.oneKey == "SPACE", "the fishing key starts as Space")
+H.Slash("key clear")
+check(XpieFFF_DB.settings.oneKey == false, "cleared: false, not nil")
+FFF = Load()
+check(XpieFFF_DB.settings.oneKey == false, "a cleared key stays cleared after a reload (no default back)")
 H.Slash("key <space>")
 check(XpieFFF_DB.settings.oneKey == "SPACE", "key normalized")
 check(none(), "no binding before fishing")
@@ -112,8 +121,8 @@ check(not FFF:IsFishingModeActive(), "leaving ends fishing mode")
 check(not H.logShown, "log closes")
 check(none(), "key released")
 check(H.cvars.SoftTargetInteract == "1" and H.cvars.SoftTargetInteractRange == "10", "CVars restored")
-check(H.LastChat():find("You stopped fishing. This session was", 1, true) and H.LastChat():find("caught 3 fish", 1, true),
-	"summary: " .. H.LastChat())
+check(H.LastChat():find("^You stopped fishing. This session was") and H.LastChat():find("caught 3 fish", 1, true)
+	and H.systemLines[#H.systemLines].text == H.LastChat(), "summary: a system chat line, no prefix: " .. H.LastChat())
 check(XpieFFF_CharDB.sessions[1].ended, "session saved as ended")
 
 -- 6. Action-bar cast (not our key) starts fishing mode at the new spot
@@ -142,7 +151,7 @@ H.Slash("mode")
 check(not FFF:IsFishingModeActive() and not H.logShown, "toggle off")
 check(XpieFFF_CharDB.sessions[#XpieFFF_CharDB.sessions].casts > 0, "empty on/off session not kept")
 H.Slash("stop")
-check(H.LastChat():find("aren't fishing", 1, true), "stop when not fishing")
+check(LastAlert():find("aren't fishing", 1, true), "stop when not fishing: a notice in the middle of the screen")
 H.Cast(); H.Reel()
 H.Slash("stop")
 check(not FFF:IsFishingModeActive() and H.LastChat():find("caught 1 fish", 1, true), "stop prints summary")
@@ -539,6 +548,7 @@ XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.map, H.enchants, H.skills, H.bags, H.equipped, H.mv = 37, {}, {}, {}, {}, {}
 H.pos = { x = 0, y = 0, instance = 0 }
 FFF = Load()
+H.Slash("key clear") -- a fresh profile has Space; clear it to see the "no key" status
 H.Slash("mode on")
 local function Status() return Row("Status").right end
 check(Status():find("No fishing key set", 1, true), "no key: says so: " .. Status())
@@ -676,7 +686,7 @@ H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 264, remainingTimeMs = 600000, c
 H.RunTimers()
 H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), "lure on: ready to cast: " .. Status())
-check(not H.LastChat():find("didn't go on", 1, true), "no failure message for a lure that went on")
+check(not LastAlert():find("didn't go on", 1, true), "no failure message for a lure that went on")
 -- Lure runs out; the next press tries again but no lure cast starts (e.g. the game refused it).
 H.enchants = {}
 H.gtime = H.gtime + 10
@@ -684,7 +694,7 @@ H.Event("BAG_UPDATE_DELAYED")
 check(button.attrs.item == "item:6530", "lure gone: queued again")
 H.PressKey()
 H.RunTimers()
-check(H.LastChat():find("didn't go on your pole", 1, true), "a lure that didn't go on is reported")
+check(LastAlert():find("didn't go on your pole", 1, true), "a lure that didn't go on is reported")
 check(button.attrs.type == "spell" and Status():find("Ready to cast", 1, true), "and the key casts again: " .. Status())
 H.Slash("mode off")
 H.bags, H.equipped, H.skills = {}, {}, {}
@@ -861,7 +871,7 @@ FFF:HideJournal()
 H.noFishing = true
 FFF = Load()
 FFF:ShowJournal()
-check(H.LastChat():find("didn't open", 1, true), "no Fishing: says so")
+check(LastAlert():find("can't open Fishing", 1, true), "no Fishing: says so")
 H.noFishing = nil
 H.Slash("mode off")
 
@@ -1079,6 +1089,28 @@ check(H.categoriesByID[101].parent == H.settingsCategory and H.categoriesByID[10
 	"XpieUI > Fishing For Fun > Fishing Log")
 H.Slash("options")
 check(H.openedCategory == 101, "/fff options opens it")
+-- Keys on our page: the fishing key (ours) and Blizzard's binding rows for Bindings.xml's actions
+do
+	local rows, headers = {}, {}
+	for _, init in ipairs(H.categoriesByID[101].layout.initializers) do
+		if init.binding then rows[#rows + 1] = init.binding end
+		if init.header then headers[#headers + 1] = init.header end
+	end
+	check(table.concat(headers, ",") == "Fishing,Keys", "main page: Fishing, then Keys: " .. table.concat(headers, ","))
+	check(table.concat(rows, ",") == "XPIEFFF_TOGGLE_MODE,XPIEFFF_TOGGLE_LOG,XPIEFFF_TOGGLE_JOURNAL",
+		"binding rows for fishing mode, the log and the journal (unbound until the player sets them)")
+	XpieFFF_DB.settings.oneKey = "SPACE"
+	check(H.settingsButtonText["Fishing key"]() == "SPACE", "the fishing key button shows Space")
+	local button = { SetText = function(self, t) self.text = t end, GetFrameLevel = function() return 1 end }
+	H.settingsButtons["Fishing key"](button, "LeftButton")
+	XpieUI:Lib("Settings", 2).CaptureInput("Button4")
+	check(XpieFFF_DB.settings.oneKey == "BUTTON4" and button.text == "BUTTON4", "click, then a side mouse button: the new fishing key")
+	H.settingsButtons["Fishing key"](button, "LeftButton")
+	XpieUI:Lib("Settings", 2).CaptureInput("RightButton")
+	check(XpieFFF_DB.settings.oneKey == false and button.text == "Not Bound", "right-click clears it")
+	XpieFFF_DB.settings.oneKey = "SPACE"
+	check(BINDING_HEADER_XPIEFFF == "Fishing", "the Key Bindings header says Fishing, not the addon's name")
+end
 local text = H.settings.XPIEUI_FFF_LOG_TEXT_SIZE
 check(text and text.get() == 12 and text.default == 12, "text size defaults to 12")
 text.set(16)
@@ -1174,6 +1206,24 @@ check(mainVersion and mainVersion:match("^%d+%.%d+%.%d+$"), "main TOC has a x.y.
 check(TocField(packToc, "Version") == mainVersion, "Classic pack version matches the main addon's")
 check(TocField(mainToc, "Dependencies") == "XpieUI-Core", "main addon depends on XpieUI-Core")
 check(TocField(packToc, "Dependencies") == "XpieUI-FishingForFun", "Classic pack depends on the main addon")
+
+-- The "no XpieUI in game" rule: nothing the game shows the player on its own names the addon. Replies to a
+-- slash command the player typed (/xui list's "/xui fff - Fishing For Fun") are system lines too since
+-- XpieUI-Core #10, and may name it.
+do
+	local named, sawModeOn = {}, false
+	for _, text in ipairs(H.alerts) do
+		sawModeOn = sawModeOn or text:find("^Fishing mode on%.") ~= nil
+		if text:find("XpieUI", 1, true) or text:find("Fishing For Fun", 1, true) then named[#named + 1] = text end
+	end
+	for _, line in ipairs(H.systemLines) do
+		if not line.text:find("^%s*/xui ") and (line.text:find("XpieUI", 1, true) or line.text:find("Fishing For Fun", 1, true)) then
+			named[#named + 1] = line.text
+		end
+	end
+	check(sawModeOn, "starting fishing mode says so in the middle of the screen")
+	check(#named == 0, "no notice or system line names the addon: " .. table.concat(named, " | "))
+end
 
 -- XpieUI: Core too old ------------------------------------------------------------------------------
 -- Core.lua's libs list covers every XpieUI:Lib lookup, and every file after Core.lua stops (guard)

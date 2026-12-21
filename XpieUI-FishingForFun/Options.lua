@@ -1,7 +1,8 @@
 -- Settings in the game's Options > AddOns, under XpieUI: Core's XpieUI page, built with the core's
 -- Settings lib (Blizzard's own Settings API and controls):
 --   XpieUI
---     Fishing For Fun   general fishing settings (auto-lure)
+--     Fishing For Fun   general fishing settings (auto-lure) and keys: the fishing key (ours, bound
+--                       only in fishing mode) and Blizzard's binding rows for Bindings.xml's actions
 --       Fishing Log     the log window: lock, show on start, font sizes, line spacing, reset
 --       Fishing Journal journal window, the page it opens to, revealing uncollected items
 --       Other           placeholder
@@ -11,7 +12,7 @@ local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
-local S = XpieUI:Lib("Settings", 1)
+local S = XpieUI:Lib("Settings", 2)
 
 local function LogValue(key)
 	return function()
@@ -35,6 +36,14 @@ local function BuildMain(category, layout)
 	local get, set = GeneralValue("autoLure")
 	S:Checkbox(FFF, category, "AUTO_LURE", L["Apply lures automatically"], true, get, set,
 		L["With no lure on your fishing pole, the fishing key applies the best lure in your bags for this zone first, then casts on the next press."])
+
+	S:Header(layout, L["Keys"])
+	S:KeyButton(layout, L["Fishing key"], function() return FFF.db.settings.oneKey or nil end,
+		function(key) FFF:SetFishingKey(key or "clear") end,
+		L["While you're fishing, this key casts, reels in and applies lures. It works as usual the rest of the time. Click, then press a key; right-click to clear."])
+	S:Keybinding(layout, "XPIEFFF_TOGGLE_MODE")
+	S:Keybinding(layout, "XPIEFFF_TOGGLE_LOG")
+	S:Keybinding(layout, "XPIEFFF_TOGGLE_JOURNAL")
 end
 
 local function BuildLog(category, layout)

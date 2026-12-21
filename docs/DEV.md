@@ -420,6 +420,24 @@ Zones, expansion names, every profession's skill line per expansion and the map 
 5. A catch's tooltip names its zone; a sub-zone catch (a town map) counts in its zone.
 6. BugSack: no errors.
 
+## In-game test (native feel: keys in settings, game-style messages)
+
+The "no XpieUI in game" rule: player messages look like the game's own, and the keys are set in our settings.
+Needs a **full client restart** (a new core file, `Libs\Notify.lua`).
+
+1. Options > AddOns > XpieUI > Fishing For Fun: a **Keys** section under Fishing. **Fishing key** shows Space (or
+   the key you set before). Click it: it says "Press a key"; press F (or Shift+F, or a side mouse button) and it
+   shows the new key. Click, then right-click: "Not Bound". Click, then Escape: unchanged. Set it back.
+2. Under it, Blizzard's binding rows for **Toggle fishing mode**, **Show or hide the fishing log** and **Show or
+   hide the journal**, blank. Bind the journal one, close Options, press it: the journal opens. `/reload`: still
+   bound. Game Menu > Options > Keybindings lists them under a **Fishing** header (not the addon's name).
+3. Cast Fishing: "Fishing mode on." in yellow in the middle of the screen, no chat line. Space casts while
+   fishing mode is on and jumps again once it ends.
+4. Stop (walk away, or your toggle key): "You stopped fishing. This session was ... and you caught N fish." in
+   chat as a plain yellow system line, no "XpieUI: Fishing For Fun:" prefix.
+5. A lure that doesn't go on (optional, hard to cause): a yellow notice in the middle of the screen.
+6. BugSack: no errors.
+
 ## In-game test (XpieUI: Core too old)
 
 With an up-to-date XpieUI: Core nothing changes: everything works as before (a quick look at the log and

@@ -8,7 +8,9 @@ local _, ns = ...
 
 local ACCOUNT_DEFAULTS = {
 	settings = {
-		-- oneKey: binding string such as "BUTTON4" or "SHIFT-F". Unset until the player picks one.
+		-- oneKey: the fishing key, a binding string such as "SPACE", "BUTTON4" or "SHIFT-F"; false when the
+		-- player cleared it. Bound only while fishing mode is on (OneKey.lua).
+		oneKey = "SPACE",
 		autoMode = true,        -- any fishing cast turns fishing mode on
 		leaveDistance = 100,    -- yards from the last cast spot before fishing mode ends
 		manageSoftTarget = true, -- raise soft-target interact CVars during fishing mode (see OneKey.lua)
