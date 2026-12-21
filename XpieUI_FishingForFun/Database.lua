@@ -7,7 +7,7 @@ local FFF = ns.FFF
 local L = ns.L
 
 local ACCOUNT_SCHEMA = 1
-local CHAR_SCHEMA = 1
+local CHAR_SCHEMA = 2
 
 local ACCOUNT_DEFAULTS = {
 	settings = {
@@ -26,6 +26,7 @@ local ACCOUNT_DEFAULTS = {
 	learned = { zones = {}, pools = {} },
 	records = {},
 	collection = {},
+	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
 }
 
 local CHAR_DEFAULTS = {
@@ -35,7 +36,18 @@ local CHAR_DEFAULTS = {
 -- Migrations: migrations[n] upgrades a table from schema n-1 to n.
 -- Add a function here whenever a schema constant is bumped.
 local ACCOUNT_MIGRATIONS = {}
-local CHAR_MIGRATIONS = {}
+local CHAR_MIGRATIONS = {
+	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
+	[2] = function(charDB)
+		XpieFFF_DB.spots = XpieFFF_DB.spots or {}
+		for _, session in ipairs(charDB.sessions or {}) do
+			for _, catch in ipairs(session.catches or {}) do
+				catch.zoneMap = catch.zoneMap or (catch.map and FFF.GetZoneMapID(catch.map))
+				FFF.AddSpotCatch(XpieFFF_DB.spots, catch)
+			end
+		end
+	end,
+}
 
 local function ApplyDefaults(db, defaults)
 	for key, value in pairs(defaults) do

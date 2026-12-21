@@ -258,14 +258,20 @@ local function Tooltip(id)
 	return table.concat(t.lines, "\n")
 end
 local tip = Tooltip(6303)
-check(tip:find("Personal best: 1.94 lb (Elwynn Forest", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
+check(tip:find("Personal best: 1.94 lb (Elwynn Forest, " .. os.date("%d/%m/%Y", H.clock) .. ")", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
 tip = Tooltip(13422)
 check(tip:find("Weight range: 3.00 lb to 35.00 lb", 1, true) and tip:find("Times caught: 0", 1, true)
 	and not tip:find("Personal best", 1, true), "uncaught fish tooltip: " .. tip)
 check(Tooltip(45198) == "" and Tooltip(2589) == "", "no lines on junk or other items")
 
 -- 29. Session log shows the heaviest weight per fish
-check(H.logText and H.logText:find("1.94 lb", 1, true), "log shows best weight")
+local function LogRow(text)
+	for _, row in ipairs(FFF:GetLogLines()) do
+		if row.left:find(text, 1, true) then return row end
+	end
+end
+local fishRow = LogRow("Fish6303|r")
+check(fishRow and fishRow.right:find("1.94 lb", 1, true), "log shows best weight in the right column")
 
 -- 30. Export is valid Lua with what was learned
 local text = FFF:BuildExport()
@@ -304,5 +310,93 @@ c = CatchWith(6303, 0.5)
 check(c.weight == 2.18 and #FFF:GetJournalEntries("all") == 1, "no packs: default class, other catches")
 H.noPacks = nil
 H.Slash("stop")
+
+
+---------------------------------------------------------------------------
+-- Log status lines, spots, dates
+---------------------------------------------------------------------------
+XpieFFF_DB, XpieFFF_CharDB = nil, nil
+H.map, H.enchants, H.skills = 37, {}, {}
+FFF = H.Load(root)
+local function Row(text)
+	for _, row in ipairs(FFF:GetLogLines()) do
+		if row.left:find(text, 1, true) then return row end
+	end
+end
+local function RowIndex(text)
+	for i, row in ipairs(FFF:GetLogLines()) do
+		if row.left:find(text, 1, true) then return i end
+	end
+end
+
+-- 35. Lure: None, then the pole's lure with its timer; the item used names it exactly
+check(Row("Lure") and Row("Lure").right:find("None", 1, true), "no lure shows None")
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
+local lure = Row("Lure:")
+check(lure and lure.left:find("Fish6533|r (+9)", 1, true) and lure.right == "5:00", "lure with timer: " .. (lure and lure.left or "none"))
+H.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 45731) -- Sharpened Fish Hook, also enchant 266
+check(Row("Lure:").left:find("Fish34861", 1, true), "lure named by the item you used")
+H.enchants = { [16] = { enchantID = 263, remainingTimeMs = 61000, chargesRemaining = 0, hasExpirationTime = true } }
+check(Row("Lure:").left:find("Fish6529|r (+3)", 1, true) and Row("Lure:").right == "1:01", "old pole in the main hand")
+H.enchants = { [H.FISHING_TOOL_SLOT] = { enchantID = 9999, remainingTimeMs = 1000, chargesRemaining = 0, hasExpirationTime = true } }
+check(Row("Lure").right:find("None", 1, true), "a non-lure enchant isn't a lure")
+H.enchants = {}
+
+-- 36. Fishing skill for the zone's expansion, only when learned; gear bonus only when > 0
+check(not Row("Classic Fishing"), "no skill row without data")
+H.skills[2592] = { professionName = "Classic Fishing", expansionName = "Classic", skillLevel = 45, maxSkillLevel = 300, skillModifier = 0 }
+local skill = Row("Classic Fishing")
+check(skill and skill.right == "45 / 300" and not Row("Gear bonus"), "skill row, no gear row")
+check(RowIndex("Lure") < RowIndex("Classic Fishing"), "lure first, then skill")
+H.skills[2592].skillLevel = 46
+check(Row("Classic Fishing").right == "46 / 300", "skill updates")
+H.skills[2592].skillModifier = 14
+check(Row("Gear bonus") and Row("Gear bonus").right == "+14", "gear bonus")
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 266, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
+check(Row("Gear bonus").right == "+5", "lure bonus taken out of the gear bonus")
+H.enchants[H.FISHING_TOOL_SLOT] = { enchantID = 7490, remainingTimeMs = 300000, chargesRemaining = 0, hasExpirationTime = true }
+check(Row("Gear bonus").right == "+14", "a Khaz Algar lure doesn't count against Classic Fishing")
+H.enchants = {}
+H.map = 469 -- New Tinkertown climbs to Dun Morogh, a Classic zone
+check(Row("Classic Fishing"), "sub-zone uses its zone's expansion")
+H.maps[999] = { mapType = 3, parentMapID = 13, name = "Nowhere" }
+H.map = 999
+check(not Row("Classic Fishing") and not Row("Gear bonus"), "unknown zone: no skill rows")
+H.map = 37
+H.skills[2592].maxSkillLevel = 0
+check(not Row("Classic Fishing"), "unlearned line: no skill row")
+H.skills[2592].maxSkillLevel = 300
+
+-- 37. Spots: "Zone: Subzone" in the log with the count on the right, kept forever in the account
+CatchWith(6303, 0.5); CatchWith(6303, 0.5); CatchWith(45198, 0.5)
+local spotRow = Row("Elwynn Forest: Lakeshire")
+check(spotRow and spotRow.right == "3", "log spot row: " .. (spotRow and spotRow.left or "none"))
+check(RowIndex("Classic Fishing") < RowIndex("Catches") and RowIndex("Catches") < RowIndex("Spots"), "status above catches, spots last")
+local spot = XpieFFF_DB.spots["37\tLakeshire"]
+check(spot and spot.count == 3 and spot.fish[6303] == 2 and spot.fish[45198] == 1, "permanent spot totals")
+H.Slash("stop")
+FFF = H.Load(root)
+CatchWith(6303, 0.5)
+check(XpieFFF_DB.spots["37\tLakeshire"].count == 4, "spot totals carry across sessions and reloads")
+local top = FFF:GetTopSpots(6303)
+check(#top == 1 and top[1].name == "Elwynn Forest: Lakeshire" and top[1].count == 3, "top spots for a fish")
+local detail2 = table.concat(FFF:GetJournalDetail(6303), "\n")
+check(detail2:find("Your best spots", 1, true) and detail2:find("Elwynn Forest: Lakeshire", 1, true), "journal fish spots")
+check(table.concat(FFF:GetJournalOverview(), "\n"):find("1. Elwynn Forest: Lakeshire", 1, true), "journal overview spots")
+check(table.concat(FFF:GetJournalDetail(6303), "\n"):find(os.date("%d/%m/%Y", H.clock), 1, true), "journal dates DD/MM/YYYY")
+H.Slash("stop")
+
+-- 38. Upgrading a character from schema 1 backfills spots from its saved sessions
+XpieFFF_DB = { schemaVersion = 1 }
+XpieFFF_CharDB = { schemaVersion = 1, sessions = { { start = 1, last = 2, ended = 2, casts = 2, catches = {
+	{ t = 1, item = 6291, qty = 1, map = 469, zone = "Dun Morogh", subzone = "New Tinkertown" },
+	{ t = 2, item = 45198, qty = 2, map = 469, zone = "Dun Morogh", subzone = "New Tinkertown" },
+} } } }
+FFF = H.Load(root)
+local old = XpieFFF_DB.spots["27\tNew Tinkertown"]
+check(old and old.count == 3 and old.fish[6291] == 1 and old.map == 27, "old sessions backfilled into spots")
+check(XpieFFF_CharDB.schemaVersion == 2, "char schema 2")
+FFF = H.Load(root)
+check(XpieFFF_DB.spots["27\tNew Tinkertown"].count == 3, "backfill runs once")
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

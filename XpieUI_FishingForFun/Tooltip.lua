@@ -10,8 +10,9 @@ local L = ns.L
 
 local HEADER_COLOR = { r = 0.2, g = 0.8, b = 1 }
 
+-- DD/MM/YYYY everywhere (tooltips, journal).
 function FFF.FormatDate(t)
-	return date("%Y-%m-%d", t)
+	return date("%d/%m/%Y", t)
 end
 
 function FFF.GetMapName(mapID)

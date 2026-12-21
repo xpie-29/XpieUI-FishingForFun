@@ -4,6 +4,11 @@
 --   learned.zones[itemID][uiMapID] = times caught   (raw map from the catch, any map type)
 --   learned.pools[gameObjectID][itemID] = times caught
 --   collection[itemID] = { count = n, first = time, last = time }   (all fishing loot)
+--   spots[key] = { map = zoneMapID|nil, zone = "Zone"|nil, subzone = "Subzone"|nil, count = n,
+--                  fish = { [itemID] = n }, first = time, last = time }
+--       every catch at a spot (zone + subzone), all loot, kept forever. key = SpotKey(catch).
+--       zone text is kept only when there's no map ID (instances). Subzone text is the client's
+--       localized name: the game has no subzone ID for the player's position.
 --   records[itemID] = {
 --       best  = { w = lb, t = time, map = zoneMapID|nil, char = "Name-Realm" },
 --       zones = { [zoneMapID] = { w = lb, t = time } },
@@ -54,6 +59,38 @@ local function ItemLink(itemID)
 	return link or ("item:%d"):format(itemID)
 end
 
+function FFF.SpotKey(catch)
+	return ("%s\t%s"):format(catch.zoneMap or catch.zone or "?", catch.subzone or "")
+end
+
+-- "Zone: Subzone", or just "Zone".
+function FFF.SpotName(map, zone, subzone)
+	local zoneName = FFF.GetMapName(map) or zone or "?"
+	return subzone and (zoneName .. ": " .. subzone) or zoneName
+end
+
+-- Adds a catch to the permanent spot totals. Also used to backfill old session history.
+function FFF.AddSpotCatch(spots, catch)
+	local key = FFF.SpotKey(catch)
+	local spot = spots[key]
+	if not spot then
+		spot = {
+			map = catch.zoneMap,
+			zone = not catch.zoneMap and catch.zone or nil,
+			subzone = catch.subzone,
+			count = 0,
+			fish = {},
+			first = catch.t,
+		}
+		spots[key] = spot
+	end
+	spot.count = spot.count + catch.qty
+	spot.fish[catch.item] = (spot.fish[catch.item] or 0) + catch.qty
+	spot.first = math.min(spot.first, catch.t)
+	spot.last = math.max(spot.last or catch.t, catch.t)
+	return spot
+end
+
 local function Learn(catch)
 	local db = FFF.db
 	local item = catch.item
@@ -66,6 +103,8 @@ local function Learn(catch)
 		db.learned.pools[catch.object] = db.learned.pools[catch.object] or {}
 		Increment(db.learned.pools[catch.object], item)
 	end
+
+	FFF.AddSpotCatch(db.spots, catch)
 
 	local entry = db.collection[item]
 	local isNew = not entry
@@ -136,4 +175,28 @@ end
 
 function FFF:GetCollectionEntry(itemID)
 	return self.db.collection[itemID]
+end
+
+-- Spots sorted by catches, most first: { { name = "Zone: Subzone", count = n, spot = spot }, ... }.
+-- With itemID, only spots where that item was caught, counted for that item.
+function FFF:GetTopSpots(itemID, limit)
+	local list = {}
+	for _, spot in pairs(self.db.spots) do
+		local count = itemID and spot.fish[itemID] or (not itemID and spot.count)
+		if count and count > 0 then
+			list[#list + 1] = { name = self.SpotName(spot.map, spot.zone, spot.subzone), count = count, spot = spot }
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.count ~= b.count then
+			return a.count > b.count
+		end
+		return a.name < b.name
+	end)
+	if limit and #list > limit then
+		for i = #list, limit + 1, -1 do
+			list[i] = nil
+		end
+	end
+	return list
 end

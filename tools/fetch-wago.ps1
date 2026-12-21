@@ -16,7 +16,10 @@ $repo = Split-Path $PSScriptRoot -Parent
 $out = Join-Path $repo 'references\wago'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-foreach ($table in 'Item', 'ItemSparse', 'UiMap') {
+# Item, ItemSparse, UiMap: build-pack.lua. The rest: build-core-data.lua.
+$tables = 'Item', 'ItemSparse', 'UiMap', 'ContentTuning', 'SkillLine', 'SpellItemEnchantment', 'SpellEffect',
+    'ItemEffect', 'ItemXItemEffect'
+foreach ($table in $tables) {
     $url = "https://wago.tools/db2/$table/csv"
     if ($Build) { $url += "?build=$Build" }
     $file = Join-Path $out "$table.csv"

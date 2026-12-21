@@ -10,7 +10,10 @@ local H = {
 	map = 37,          -- C_Map.GetBestMapForUnit("player")
 	lootItem = 6303,   -- item in loot slot 1 (slot 2 is coins)
 	lootQty = 1,
+	enchants = {},     -- [inventorySlot] = TemporaryItemEnchantInfo
+	skills = {},       -- [skillLineID] = ProfessionInfo
 }
+H.FISHING_TOOL_SLOT = 28
 
 -- Fake client item data: [itemID] = { classID, subclassID }.
 -- 6303 Raw Slitherskin Mackerel and 6291 Raw Brilliant Smallfish are cooking trade goods
@@ -95,6 +98,15 @@ _G.C_Timer = {
 _G.Enum = { LootSlotType = { Item = 1 }, UIMapType = { Zone = 3 }, TooltipDataType = { Item = 0 } }
 _G.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) H.tooltipPostCall = fn end }
 _G.UnitFullName = function() return "Tester", "TestRealm" end
+_G.INVSLOT_MAINHAND = 16
+_G.C_PaperDollInfo = {
+	GetInventorySlotInfo = function(name)
+		if name == "FishingToolSlot" then return H.FISHING_TOOL_SLOT end
+		error("unknown slot " .. name)
+	end,
+	GetTemporaryEnchantmentInfo = function(slot) return H.enchants[slot] end,
+}
+_G.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function(line) return H.skills[line] end }
 _G.date = os.date
 _G.UISpecialFrames = {}
 _G.InCombatLockdown = function() return false end

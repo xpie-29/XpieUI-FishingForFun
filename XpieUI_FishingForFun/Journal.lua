@@ -137,6 +137,20 @@ local function ZoneList(set, mark)
 	return table.concat(names, ", ")
 end
 
+-- Shown when no fish is selected: your all-time spots, by total catches (all loot).
+function FFF:GetJournalOverview()
+	local lines = { L["Pick a fish to see where to find it and your records."] }
+	local spots = self:GetTopSpots(nil, 15)
+	if #spots > 0 then
+		lines[#lines + 1] = " "
+		lines[#lines + 1] = "|cffffd100" .. L["Your top spots"] .. "|r"
+		for i, spot in ipairs(spots) do
+			lines[#lines + 1] = ("%d. %s  |cff999999%d|r"):format(i, spot.name, spot.count)
+		end
+	end
+	return lines
+end
+
 -- Detail text for one fish, as an array of lines.
 function FFF:GetJournalDetail(itemID)
 	local fish = self.fish[itemID]
@@ -221,6 +235,14 @@ function FFF:GetJournalDetail(itemID)
 		Add(L["Event: %s"]:format(EVENTS[fish.event]))
 	end
 
+	local spots = self:GetTopSpots(itemID, 5)
+	if #spots > 0 then
+		Heading(L["Your best spots"])
+		for _, spot in ipairs(spots) do
+			Add(("%s  |cff999999%d|r"):format(spot.name, spot.count))
+		end
+	end
+
 	local pools = 0
 	for object, items in pairs(self.db.learned.pools) do
 		if object ~= POOL_BOBBER and items[itemID] then
@@ -271,7 +293,7 @@ local function Refresh()
 	else
 		detailIcon:Hide()
 		detailName:SetText("")
-		detailText:SetText(L["Pick a fish to see where to find it and your records."])
+		detailText:SetText(table.concat(FFF:GetJournalOverview(), "\n"))
 	end
 end
 FFF.RefreshJournal = Refresh

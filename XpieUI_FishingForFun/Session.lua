@@ -209,7 +209,7 @@ function FFF:GetSessionStats(s)
 		casts = s.casts,
 		fish = 0,
 		byItem = {},   -- array of { item = itemID, count = n, best = lb|nil }, most caught first
-		bySpot = {},   -- array of { spot = "Subzone", count = n }, most caught first
+		bySpot = {},   -- array of { spot = "Zone: Subzone", count = n }, most caught first
 	}
 	local items, best, spots = {}, {}, {}
 	for _, c in ipairs(s.catches) do
@@ -218,7 +218,7 @@ function FFF:GetSessionStats(s)
 		if c.weight and c.weight > (best[c.item] or 0) then
 			best[c.item] = c.weight
 		end
-		local spot = c.subzone or c.zone or "?"
+		local spot = FFF.SpotName(c.zoneMap, c.zone, c.subzone)
 		spots[spot] = (spots[spot] or 0) + c.qty
 	end
 	for item, count in pairs(items) do
