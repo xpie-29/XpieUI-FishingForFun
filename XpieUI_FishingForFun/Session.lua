@@ -152,33 +152,6 @@ function FFF:EndSession(reason)
 	self:Fire("SESSION_END", s, reason)
 end
 
-local function Increment(t, key)
-	t[key] = (t[key] or 0) + 1
-end
-
--- Account-wide learned data and collection. Records and specimens come in later phases.
-local function Learn(catch)
-	local db = FFF.db
-	local item = catch.item
-
-	if catch.map then
-		db.learned.zones[item] = db.learned.zones[item] or {}
-		Increment(db.learned.zones[item], catch.map)
-	end
-	if catch.object then
-		db.learned.pools[catch.object] = db.learned.pools[catch.object] or {}
-		Increment(db.learned.pools[catch.object], item)
-	end
-
-	local entry = db.collection[item]
-	if not entry then
-		entry = { count = 0, first = catch.t }
-		db.collection[item] = entry
-	end
-	entry.count = entry.count + catch.qty
-	entry.last = catch.t
-end
-
 -- A cast starts fishing mode (settings.autoMode) however it was cast, and moves
 -- the spot that leaveDistance is measured from.
 FFF:On("FISHING_START", function(self)
@@ -195,18 +168,13 @@ end)
 FFF:On("CATCH", function(self, catch)
 	-- Loot just after fishing ended (e.g. walking off mid-cast) is learned but
 	-- doesn't restart fishing mode.
+	-- (Records.lua learns from every catch, in or out of a session.)
 	local s = self.session
 	if not s then
-		if self.dbWritable then
-			Learn(catch)
-		end
 		return
 	end
 	table.insert(s.catches, catch)
 	s.last = catch.t
-	if self.dbWritable then
-		Learn(catch)
-	end
 	self:Fire("SESSION_UPDATED", s)
 end)
 
@@ -240,18 +208,21 @@ function FFF:GetSessionStats(s)
 		duration = (s.ended or now) - s.start,
 		casts = s.casts,
 		fish = 0,
-		byItem = {},   -- array of { item = itemID, count = n }, most caught first
+		byItem = {},   -- array of { item = itemID, count = n, best = lb|nil }, most caught first
 		bySpot = {},   -- array of { spot = "Subzone", count = n }, most caught first
 	}
-	local items, spots = {}, {}
+	local items, best, spots = {}, {}, {}
 	for _, c in ipairs(s.catches) do
 		stats.fish = stats.fish + c.qty
 		items[c.item] = (items[c.item] or 0) + c.qty
+		if c.weight and c.weight > (best[c.item] or 0) then
+			best[c.item] = c.weight
+		end
 		local spot = c.subzone or c.zone or "?"
 		spots[spot] = (spots[spot] or 0) + c.qty
 	end
 	for item, count in pairs(items) do
-		table.insert(stats.byItem, { item = item, count = count })
+		table.insert(stats.byItem, { item = item, count = count, best = best[item] })
 	end
 	for spot, count in pairs(spots) do
 		table.insert(stats.bySpot, { spot = spot, count = count })

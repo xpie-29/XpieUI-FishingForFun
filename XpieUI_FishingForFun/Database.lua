@@ -18,6 +18,8 @@ local ACCOUNT_DEFAULTS = {
 		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
+		announce = true,        -- chat lines for new fish and new personal bests
+		journal = {},           -- journal window position
 		log = {},               -- session log window position
 	},
 	-- zones[itemID][mapID] = times caught; pools[gameObjectID][itemID] = times caught

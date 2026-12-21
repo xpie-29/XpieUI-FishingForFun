@@ -88,6 +88,13 @@ function FFF:Debug(...)
 	end
 end
 
+-- Item names and icons arrive from the server after a request. Windows that show items
+-- listen for ITEM_INFO_RECEIVED.
+function FFF:GET_ITEM_INFO_RECEIVED(itemID, success)
+	self:Fire("ITEM_INFO_RECEIVED", itemID, success)
+end
+FFF:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+
 function FFF:ADDON_LOADED(name)
 	if name ~= ADDON_NAME then
 		return

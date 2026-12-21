@@ -1,6 +1,6 @@
 -- Rough session log window (Phase 1 placeholder look; final styling is Jeremy's call).
 -- Shows the active session, or the last finished one: time, casts, fish, fish/hour,
--- catches by fish and spots ranked for the session. Weights and value come later.
+-- catches by fish with the heaviest of each, and spots ranked for the session. Value comes later.
 local _, ns = ...
 local FFF = ns.FFF
 local L = ns.L
@@ -49,7 +49,11 @@ local function BuildText()
 		Add("|cffffd100" .. L["Catches"] .. "|r")
 		for i = 1, math.min(#stats.byItem, MAX_FISH_LINES) do
 			local entry = stats.byItem[i]
-			Add(("%d x %s"):format(entry.count, ItemText(entry.item)))
+			local line = ("%d x %s"):format(entry.count, ItemText(entry.item))
+			if entry.best then
+				line = line .. "  |cff999999" .. FFF.FormatWeight(entry.best) .. "|r"
+			end
+			Add(line)
 		end
 		if #stats.byItem > MAX_FISH_LINES then
 			Add(L["...and %d more"]:format(#stats.byItem - MAX_FISH_LINES))
@@ -187,7 +191,4 @@ FFF:On("SESSION_END", function(self)
 	self:HideLog()
 end)
 
-function FFF:GET_ITEM_INFO_RECEIVED()
-	Refresh()
-end
-FFF:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+FFF:On("ITEM_INFO_RECEIVED", Refresh)

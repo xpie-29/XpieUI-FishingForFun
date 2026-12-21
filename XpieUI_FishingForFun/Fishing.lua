@@ -5,8 +5,11 @@
 --   FISHING_STOP              the channel ended (catch, miss, moved, cancelled)
 --   CATCH (catch)             one looted item from fishing loot
 --
--- catch = { t = time(), item = itemID, qty = n, map = uiMapID|nil,
---           zone = "Zone", subzone = "Subzone"|nil, object = gameObjectID|nil }
+-- catch = { t = time(), item = itemID, qty = n, map = uiMapID|nil, zoneMap = uiMapID|nil,
+--           zone = "Zone", subzone = "Subzone"|nil, object = gameObjectID|nil,
+--           weight = lb|nil }
+-- zoneMap is map climbed to its zone (see GetZoneMapID). weight is rolled for fish only
+-- (Weights.lua); a stack keeps its heaviest.
 -- object is the loot source (the bobber, or a pool when fishing one) so pools can be
 -- learned from real data. Item names are never stored: they come from the client.
 local _, ns = ...
@@ -114,16 +117,19 @@ function FFF:LOOT_READY()
 			if itemID then
 				local _, _, quantity = GetLootSlotInfo(slot)
 				local sourceGUID = GetLootSourceInfo(slot)
+				quantity = quantity or 1
 				local catch = {
 					t = now,
 					item = itemID,
-					qty = quantity or 1,
+					qty = quantity,
 					map = map,
+					zoneMap = map and self.GetZoneMapID(map),
+					weight = self.RollWeight(itemID, quantity),
 					zone = zone,
 					subzone = subzone,
 					object = GameObjectID(sourceGUID),
 				}
-				self:Debug("catch", link, "x" .. catch.qty, "map", map, "source", sourceGUID)
+				self:Debug("catch", link, "x" .. catch.qty, "weight", catch.weight, "map", map, catch.zoneMap, "source", sourceGUID)
 				self:Fire("CATCH", catch)
 			end
 		end
