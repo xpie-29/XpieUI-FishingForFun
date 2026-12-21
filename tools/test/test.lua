@@ -749,7 +749,7 @@ check(XpieFFF_DB.settings.oneKey == "SPACE", "arguments pass through: /xui fffKe
 H.Xui("")
 check(H.openedCategory == XPIEUI_PAGE, "bare /xui opens the XpieUI page")
 H.Xui("list")
-check(ChatHas("/xui fff - XpieUI: Fishing For Fun"), "/xui list lists the XpieUI addons")
+check(ChatHas("/xui fff - Fishing For Fun") and not ChatHas("XpieUI: Fishing For Fun"), "/xui list lists the XpieUI addons, by name only")
 H.chat = {}
 H.Xui("nosuchaddon")
 check(ChatHas("/xui fff - "), "an unknown name lists them too")
