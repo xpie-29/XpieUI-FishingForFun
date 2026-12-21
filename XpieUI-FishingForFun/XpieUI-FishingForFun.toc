@@ -14,7 +14,6 @@ Database.lua
 Core.lua
 API.lua
 Data\Lures.lua
-Data\Zones.lua
 Data\Recipes.lua
 Weights.lua
 Fishing.lua

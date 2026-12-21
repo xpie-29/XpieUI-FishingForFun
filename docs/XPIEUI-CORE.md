@@ -92,6 +92,9 @@ Stays here: fish, weights, records, sessions, lures, tackle, recipes, status, th
    column and slot grid are the core's `CollectionGrid`, its skill bar `RankBar`, its tab on the Fishing window
    `ProfessionTab` (its own-window option is gone). The journal keeps its data, card,
    expansion dropdown and category buttons. Step 2 is done.
+   **3 built** (branch `core-step3-data`, with the core's `xpie-29/fff-step3-data`): zones and every profession's
+   skill line per expansion are the core's data (`Map`, `Professions`; its `tools/build-data.lua`).
+   `Data/Zones.lua`, `GetZoneMapID` and `GetMapName` are gone from here.
 3. Data: zones and expansions, generalized skill lines.
 
 Each step is a branch and PR in each repo, with `/reload` vs restart noted (adding the core is a restart).

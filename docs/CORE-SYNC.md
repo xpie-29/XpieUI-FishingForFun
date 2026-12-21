@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `9d8eeca` (core PR #3 merged: step 2a, StatsList and Window, adopted)
+Last reviewed core commit: `f52b7b1` (core PR #5 merged: step 3, Map and Professions libs, zones and skill lines, adopted)
 
 ## How to catch up
 
@@ -22,3 +22,7 @@ Last reviewed core commit: `9d8eeca` (core PR #3 merged: step 2a, StatsList and 
   harness, the link script, the wago fetch and the CSV reader. Fishing For Fun's copies are gone.
 - Step 2a (core PR #3, `9d8eeca`): `Window` and `StatsList`. The fishing log's window chrome and sections list are
   the core's.
+- Step 2b (core PR #4, `1e2f2fc`): `CollectionGrid`, `RankBar`, `ProfessionTab`. The journal's list, grid, skill
+  bar and Fishing window tab are the core's (its own-window option was then removed here; `Window` v2 unused).
+- Step 3 (core PR #5, `f52b7b1`): `Map` and `Professions`, with the zone and skill-line data. Fishing For Fun's
+  `Data/Zones.lua`, `GetZoneMapID`, `GetMapName` and fishing skill-line table are gone.

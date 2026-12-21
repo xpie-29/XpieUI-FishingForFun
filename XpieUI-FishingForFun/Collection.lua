@@ -29,6 +29,8 @@
 --   CreateCheckbox.
 local _, ns = ...
 local FFF = ns.FFF
+local Map = XpieUI:Lib("Map", 1)
+local Professions = XpieUI:Lib("Professions", 1)
 local L = ns.L
 local Format = XpieUI:Lib("Format", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
@@ -111,7 +113,7 @@ local function FishZones(itemID)
 		zones[mapID] = true
 	end
 	for mapID in pairs(FFF.db.learned.zones[itemID] or {}) do
-		zones[FFF.GetZoneMapID(mapID)] = true
+		zones[Map.GetZoneMapID(mapID)] = true
 	end
 	return zones
 end
@@ -122,7 +124,7 @@ function FFF:GetCollectionPacks()
 	for _, packId in ipairs(self.packOrder) do
 		local pack = self.packs[packId]
 		local first = pack.expansions[1]
-		packs[#packs + 1] = { id = packId, name = pack.name, skillLine = first and self.FISHING_SKILL_LINES[first] }
+		packs[#packs + 1] = { id = packId, name = pack.name, skillLine = Professions.SkillLine(Professions.FISHING, first) }
 	end
 	return packs
 end
@@ -156,7 +158,7 @@ function FFF:GetCollectionWaters(packId)
 		for mapID in pairs(FishZones(itemID)) do
 			local water = byZone[mapID]
 			if not water then
-				water = { id = mapID, name = self.GetMapName(mapID) or ("map %d"):format(mapID), caught = 0, total = 0 }
+				water = { id = mapID, name = Map.GetMapName(mapID) or ("map %d"):format(mapID), caught = 0, total = 0 }
 				byZone[mapID] = water
 				waters[#waters + 1] = water
 			end
@@ -355,9 +357,7 @@ function FFF:ScanRecipes()
 	return found
 end
 
-local function ExpansionName(expansion)
-	return _G["EXPANSION_NAME" .. expansion] or ("Expansion %d"):format(expansion)
-end
+local ExpansionName = Map.ExpansionName
 
 -- The Recipes list: "All recipes", then one per expansion of the pack.
 function FFF:GetRecipeGroups(packId)
