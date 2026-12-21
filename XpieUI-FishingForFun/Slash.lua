@@ -81,7 +81,44 @@ end
 
 -- Dev-only readout for checking API behavior in game, and this addon's own debug output (the
 -- XpieUI page's Debug switch, or /xui debug, turns it on for every XpieUI addon). Not localized on purpose.
-function commands.debug()
+-- /fff debug odds: specimen tier odds, worked out and from simulated catches, to check pacing
+-- (docs/WEIGHTS.md). Changes nothing.
+local function PrintOdds()
+	local n, item = 100000, nil
+	for id, fish in pairs(FFF.fish) do
+		if not fish.junk and fish.native and next(fish.native) then
+			item = item and math.min(item, id) or id
+		end
+	end
+	if not item then
+		FFF:Print("debug odds: no fish with native waters loaded")
+		return
+	end
+	local counts = { native = {}, elsewhere = {} }
+	for where, list in pairs(counts) do
+		for _ = 1, n do
+			local _, tier = FFF.RollWeight(item, 1, nil, where == "native")
+			for t = 1, tier do
+				list[t] = (list[t] or 0) + 1
+			end
+		end
+	end
+	FFF:Print(("debug odds: one catch in n reaches each tier or better (%d simulated catches of item %d)"):format(n, item))
+	for tier = 2, FFF.LEGENDARY do
+		local function OneIn(count)
+			return count and count > 0 and ("%.1f"):format(n / count) or "never"
+		end
+		print(("  %-10s line %.4f of the range, aim 1 in %d: native waters 1 in %s, elsewhere 1 in %s"):format(
+			FFF.GetTierName(tier) or tier, FFF.GetTierLine(tier), FFF.SPECIMEN_ODDS[tier],
+			OneIn(counts.native[tier]), OneIn(counts.elsewhere[tier])))
+	end
+end
+
+function commands.debug(arg)
+	if arg == "odds" then
+		PrintOdds()
+		return
+	end
 	FFF.debugMode = not FFF.debugMode
 	FFF:Print("debug " .. (FFF.debugMode and "on" or "off"))
 	print("  fishing spell:", FFF.FISHING_SPELL_ID, C_Spell.GetSpellName(FFF.FISHING_SPELL_ID))

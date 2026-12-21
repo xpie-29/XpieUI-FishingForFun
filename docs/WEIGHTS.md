@@ -36,4 +36,27 @@ The exponent (`FFF.WEIGHT_SKEW`) makes light fish common and heavy fish rare.
 A looted stack of several fish rolls each one and keeps the heaviest. The weight is stored with the catch
 (`catch.weight`) and drives personal records.
 
-Phase 3 adds specimen tiers. They roll separately and don't change the weight formula.
+## Specimen tiers (Phase 3)
+
+A catch's tier comes from its weight, like a real trophy citation (Jeremy, 2026-12-21): the heavier the
+fish for its species, the better the tier. Tiers use the game's item quality ladder, names and colors
+(`ITEM_QUALITY<n>_DESC`, `ITEM_QUALITY_COLORS`): 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 Legendary.
+
+Each tier starts where one catch in `FFF.SPECIMEN_ODDS[tier]` gets to, as a fraction of the range:
+`line = (1 - 1 / odds) ^ 2.5`.
+
+| Tier      | One catch in | Starts at (share of the range) |
+|-----------|--------------|--------------------------------|
+| Uncommon  | 3            | 36%                            |
+| Rare      | 10           | 77%                            |
+| Epic      | 40           | 94%                            |
+| Legendary | 300          | 99.2%, native waters only      |
+
+- **Native waters** are the pack's `native` zones for the fish. Elsewhere, a roll that lands in the
+  Legendary band is folded back into the Epic band: Epic keeps its 1 in 40, and the heaviest fish of a
+  species is always its best tier. A fish with no native waters has no Legendary.
+- **Citation**: a catch of Rare or better. Records keep the best tier, the citation count and where each
+  Legendary was caught (see `Records.lua`); ranks and titles (Phase 3b) count from those.
+- **Fresh start**: catches from before Phase 3 have weights but no tier, and count toward nothing.
+- A stack keeps its heaviest roll, so its tier is that fish's.
+- `/fff debug odds` simulates 100,000 catches in and out of native waters and prints the odds per tier.

@@ -227,7 +227,7 @@ function FFF:GetLogSections()
 		for i = 1, math.min(#top, limit) do
 			local entry = top[i]
 			catches.rows[i] = { left = ("%d x %s"):format(entry.count, ItemText(entry.item)),
-				right = entry.best and (GRAY .. self.FormatWeight(entry.best) .. "|r") or nil }
+				right = entry.best and self.TierWeight(entry.best, entry.tier) or nil }
 		end
 		sections[#sections + 1] = catches
 	end

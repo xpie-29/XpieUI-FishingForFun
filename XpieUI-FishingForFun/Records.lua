@@ -12,9 +12,15 @@
 --   records[itemID] = {
 --       best  = { w = lb, t = time, map = zoneMapID|nil, char = "Name-Realm" },
 --       zones = { [zoneMapID] = { w = lb, t = time } },
+--       tier  = best specimen tier (1..5) | nil,
+--       cites = citations: catches of Rare or better | nil,
+--       legends = { [zoneMapID] = Legendary catches there } | nil,
 --   }
 -- Records only exist for fish that were caught with a weight (Phase 2 on). Catches from
--- before weights existed still count in collection.
+-- before weights existed still count in collection. Tiers, citations and Legendaries count from
+-- Phase 3 on (a fresh start: older catches have no tier).
+--
+-- A new personal best, and any Epic or Legendary specimen, gets the game's loot toast.
 --
 -- Fires:
 --   NEW_FISH (catch)             first ever catch of a fish
@@ -23,6 +29,7 @@ local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
+local Notify = XpieUI:Lib("Notify", 2) -- messages shown like the game's own
 local L = ns.L
 
 local function Increment(t, key)
@@ -108,6 +115,17 @@ local function Record(catch)
 	end
 
 	local zone = catch.zoneMap
+	local tier = catch.tier
+	if tier then
+		rec.tier = math.max(rec.tier or 0, tier)
+		if tier >= FFF.CITATION_TIER then
+			rec.cites = (rec.cites or 0) + 1
+		end
+		if tier == FFF.LEGENDARY and zone then
+			rec.legends = rec.legends or {}
+			rec.legends[zone] = (rec.legends[zone] or 0) + 1
+		end
+	end
 	if zone then
 		local zoneBest = rec.zones[zone]
 		if not zoneBest or catch.weight > zoneBest.w then
@@ -136,6 +154,12 @@ FFF:On("CATCH", function(self, catch)
 		self:Fire("NEW_FISH", catch)
 	elseif previous and previous > 0 then
 		self:Fire("NEW_RECORD", catch, previous)
+	end
+	local weight = catch.weight and self.FormatWeight(catch.weight)
+	if catch.tier and catch.tier >= FFF.LEGENDARY - 1 then
+		Notify.ItemToast(catch.item, L["%s specimen: %s"]:format(self.GetTierName(catch.tier), weight))
+	elseif previous and previous > 0 then
+		Notify.ItemToast(catch.item, L["New personal best: %s"]:format(weight))
 	end
 end)
 

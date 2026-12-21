@@ -465,3 +465,22 @@ and ink colors. Needs a **full client restart** (a new core file).
    and a Uses section listing the fish ("???" for ones you haven't caught).
 4. A fish with a lot of text: the mouse wheel scrolls the page.
 5. Escape closes the card; clicking another slot replaces it. BugSack: no errors.
+
+## In-game test (specimen tiers, Phase 3a)
+
+Needs XpieUI: Core with `Notify` v2 (core PR #11): merge it and pull the core first.
+`/reload` is enough: no new files in either addon.
+
+1. Fish anywhere. In the log, each fish's best weight is colored by its tier: gray for Common, green, blue,
+   purple, orange. Most catches stay gray or green.
+2. Beat your best for a fish: the game's loot toast slides up at the bottom of the screen with the fish's
+   icon and name, labeled "New personal best: <weight>". It fades on its own; right-click dismisses it,
+   and hovering shows the fish's tooltip.
+3. An Epic (about 1 in 40) or Legendary specimen: the same toast, labeled "Epic specimen: <weight>".
+   Legendary only happens in a fish's native waters (about 1 in 300 there).
+4. A fish's tooltip: "Best specimen" in its tier's color, once you've caught one since this change.
+5. The journal card: "Best specimen: <tier>" and "Citations: <n>" under Personal best (citations are
+   Rare or better).
+6. `/fff debug odds`: lines for Uncommon to Legendary, with native-waters and elsewhere odds close to the
+   aims (1 in 3, 10, 40, 300; Legendary "never" elsewhere).
+7. BugSack: no errors. Watch for taint messages too ("blocked an action"): the toast uses the game's alert queue.

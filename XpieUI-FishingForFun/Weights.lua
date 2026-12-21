@@ -6,6 +6,13 @@
 -- so light fish are common and the top of the range is rare. With SKEW 2.5, half of all
 -- catches land in the bottom 18% of the range, one in ten above 77% of it, and about one
 -- in 60 in the top 4%. (P(weight fraction > f) = 1 - f ^ (1 / SKEW).)
+--
+-- Specimen tiers come from the weight, like a real trophy citation: a fish heavy enough for its
+-- species earns a tier on the game's item quality ladder (1 Common, 2 Uncommon, 3 Rare, 4 Epic,
+-- 5 Legendary). Each tier starts at the weight fraction that one catch in SPECIMEN_ODDS[tier]
+-- reaches. The top band, Legendary, only exists in the species' native waters: elsewhere a roll
+-- that lands there is folded back into the Epic band, so Epic keeps its odds and the heaviest
+-- fish of a species always has its best tier.
 local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
@@ -18,6 +25,12 @@ FFF.SIZE_CLASSES = {
 	huge   = { min = 15,  max = 120 },
 }
 FFF.WEIGHT_SKEW = 2.5
+
+-- One catch in n reaches this tier or better (a single fish; Legendary only in native waters).
+-- Starting values from the progression spec (docs/HANDOFF.md section 10): tune them in play.
+FFF.SPECIMEN_ODDS = { [2] = 3, [3] = 10, [4] = 40, [5] = 300 }
+FFF.CITATION_TIER = 3 -- Rare or better is a citation
+FFF.LEGENDARY = 5
 
 -- Fishing loot that isn't in any pack counts as a fish when the client calls it a cooking
 -- trade good (Trade Goods / Cooking: Item class 7, subclass 8), the class raw fish use.
@@ -50,20 +63,71 @@ local function Round2(x)
 	return math.floor(x * 100 + 0.5) / 100
 end
 
--- Rolls one weight; a stack of qty fish keeps the heaviest. nil for non-fish.
--- random is injectable for tests and /fff debug odds later.
-function FFF.RollWeight(itemID, qty, random)
+-- Where a tier starts, as a fraction of the weight range: P(fraction >= line) = 1 / odds.
+function FFF.GetTierLine(tier)
+	return (1 - 1 / FFF.SPECIMEN_ODDS[tier]) ^ FFF.WEIGHT_SKEW
+end
+
+-- True when zoneMap (a zone map ID, as catch.zoneMap) is one of the fish's native waters.
+function FFF.IsNative(itemID, zoneMap)
+	local fish = FFF.fish[itemID]
+	return (zoneMap and fish and fish.native and fish.native[zoneMap]) and true or false
+end
+
+-- A fish's tier from its weight (1..5), or nil for non-fish. Legendary needs native waters.
+function FFF.GetTier(itemID, weight, native)
+	local min, max = FFF.GetWeightRange(itemID)
+	if not (min and weight) then
+		return nil
+	end
+	local fraction = max > min and (weight - min) / (max - min) or 0
+	local top = native and FFF.LEGENDARY or FFF.LEGENDARY - 1
+	for tier = top, 2, -1 do
+		if fraction >= FFF.GetTierLine(tier) then
+			return tier
+		end
+	end
+	return 1
+end
+
+-- Rolls one weight and its tier; a stack of qty fish keeps the heaviest. nil for non-fish.
+-- native: caught in the fish's native waters (see IsNative). random is injectable for tests.
+function FFF.RollWeight(itemID, qty, random, native)
 	local min, max = FFF.GetWeightRange(itemID)
 	if not min then
 		return nil
 	end
 	random = random or math.random
+	local legendary, epic = FFF.GetTierLine(FFF.LEGENDARY), FFF.GetTierLine(FFF.LEGENDARY - 1)
 	local best = 0
 	for _ = 1, math.max(1, qty or 1) do
-		local w = min + (max - min) * random() ^ FFF.WEIGHT_SKEW
-		best = math.max(best, w)
+		local fraction = random() ^ FFF.WEIGHT_SKEW
+		if not native and fraction > legendary then
+			-- No Legendary outside native waters: fold the top band back into the Epic band.
+			fraction = epic + (fraction - legendary) / (1 - legendary) * (legendary - epic)
+		end
+		best = math.max(best, fraction)
 	end
-	return Round2(best)
+	local weight = Round2(min + (max - min) * best)
+	return weight, FFF.GetTier(itemID, weight, native)
+end
+
+-- The game's own name and color for a tier: "Epic", "|cffa335ee".
+function FFF.GetTierName(tier)
+	return _G["ITEM_QUALITY" .. tier .. "_DESC"]
+end
+
+function FFF.ColorByTier(tier, text)
+	local color = ITEM_QUALITY_COLORS[tier]
+	return color and (color.hex .. text .. "|r") or text
+end
+
+-- A weight in its tier's color; gray for Common and for catches from before tiers.
+function FFF.TierWeight(weight, tier)
+	if tier and tier > 1 then
+		return FFF.ColorByTier(tier, FFF.FormatWeight(weight))
+	end
+	return "|cff999999" .. FFF.FormatWeight(weight) .. "|r"
 end
 
 function FFF.FormatWeight(lb)
