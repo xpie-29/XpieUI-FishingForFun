@@ -507,7 +507,7 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    frames and backgrounds. Only the rows look like achievements.
    - Change the expansion: the trophies and titles are that expansion's (Leviathan Hunter and Teller of Tall
      Tales show on every one).
-   - Right: "Fishing Rank", your rank and XP into this rank above a rank bar like the log's (hover: the tooltip),
+   - Right: "Fishing Rank", your rank and total XP toward the next rank (the same numbers as the log's bar and its tooltip) above a rank bar like the log's (hover: the tooltip),
      and the line under it ("Next: ... · 1 species cited (0)"). Then "Titles" with "n / 47 earned" and a scrolling list (mouse wheel):
      earned rows in full color with their date and shield, the rest greyed with a small progress bar. Hover a row:
      the title and requirement; a Specialist also shows its citations and best tier.

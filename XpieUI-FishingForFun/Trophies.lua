@@ -1,7 +1,7 @@
 -- The Trophies page (docs/Trophies-Page-Handoff.md, Jeremy's design): the Collection page's fourth category.
 -- Same page as the other categories (expansion dropdown, skill bar, the same two insets); in them:
 --   left   Legendary Trophies: the selected expansion's species with a Legendary, each its best, newest first
---   right  your Fishing Rank (account-wide; a big reputation-style bar, XP into this rank) and the titles,
+--   right  your Fishing Rank (account-wide; a big reputation-style bar, total XP toward the next rank) and the titles,
 --          earned or not: the expansion's Specialists and the Unsinkable, plus the account-wide capstones
 -- Rows are the game's achievement rows (XpieUI: Core AchievementStyle); everything else is the Collection
 -- page's own look (Jeremy, 2026-12-22: no achievement-window frames).
@@ -31,7 +31,7 @@ local ROW_HEIGHT, ROW_GAP = 84, 4 -- the achievement window's row height (Jeremy
 local TROPHY_HEIGHT, TROPHY_SHIELD_W, TROPHY_SHIELD_H = 62, 56, 50
 local TROPHY_POINTS_X = math.floor((0.485 - 0.5) * TROPHY_SHIELD_W + 0.5)   -- -1
 local TROPHY_POINTS_Y = math.floor((0.5 - 0.44) * TROPHY_SHIELD_H + 0.5)    -- 3
-local TROPHY_WEIGHT_H, TROPHY_UNIT_H = 12, 8                                 -- GameFontNormal, GameFontNormalTiny2
+local TROPHY_WEIGHT_H, TROPHY_UNIT_H = 8, 8                                  -- both GameFontNormalTiny2 (Jeremy)
 
 -- A trophy's weight in its shield: never more than 4 characters (2.49, 9.92, 34.7, 118); the tooltip has it all.
 function FFF.FormatTrophyWeight(lb)
@@ -58,8 +58,8 @@ end
 -- Data
 ---------------------------------------------------------------------------
 
--- The Fishing Rank: { name, value, max, text, line, top } with the XP counted from this rank's start
--- (Jeremy: the bar starts near empty after each rank-up).
+-- The Fishing Rank: { name, value, max, text, line, top }: total XP toward the next rank, the same numbers as the
+-- log's rank bar, its tooltip and /fff (Jeremy: XP is shown one way everywhere).
 local GATE_LINES = { cited = L["%d species cited (%d)"], epic = L["%d at Epic (%d)"], legendary = L["%d Legendary (%d)"] }
 function FFF:GetRankPageInfo(progress)
 	progress = progress or self:GetRankProgress()
@@ -68,15 +68,13 @@ function FFF:GetRankPageInfo(progress)
 		return { name = name, value = 1, max = 1, text = L["%s XP"]:format(Format.Number(progress.xp)),
 			line = L["Highest rank reached"], top = true }
 	end
-	local current = self.RANK_TUNING.ranks[progress.rank]
-	local base = current and current.xp or 0
-	local span = math.max(1, progress.xpNeed - base)
-	local into = math.max(0, math.min(progress.xp - base, span))
+	local need = math.max(1, progress.xpNeed)
+	local have = math.max(0, math.min(progress.xp, need))
 	local parts = { L["Next: %s"]:format(self:GetRankName(progress.next)) }
 	for _, gate in ipairs(progress.gates) do
 		parts[#parts + 1] = GATE_LINES[gate.key]:format(gate.need, gate.have)
 	end
-	return { name = name, value = into, max = span, text = L["%s / %s XP"]:format(Format.Number(into), Format.Number(span)),
+	return { name = name, value = have, max = need, text = L["%s / %s XP"]:format(Format.Number(progress.xp), Format.Number(need)),
 		line = table.concat(parts, " · ") }
 end
 
@@ -268,15 +266,16 @@ local function InitTrophy(frame, data)
 		row.Shield:SetPoint("CENTER", row.ShieldHolder, "CENTER", 0, 0)
 		-- The weight over "lb", the pair centered on the shield's points box.
 		local block = TROPHY_WEIGHT_H + TROPHY_UNIT_H - 1
-		row.ShieldText:SetFontObject("GameFontNormal")
+		row.ShieldText:SetFontObject("GameFontNormalTiny2")
 		row.ShieldText:ClearAllPoints()
 		row.ShieldText:SetPoint("CENTER", row.Shield, "CENTER", TROPHY_POINTS_X,
 			TROPHY_POINTS_Y + block / 2 - TROPHY_WEIGHT_H / 2)
 		row.ShieldSubText:SetFontObject("GameFontNormalTiny2")
 		row.ShieldSubText:ClearAllPoints()
 		row.ShieldSubText:SetPoint("TOP", row.ShieldText, "BOTTOM", 0, 1)
-		-- The date goes under the zone, in its font.
+		-- The zone stands out (the game's font has no bold: its outlined small font), the date under it in gold.
 		row.Date:Hide()
+		row.Description:SetFontObject("GameFontHighlightSmallOutline") -- the date: NORMAL_FONT_COLOR (1, 0.82, 0)
 		row.Description:SetWordWrap(true)
 		row.Description:SetMaxLines(2)
 		local orange = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[FFF.LEGENDARY]
@@ -288,7 +287,8 @@ local function InitTrophy(frame, data)
 	row.data = data
 	row.Icon:SetTexture(C_Item.GetItemIconByID(data.item))
 	row.Name:SetText(TrophyName(data.item))
-	row.Description:SetText(data.t and (data.zone .. "\n" .. Format.Date(data.t)) or data.zone)
+	row.Description:SetText(data.t and (data.zone .. "\n" .. "|cffffd100" .. Format.Date(data.t) .. "|r")
+		or data.zone)
 	row:CenterText()
 	row.ShieldText:SetText(FFF.FormatTrophyWeight(data.weight))
 	row.ShieldSubText:SetText(L["lb"])

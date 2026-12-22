@@ -35,8 +35,8 @@
 - **Header:** "Fishing Rank".
 - **Bar:** full panel width minus about 10 px each side, about 40 tall.
   - **Left label:** the current rank name, gold and larger.
-  - **Right label:** `XP into this rank / XP this rank needs`, for example "3,450 / 16,000 XP" (Trophy Angler II: 21,450 total − 18,000 = 3,450; 34,000 − 18,000 = 16,000).
-  - **Fill:** the same fraction, so it starts near empty after each rank-up (**Jeremy: approved**).
+  - **Right label:** total XP / XP the next rank needs, for example "21,450 / 34,000 XP" (Trophy Angler II). **Jeremy (in game, replacing XP into this rank):** XP shows the same numbers everywhere: this page, the log's rank bar, its tooltip and `/fff`.
+  - **Fill:** the same fraction.
 - **Line under the bar** (small, dark text): what the next rank also needs, for example "Next: Trophy Angler III · 18 species cited (16) · 8 at Epic (6) · 1 Legendary (4)". Show only gates that rank has.
 - **At Grand Angler** (top rank): the bar is full, the right label shows total XP, and the line reads "Highest rank reached".
 

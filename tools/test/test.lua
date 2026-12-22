@@ -1586,12 +1586,12 @@ check(#H.gridCells == 44, "back to fish")
 do
 	local records = XpieFFF_DB.records
 	local saved = { records = records, rank = XpieFFF_DB.rank, angler = XpieFFF_DB.angler }
-	-- Rank label: XP counted from this rank's start (Trophy Angler II: 21,450 - 18,000 of 34,000 - 18,000).
+	-- Rank label: total XP toward the next rank, as everywhere else (Trophy Angler II: 21,450 of 34,000).
 	local stats = { caught = 100, cited = 16, epic = 6, legendary = 0, waters = 0 }
 	XpieFFF_DB.rank = { xp = 21450, key = "trophy2" }
 	local info = FFF:GetRankPageInfo(FFF:GetRankProgress(stats, 21450))
-	check(info.name == "Trophy Angler II" and info.value == 3450 and info.max == 16000 and info.text == "3,450 / 16,000 XP",
-		"rank bar: XP into this rank: " .. info.text)
+	check(info.name == "Trophy Angler II" and info.value == 21450 and info.max == 34000 and info.text == "21,450 / 34,000 XP",
+		"rank bar: total XP toward the next rank: " .. info.text)
 	check(info.line == "Next: Trophy Angler III · 18 species cited (16) · 8 at Epic (6) · 1 Legendary (0)", "next line: " .. info.line)
 	XpieFFF_DB.rank = { xp = 60000, key = "grand" }
 	info = FFF:GetRankPageInfo(FFF:GetRankProgress({ caught = 1, cited = 20, epic = 10, legendary = 3, waters = 3 }, 60000))
