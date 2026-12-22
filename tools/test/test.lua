@@ -1599,6 +1599,10 @@ do
 		[6303] = { zones = {}, cites = 3, tier = 5, legends = { [37] = 1 }, specimens = { [5] = { w = 1.1, t = 500, map = 37 } } },
 		[6289] = { zones = {}, cites = 7, tier = 4, specimens = { [4] = { w = 0.9, t = 400 } } },
 	}
+	-- A trophy's weight in its shield: at most 4 characters (Jeremy's row v2).
+	local W = FFF.FormatTrophyWeight
+	check(W(2.494) == "2.49" and W(9.92) == "9.92" and W(9.996) == "10.0" and W(34.71) == "34.7" and W(99.96) == "100"
+		and W(118.2) == "118", "trophy weights: 2.49, 9.92, 10.0, 34.7, 100, 118")
 	local trophies = FFF:GetTrophies()
 	check(#trophies == 2 and trophies[1].item == 6303 and trophies[2].item == 6291, "trophies: Legendaries only, newest first")
 	check(trophies[2].zone == "Loch Modan" and trophies[2].subzone == "The Loch" and trophies[2].count == 2

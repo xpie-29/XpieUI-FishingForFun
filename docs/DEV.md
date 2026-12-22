@@ -526,8 +526,12 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
      game's own toasts (loot, achievements) stay where they were. `/reload`: the spots are kept.
    - Toast positions > Reset: both back with the game's toasts.
    - Untick Lock again and close Options: the pictures go (closing Options locks them).
-8. Trophies rows look like the achievement window's: as tall, the icon top left, the shield top right at the
-   window's size with the date under it (a trophy's weight in the shield). Hovering one lights its edge yellow.
+8. Title rows look like the achievement window's: as tall, the icon top left, the shield top right at the
+   window's size with the date under it. Hovering one lights its edge yellow.
+   Legendary trophies (`/fff debug trophies`) follow Jeremy's row v2 (docs/Legendary trophy row v2 – draft.png):
+   62 tall, 7 in view; the icon ring left; the name without "Raw" (two lines at most, then "...") and the zone
+   centered together; the shield on the right with the weight in it (never more than 4 characters: 2.49, 34.7,
+   118) and the date under it. The tooltip keeps the full weight.
 9. Your title in the fishing log (once you have one; `/fff debug trophies` doesn't give titles):
    - It sits over the rank bar with a gold flourish under it, the list a little shorter to make room. A
      capstone wears your name in white ("Name the Unsinkable", "Name, Leviathan Hunter"); a Specialist title
