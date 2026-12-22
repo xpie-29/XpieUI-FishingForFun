@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `c2e3e1d` (core PR #28 merged: TreeList pieces unsnapped; nothing to adopt)
+Last reviewed core commit: `1232f4e` (core PR #29 merged: #28 reverted; nothing to adopt)
 
 ## How to catch up
 
@@ -50,3 +50,5 @@ Last reviewed core commit: `c2e3e1d` (core PR #28 merged: TreeList pieces unsnap
   as the Auction House's); level 3's highlight shows its whole fade. No API change; nothing to adopt.
 - Core PR #28 (`c2e3e1d`): TreeList bar pieces aren't snapped to the pixel grid (the last uneven gaps). Nothing to
   adopt.
+- Core PR #29 (`1232f4e`): reverts #28. Measured in game, unsnapped pieces made the gaps worse (14 of 25 with a faint
+  line, against 4 of 28 snapped).
