@@ -1,8 +1,8 @@
 # XpieUI: Fishing For Fun — Specimen Tier Tuning
 
-**Status:** v1 spec, 2026-12-21 · **Owner:** Jeremy · **For:** Claude Code
+**Status:** v1 spec, 2026-12-21 · **Owner:** Xpie · **For:** Claude Code
 
-## Goals (Jeremy)
+## Goals (Xpie)
 
 - An **actively fishing** player sees **at least 6 rares, 3 epics and 1 legendary per hour**. A legendary may be an upgrade of one they already own.
 - A player fishing actively for **100 hours** collects **at least 80% of all legendaries across every expansion**.
@@ -111,11 +111,11 @@ Nobody knows this number yet. It has to be computed, never hard-coded.
 1. **At runtime:** Once all installed data packs have registered through `XpieFFF.RegisterPack`, count the distinct fish that can roll a legendary, across every expansion and zone, then cache the result. Recompute it whenever a pack registers later (for example, a pack loaded on demand).
    - Count each item ID once, even if the fish appears in several zones.
    - Leave out anything that isn't a specimen (junk, treasure, quest items, and so on).
-2. **At build time:** Add a small report to the data build script (`tools/`), or a test, that prints the count for each expansion pack and the total. Jeremy can then see the number and how it affects the legendary rate.
+2. **At build time:** Add a small report to the data build script (`tools/`), or a test, that prints the count for each expansion pack and the total. Xpie can then see the number and how it affects the legendary rate.
 3. **In the PR description:** Post the current total and the resulting legendary rate per hour (`max(1, count / 100)`).
 4. **Optional, in the debug output:** Show the count, the player's measured `CPH`, and the current per-catch chances, so tuning can be checked in-game.
 
-## Decisions (Jeremy, 2026-12-21)
+## Decisions (Xpie, 2026-12-21)
 
 - Pity is account-wide, like the collection.
 - `LEGENDARY_FISH_COUNT` is computed by the addon from the installed data packs (§8).
@@ -170,8 +170,8 @@ Choices the spec left open, made while building. Each can change.
   | 200 | 60 | 80% | 6.1 | 3.5 | 2.18 |
   | 200 | 150 | 82% | 7.0 | 3.7 | 2.21 |
 
-Jeremy's own 100-hour run (Classic stand-ins, 170–240 catches an hour) is `docs/FFF-100h-Simulation.md`: it matches
+Xpie's own 100-hour run (Classic stand-ins, 170–240 catches an hour) is `docs/FFF-100h-Simulation.md`: it matches
 these rates (1.5 Legendary, 4.0 Epic, 7.0 Rare an hour). Two differences from the addon: it lets every fish roll a
 Legendary (here, 2 of Classic's 44 fish have no native waters and can't), and its shares are stand-ins (the addon's
 start even and learn from your catches, since wago.tools has no catch rates). Tuning called done for now
-(Jeremy, 2026-12-21).
+(Xpie, 2026-12-21).

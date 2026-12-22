@@ -3,6 +3,11 @@
 # Not yet dry-run; see docs/DEV.md "Packaging".
 package-as: XpieUI-FishingForFun
 
+# Release notes written by hand for players, not the packager's changelog from the git history.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 move-folders:
   XpieUI-FishingForFun/XpieUI-FishingForFun: XpieUI-FishingForFun
   XpieUI-FishingForFun/XpieUI-FishingForFun-Classic: XpieUI-FishingForFun-Classic

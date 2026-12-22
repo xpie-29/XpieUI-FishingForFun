@@ -30,7 +30,7 @@ local PAD = 8
 local TITLE_Y = -10
 local TILES_Y, TILE_HEIGHT = -38, 40
 -- The tiles share the map's width. The three number tiles hold short text (their longest label, "fishing areas
--- found", is about 105 wide); "most caught" gets the rest for a fish's name (Jeremy: "Bristle Whisker Ca..." was cut).
+-- found", is about 105 wide); "most caught" gets the rest for a fish's name (Xpie: "Bristle Whisker Ca..." was cut).
 local TILE_WIDTHS = { 138, 138, 138, 260 }
 local MAP_Y, MAP_WIDTH, MAP_HEIGHT = -86, 674, 449
 
@@ -462,7 +462,7 @@ local function CreatePage(parent)
 	title:SetPoint("TOPLEFT", PAD + 4, TITLE_Y)
 	hereText = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	-- On the title's line, right-aligned 4 in from the map's right edge, as the title is 4 in from its left
-	-- (Jeremy: "You are here" beside the name read oddly).
+	-- (Xpie: "You are here" beside the name read oddly).
 	hereText:SetPoint("BOTTOMRIGHT", title, "BOTTOMLEFT", MAP_WIDTH - 8, 1)
 	hereText:SetText(L["Current zone"])
 

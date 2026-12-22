@@ -86,8 +86,9 @@ installed XpieUI addons and `/xui debug` turns debug output on for all of them. 
 
 **Dry-run 2026-12-22** (packager master, on a clean clone of main, `release.sh -d -z -t <clone> -r <out>`; Git Bash
 has no `zip`, so `-z`): "Packaging complete", all twelve folders moved to the root, game version 12.1.7, the TOC's
-dev block stripped, files written with CRLF. With no tag, the version is the commit hash. The packager also writes
-`CHANGELOG.md` into the main addon from the whole git history.
+dev block stripped, files written with CRLF. With no tag, the version is the commit hash. Release notes are the
+hand-written `CHANGELOG.md` (`manual-changelog`): without it the packager writes one from the whole git history.
+Add a section to it for every release.
 
 It was first checked against the packager's `release.sh` source (2026-12-20):
 - The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
@@ -205,7 +206,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
   date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
   Nothing is announced in chat: new fish and personal bests show in the collection and the tooltips only
-  (Jeremy, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
+  (Xpie, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
   weight range and times caught, on pack fish and on any fish you've caught. No real-world dates or addon title.
 - **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
@@ -534,7 +535,7 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    - Untick Lock again and close Options: the pictures go (closing Options locks them).
 8. Title rows look like the achievement window's: as tall, the icon top left, the shield top right at the
    window's size with the date under it. Hovering one lights its edge yellow.
-   Legendary trophies (`/fff debug trophies`) follow Jeremy's row v2 (docs/Legendary trophy row v2 – draft.png):
+   Legendary trophies (`/fff debug trophies`) follow Xpie's row v2 (docs/Legendary trophy row v2 – draft.png):
    62 tall, 7 in view; the icon ring left; the name without "Raw" (two lines at most, then "...") and the zone
    and the date centered together, the date on its own line under the zone; the shield on the right, as tall as the
    row allows, with the weight (never more than 4 characters: 2.49, 34.7, 118) and "lb" under it, both inside its

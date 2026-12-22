@@ -7,7 +7,7 @@
 --
 -- Shown inside this addon only, never in the game's title system: the rank bar at the bottom of the fishing
 -- log (LogWindow.lua) and a Specialist line in fish tooltips (Tooltip.lua); a ranks and titles page is coming
--- (Jeremy's design). Reaching a rank or earning a title gets the game's achievement popup (XpieUI: Core
+-- (Xpie's design). Reaching a rank or earning a title gets the game's achievement popup (XpieUI: Core
 -- Notify.AchievementToast), from a catch only.
 --
 -- Saved (account): rank = { xp = n, key = "..." }; angler = { titles = { [key] = time() } }: what's been
@@ -180,7 +180,7 @@ function FFF:GetSessionXPRate()
 	return s.xp / hours, s.xp
 end
 
--- "[Fish] Specialist": the game's item name, with a leading "Raw " dropped in English (Jeremy).
+-- "[Fish] Specialist": the game's item name, with a leading "Raw " dropped in English (Xpie).
 -- A fish's name without "Raw " (English clients), as titles and trophies show it; nil until the item loads.
 function FFF:GetFishShortName(itemID)
 	local name = ItemCache:Name(itemID) or C_Item.GetItemNameByID(itemID)
@@ -303,7 +303,7 @@ function FFF:IsSpecialist(itemID)
 	return rec ~= nil and (rec.cites or 0) >= self.TITLE_TUNING.specialistCitations
 end
 
--- The trophy, rank and title system (Jeremy: all or nothing; Settings > Fishing For Fun > Trophies, ranks and
+-- The trophy, rank and title system (Xpie: all or nothing; Settings > Fishing For Fun > Trophies, ranks and
 -- titles). Off: no Trophies page, no rank bar or title in the log, no rank or title toasts, no title in fish
 -- tooltips. XP and titles still count quietly, so turning it back on loses nothing.
 function FFF:TrophiesEnabled()

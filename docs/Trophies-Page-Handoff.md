@@ -1,6 +1,6 @@
 # XpieUI: Fishing For Fun — Trophies Page (Journal) Handoff
 
-**Status:** v1, approved by Jeremy, 2026-12-21 · **For:** Claude Code
+**Status:** v1, approved by Xpie, 2026-12-21 · **For:** Claude Code
 **Mockup:** https://claude.ai/artifact/Xhx1dCM36JSN3fLe77yXBv (two views: "in progress" and "first visit"). The mockup's art is drawn to match; in game, use only Blizzard's own art (rule in `docs/XPIEUI-CORE.md` / Core design §1).
 **Depends on:** `docs/Rank-XP-Tuning.md` (rank, XP, gates), HANDOFF §10 (titles, citations), `Specimens.lua` (Legendary catches).
 
@@ -35,7 +35,7 @@
 - **Header:** "Fishing Rank".
 - **Bar:** full panel width minus about 10 px each side, about 40 tall.
   - **Left label:** the current rank name, gold and larger.
-  - **Right label:** total XP / XP the next rank needs, for example "21,450 / 34,000 XP" (Trophy Angler II). **Jeremy (in game, replacing XP into this rank):** XP shows the same numbers everywhere: this page, the log's rank bar, its tooltip and `/fff`.
+  - **Right label:** total XP / XP the next rank needs, for example "21,450 / 34,000 XP" (Trophy Angler II). **Xpie (in game, replacing XP into this rank):** XP shows the same numbers everywhere: this page, the log's rank bar, its tooltip and `/fff`.
   - **Fill:** the same fraction.
 - **Line under the bar** (small, dark text): what the next rank also needs, for example "Next: Trophy Angler III · 18 species cited (16) · 8 at Epic (6) · 1 Legendary (4)". Show only gates that rank has.
 - **At Grand Angler** (top rank): the bar is full, the right label shows total XP, and the line reads "Highest rank reached".
@@ -54,7 +54,7 @@
 ## 5. Sidebar: Legendary Trophies
 
 - **Header:** "Legendary Trophies".
-- **One row per species with a Legendary,** showing that species' best (heaviest) Legendary (**Jeremy: approved**). Upgrades replace the row's weight, zone and date.
+- **One row per species with a Legendary,** showing that species' best (heaviest) Legendary (**Xpie: approved**). Upgrades replace the row's weight, zone and date.
 - **Order:** newest first, by the date of the shown specimen.
 - **Row** (about 60 tall, full sidebar width minus padding, earned-row look):
   - **Left:** a 40 px fish item icon in `ui-achievement-iconframe`.
@@ -78,7 +78,7 @@
 
 ## 8. Implementation notes (Claude Code, 2026-12-21)
 
-**Revised 2026-12-22 after Jeremy saw it in game.** The achievement-window frames looked wrong in the journal,
+**Revised 2026-12-22 after Xpie saw it in game.** The achievement-window frames looked wrong in the journal,
 so they're gone: no wood border, panel background, header bands or "Achievements Earned" bar. The page is
 the Collection page as on every other category:
 - It keeps the expansion dropdown and skill bar. Each expansion has its own trophies: the Legendary

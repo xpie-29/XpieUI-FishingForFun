@@ -1,6 +1,6 @@
 # XpieUI: Fishing For Fun — Atlas Tab Handoff
 
-**Status:** v1.2 plan, 2026-12-22 (Jeremy's reviews: no legends, landmass groups, native nested list, map zoom, fish row) · **Owner:** Jeremy · **For:** Claude Code
+**Status:** v1.2 plan, 2026-12-22 (Xpie's reviews: no legends, landmass groups, native nested list, map zoom, fish row) · **Owner:** Xpie · **For:** Claude Code
 **Mockup:** https://claude.ai/artifact/Xhx1dCM36JSN3fLe77yXBv, artboard "Atlas tab – draft". It's interactive: hover a found area or its check mark. The map art there is a drawn stand-in for the zone's real map.
 **Rules that apply:** Blizzard art only (Core design §1). Pages use the standard layout: title area across the top, a 274-wide left sidebar and the content area.
 
@@ -25,7 +25,7 @@ Atlas helps the player find fish:
 
 ## 3. Data
 
-### 3.1 Fishing areas: new pack data (Jeremy: data packs)
+### 3.1 Fishing areas: new pack data (Xpie: data packs)
 
 Each pack lists its zones' fishing areas:
 
@@ -52,13 +52,13 @@ The examples above show the shape. **The IDs and positions are placeholders.**
 **Building the Classic list:**
 - About 70 zones at about 4 areas each, roughly 280 entries.
 - Add `references/wago/AreaTable.csv` with `tools/fetch-wago.ps1`. Take candidate subzones of each zone whose names suggest water (Lake, River, Falls, Bay, Cove, Shore, Coast, Pond, Pool, Lagoon, Strand, Sound, Inlet, Beach, Harbor, Dock, Pier, Reach) and mark them for review.
-- **Dev helper:** `/fff atlas mark [name]` adds an entry at the player's position to a dev table, and `/fff atlas export` prints the zone's list in pack format. With these, Jeremy can check and place pins in game. Leave the helper out of release builds.
-- ~~Jeremy reviews each zone. The pack ships only reviewed zones.~~ **Changed (Jeremy, 2026-12-22): the hybrid.** Nothing a player wouldn't do in game, and no hand-walking every zone before it ships:
+- **Dev helper:** `/fff atlas mark [name]` adds an entry at the player's position to a dev table, and `/fff atlas export` prints the zone's list in pack format. With these, Xpie can check and place pins in game. Leave the helper out of release builds.
+- ~~Xpie reviews each zone. The pack ships only reviewed zones.~~ **Changed (Xpie, 2026-12-22): the hybrid.** Nothing a player wouldn't do in game, and no hand-walking every zone before it ships:
   - The pack's `Waters.lua` is generated (`luajit tools/atlas-candidates.lua classic waters`): each zone's subzones whose names are plainly water, stricter than the review list, with land like "Mirror Lake Orchard" left out. These have no `x`, `y`, `r`: they're found by subzone name. They count toward "found / total" and show as "not found yet" rows.
   - **Any other subzone you catch a fish in becomes an area of your own** (key `s<subzone>`), found with the same Alert. Some subzones have no AreaTable entry at all (Undercity's Canals), so the key is the game's subzone text.
   - **Pins:** at the pack's `x`, `y` when it has them, else where you first caught a fish in the area (`XpieFFF_DB.atlas.places`). Areas found from the saved spots (no position) get their pin at the next catch there.
   - `x`, `y`, `r` and `{ name = ... }` entries still work, for fixing a zone by hand with the dev helper.
-  - **A catch with no subzone** (or only the zone's own name, as on a river away from towns) counts toward the zone's **"Open waters"** (key `o`), one per zone, with its pin at the first catch there (Jeremy, 2026-12-22: Eversong Woods' river at 43, 36 has no subzone).
+  - **A catch with no subzone** (or only the zone's own name, as on a river away from towns) counts toward the zone's **"Open waters"** (key `o`), one per zone, with its pin at the first catch there (Xpie, 2026-12-22: Eversong Woods' river at 43, 36 has no subzone).
   - A zone with no areas yet shows "No fishing areas found yet" instead of rows.
 
 ### 3.2 What catches need to record
@@ -81,22 +81,22 @@ XpieFFF_DB.atlas = {
   - the catch's subzone text equals the area's `C_Map.GetAreaInfo(area)` name, or
   - the catch's `x, y` is within `r` of the area's position.
 - **Backfill** from the saved spots, by subzone name.
-- Fires `ATLAS_FOUND(zoneMapID, areaKey)`. **Decided (Jeremy, 2026-12-22):** an Alert in the middle of the screen (`Notify.Alert`): "New fishing area found: Crystal Lake".
+- Fires `ATLAS_FOUND(zoneMapID, areaKey)`. **Decided (Xpie, 2026-12-22):** an Alert in the middle of the screen (`Notify.Alert`): "New fishing area found: Crystal Lake".
 
-### 3.4 Legendary possible (Jeremy: per zone)
+### 3.4 Legendary possible (Xpie: per zone)
 
 - A zone has Legendaries possible when any fish in the selected pack lists it in `native`. That's the same rule as `FFF.IsNative`.
 - Every **found** area in such a zone gets the orange ring. There's no change to the Legendary rules.
 
 ## 4. Sidebar: zone navigator (274 wide)
 
-**Reuse the game's own nested list; don't design a new one (Jeremy).** The Journal already copies the Fishing window's crafting page, and its left column is where Blizzard's **recipe list** sits. That's a text tree with collapsible categories and indented rows, which is exactly this navigator. Build it from the same pieces:
+**Reuse the game's own nested list; don't design a new one (Xpie).** The Journal already copies the Fishing window's crafting page, and its left column is where Blizzard's **recipe list** sits. That's a text tree with collapsible categories and indented rows, which is exactly this navigator. Build it from the same pieces:
 - A `WowScrollBoxList` with a tree view: `CreateTreeDataProvider()`, `CreateScrollBoxListTreeListView` (indent per level).
 - **Landmass and zone rows:** the recipe list's category row template (`ProfessionsRecipeListCategoryTemplate`, with its expand/collapse look and its gold or white text).
 - **Fishing-area rows:** the recipe list's recipe row template (or its text and highlight textures, if the template pulls in recipe-only code).
 - The search box at the top, as the recipe list has, filtering zones and found areas by name.
 - **VERIFY** the template names and the tree view calls in the 12.1.7 source (Blizzard_Professions `ProfessionsRecipeList*`). If the templates can't be used outside the crafting page, copy their textures and fonts exactly instead.
-- Put the finished piece in XpieUI: Core as `TreeList` next to `CollectionGrid`, since other family addons will want it (Core design: shared pieces live in Core). **Decided (Jeremy, 2026-12-22):** the embedded map goes in the core too, as `MapView` (§5.3), in the same core PR.
+- Put the finished piece in XpieUI: Core as `TreeList` next to `CollectionGrid`, since other family addons will want it (Core design: shared pieces live in Core). **Decided (Xpie, 2026-12-22):** the embedded map goes in the core too, as `MapView` (§5.3), in the same core PR.
 
 The rest of this section says **what** the rows show. The look is the recipe list's.
 
@@ -111,7 +111,7 @@ The rest of this section says **what** the rows show. The look is the recipe lis
 - **Zone row** (24 tall):
   - **Visited:** name in white, "found / total areas" on the right, for example "2 / 4".
   - **Current zone:** gold name and a small player-arrow mark.
-  - **Not visited (Jeremy: greyed, named):** grey name and a small lock icon, no count. The tooltip says "Visit this zone to unlock its fishing areas."
+  - **Not visited (Xpie: greyed, named):** grey name and a small lock icon, no count. The tooltip says "Visit this zone to unlock its fishing areas."
 - **Clicking a visited zone** selects it and expands it. Only one zone is expanded at a time. Clicking a not-visited zone selects it but shows the locked state (§5.4).
 - **Area rows** (22 tall, indented under the zone with a thin guide line):
   - **Found:** a green check mark and the area name.
@@ -123,7 +123,7 @@ The rest of this section says **what** the rows show. The look is the recipe lis
 ## 5. Content area
 
 ### 5.1 Title line
-The zone name (large, gold). "Current zone" at the right end of the same line when it's the player's zone (Jeremy, 2026-12-22; was "You are here" after the name). Nothing else: **no "Legendaries possible" text** (Jeremy). The orange rings on the map say it.
+The zone name (large, gold). "Current zone" at the right end of the same line when it's the player's zone (Xpie, 2026-12-22; was "You are here" after the name). Nothing else: **no "Legendaries possible" text** (Xpie). The orange rings on the map say it.
 
 ### 5.2 Stats: 4 evenly spaced tiles, light and not nerdy
 
@@ -136,7 +136,7 @@ The zone name (large, gold). "Current zone" at the right end of the same line wh
 
 ### 5.3 Map
 - **Reuse the game's map canvas, as the Battlefield Map and the Flight Map do:** a frame built on `MapCanvasMixin` with its scroll container, `SetMapID(zoneMapID)`. That gives the zone's own map art, zoom, panning, edge clamping and pin pools for free. Add our pins with a data provider (`MapCanvasDataProviderMixin`, pins from `MapCanvasPinMixin`). **VERIFY** the template names in the 12.1.7 source (Blizzard_MapCanvas, Blizzard_BattlefieldMap). If it can't be embedded, build the same behavior by hand, as below.
-- **Zoom (Jeremy, "like the minimap"):**
+- **Zoom (Xpie, "like the minimap"):**
   - Opens **fitted to the frame**: the whole zone fills the map area. That's also the **minimum** zoom, so you can never zoom out past the map's edges into empty space.
   - **Mouse wheel zooms in and out in steps** toward the cursor, like the minimap's zoom levels. About 4 steps from "fit" to the maximum, each about 1.25× the last.
   - **Maximum zoom:** the map art at its native size (texture scale 1.0), so it never looks blurry. For a zone map about 1002 wide in a frame about 624 wide, fit is about 0.62, so the steps are about 0.62 → 0.78 → 0.97 → 1.0.
@@ -150,7 +150,7 @@ The zone name (large, gold). "Current zone" at the right end of the same line wh
 - **Hover a pin:** highlight the matching sidebar row and show a tooltip with the area name, "Legendaries possible here" in orange (if so), and your catches there. Click a pin to select its row.
 - **Hover a sidebar area row:** pulse its pin. If the pin is outside the zoomed view, pan to it.
 - **The player's arrow** shows on the map when viewing the current zone.
-- **No legend on or under the map** (Jeremy). Players learn that an orange ring means Legendaries are possible from the pin's tooltip.
+- **No legend on or under the map** (Xpie). Players learn that an orange ring means Legendaries are possible from the pin's tooltip.
 - Not-found areas get **no pin**. The sidebar's "not found yet" rows are the hint.
 
 ### 5.4 Fish here (one row under the map)
@@ -166,7 +166,7 @@ A label, **"Fish here"**, then one icon for every species the pack lists for thi
 - **Tooltip: the very same one as the Collection's fish cells.** Call the Collection's function, don't copy it: the item tooltip when caught, `FFF:GetMysteryTooltip` lines when not. Add one line: "Caught in this zone: N" or "Not caught in this zone yet".
 - **Click:** opens the Collection tab on that fish.
 - **Many fish:** icons 30 px with 6 gaps, so about 17 fit across. Past that, the row scrolls sideways with small arrows; no second row.
-- **Confirmed (Jeremy, 2026-12-22):** on a new character, every icon starts as a question mark. "Greyed" is the middle state for fish caught elsewhere.
+- **Confirmed (Xpie, 2026-12-22):** on a new character, every icon starts as a question mark. "Greyed" is the middle state for fish caught elsewhere.
 
 ### 5.5 Other states
 - **A zone not visited:** the map is desaturated and darkened, with a centered line: "Visit [zone] to unlock its fishing areas". The stats show dashes. The fish row still shows, using the §5.4 states (a fish caught elsewhere is greyed, one never caught is a question mark), so the player can see what the zone holds before going.

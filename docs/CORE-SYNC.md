@@ -41,7 +41,7 @@ Last reviewed core commit: `12773a9` (core PR #33 merged: no rank bar for an unl
   opening the Fishing window without it); the harness requires it too. No change here.
 - Core PR #24 (`64729ed`): TreeList's `ScrollToID` passed the no-animation flag as the scroll offset (the Atlas
   errored on opening); the harness now has the game's `ScrollBoxConstants` and checks the offset. No change here.
-- Core PR #25 (`c9b51a1`): TreeList 2, in the Auction House's category list look (Jeremy); `mark` removed. The
+- Core PR #25 (`c9b51a1`): TreeList 2, in the Auction House's category list look (Xpie); `mark` removed. The
   Atlas asks for TreeList 2 (Core.lua, AtlasPage.lua). The harness now records texture atlases and shown states.
 - Core PR #26 (`c6fff1b`): TreeList draws its level 1 and 2 bars and their select and highlight art in three
   pieces, so only their middles stretch. No API change (still TreeList 2); it lets the Atlas list be 240 wide.
@@ -54,7 +54,7 @@ Last reviewed core commit: `12773a9` (core PR #33 merged: no rank bar for an unl
   line, against 4 of 28 snapped).
 - Core PR #30 (`e026a56`): MapView gets the world map's own coordinates panel (WorldMapCoordsPanelTemplate) at its
   bottom left (68, 2), shown per the player's Interface options. Fishing For Fun: nothing to change; the Atlas map
-  has it. Nothing of ours sits in the map's lower left. Not yet seen in game (Jeremy's core was on main when tested).
+  has it. Nothing of ours sits in the map's lower left. Not yet seen in game (Xpie's core was on main when tested).
 - Core PR #31 (`3f5a75c`): CollectionGrid's collected border goes 1 (at 42) below the icon's center, as Blizzard's
   collection button does (its window sits above the art's middle), so icons no longer sit low; TreeList's background is
   Professions-background-summarylist (the Auction House's has its own art at the bottom). Nothing to adopt.
