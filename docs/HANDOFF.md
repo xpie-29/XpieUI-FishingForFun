@@ -11,8 +11,11 @@ against current docs before you build on it. Don't guess.
   (`luajit tools/test/test.lua XpieUI-FishingForFun`).
 - **Phase 4 (Extras) is removed from scope** (Jeremy, 2026-12-22): no events reminder, no catch value or
   Auctionator. Nothing had been built for it.
-- **Now: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7), on branch
-  `atlas-tab`. Jeremy: it's the last Fishing For Fun feature before more packs (Phase 5). Order:
+- **Next: more packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Jeremy).
+- **Done: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7). PR #16 merged
+  (`e5008f5`, 2026-12-22) after every in-game check passed (DEV.md "In-game test (Atlas page)"), with the map
+  coordinates (core PR #30) checked against the world map. A new pack needs its `Waters.lua`: add it to
+  `PACK_DIRS` in `tools/atlas-candidates.lua` and run `luajit tools/atlas-candidates.lua <pack> waters`. Its history:
   1. **Done** (`c55738f`, `33abe98`): catch position (schema 6), visited zones and found areas with backfill,
      `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Jeremy's zone
      checklist `docs/Atlas-Classic-Review.md` (52 zones). Core PR #21 (`Map` 2, harness fakes) is **merged** (`2274022`; Orca
