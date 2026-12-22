@@ -245,21 +245,22 @@ function FFF:GetSessionStats(s)
 		duration = (s.ended or now) - s.start,
 		casts = s.casts,
 		fish = 0,
-		byItem = {},   -- array of { item = itemID, count = n, best = lb|nil }, most caught first
+		byItem = {},   -- array of { item = itemID, count = n, best = lb|nil, tier = best's tier|nil }, most caught first
 		bySpot = {},   -- array of { spot = "Zone: Subzone", count = n }, most caught first
 	}
-	local items, best, spots = {}, {}, {}
+	local items, best, tiers, spots = {}, {}, {}, {}
 	for _, c in ipairs(s.catches) do
 		stats.fish = stats.fish + c.qty
 		items[c.item] = (items[c.item] or 0) + c.qty
 		if c.weight and c.weight > (best[c.item] or 0) then
 			best[c.item] = c.weight
+			tiers[c.item] = c.tier
 		end
 		local spot = FFF.SpotName(c.zoneMap, c.zone, c.subzone)
 		spots[spot] = (spots[spot] or 0) + c.qty
 	end
 	for item, count in pairs(items) do
-		table.insert(stats.byItem, { item = item, count = count, best = best[item] })
+		table.insert(stats.byItem, { item = item, count = count, best = best[item], tier = tiers[item] })
 	end
 	for spot, count in pairs(spots) do
 		table.insert(stats.bySpot, { spot = spot, count = count })

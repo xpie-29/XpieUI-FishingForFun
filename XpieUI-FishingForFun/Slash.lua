@@ -81,7 +81,45 @@ end
 
 -- Dev-only readout for checking API behavior in game, and this addon's own debug output (the
 -- XpieUI page's Debug switch, or /xui debug, turns it on for every XpieUI addon). Not localized on purpose.
-function commands.debug()
+-- /fff debug odds: the specimen tuning numbers as they stand (docs/Specimen-Tier-Tuning.md section 8):
+-- legendary fish per pack, the measured catch rate, per-catch chances and pity. Changes nothing.
+local function PrintOdds()
+	local counts, total = FFF.GetLegendaryFishCounts(), FFF.GetLegendaryFishCount()
+	local rates = FFF.GetTierRates()
+	local cph, measured = FFF:GetCatchRate()
+	FFF:Print("debug odds:")
+	local packs = {}
+	for _, id in ipairs(FFF.packOrder) do
+		packs[#packs + 1] = ("%s %d"):format(id, counts[id] or 0)
+	end
+	print(("  legendary fish: %d (%s), so %.2f Legendaries per hour"):format(total, table.concat(packs, ", "), rates[FFF.LEGENDARY]))
+	print(("  catch rate: %.0f fish per hour (%s)"):format(cph, measured and "measured" or "default, not enough fishing yet"))
+	local pity = FFF.db.specimens and FFF.db.specimens.pity or {}
+	for tier = FFF.LEGENDARY, 2, -1 do
+		local line = ("  %-10s %5.2f per hour = %5.2f%% per catch"):format(FFF.GetTierName(tier) or tier, rates[tier],
+			rates[tier] * 100 / cph)
+		if tier >= FFF.CITATION_TIER then
+			local start, guarantee = FFF.GetPityCatches(tier, cph)
+			line = line .. ("; pity %d catches (ramp from %.0f, sure at %.0f)"):format(pity[tier] or 0, start, guarantee)
+		end
+		print(line)
+	end
+	local here = FFF:GetPlayerLocation()
+	local zone = here and here.zoneMap
+	if zone then
+		local parts = {}
+		for _, entry in ipairs(FFF:GetZoneShares(zone)) do
+			parts[#parts + 1] = ("%d %.0f%%%s"):format(entry.item, entry.share * 100, entry.native and " native" or "")
+		end
+		print(("  fish shares here (map %d): %s"):format(zone, #parts > 0 and table.concat(parts, ", ") or "none known"))
+	end
+end
+
+function commands.debug(arg)
+	if arg == "odds" then
+		PrintOdds()
+		return
+	end
 	FFF.debugMode = not FFF.debugMode
 	FFF:Print("debug " .. (FFF.debugMode and "on" or "off"))
 	print("  fishing spell:", FFF.FISHING_SPELL_ID, C_Spell.GetSpellName(FFF.FISHING_SPELL_ID))

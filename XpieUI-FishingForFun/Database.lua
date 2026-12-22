@@ -32,6 +32,7 @@ local ACCOUNT_DEFAULTS = {
 	tackle = {},   -- [itemID] = time() first seen in your bags, bank or equipped (journal Equipment)
 	recipes = {},  -- [recipeSpellID] = time() first known by any of your characters (journal Recipes)
 	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
+	specimens = {}, -- pity counters and recent catch rates for specimen tiers (Specimens.lua)
 }
 
 local CHAR_DEFAULTS = {
@@ -51,6 +52,14 @@ local ACCOUNT_MIGRATIONS = {
 		if journal then
 			journal.standalone, journal.point, journal.relativePoint, journal.x, journal.y = nil, nil, nil, nil, nil
 		end
+	end,
+	-- 4: specimen tiers moved to the tuning system (docs/Specimen-Tier-Tuning.md). Tiers, citations and
+	-- Legendaries from the by-weight playtest are cleared once (Jeremy); weights and personal bests stay.
+	[4] = function(db)
+		for _, rec in pairs(db.records or {}) do
+			rec.tier, rec.cites, rec.legends, rec.specimens = nil, nil, nil, nil
+		end
+		db.specimens = nil
 	end,
 }
 local CHAR_MIGRATIONS = {
@@ -73,7 +82,7 @@ local CHAR_MIGRATIONS = {
 ns.SAVED_DATA = {
 	savedVariables = "XpieFFF_DB",
 	defaults = ACCOUNT_DEFAULTS,
-	schema = 3,
+	schema = 4,
 	migrations = ACCOUNT_MIGRATIONS,
 	charVariables = "XpieFFF_CharDB",
 	charDefaults = CHAR_DEFAULTS,

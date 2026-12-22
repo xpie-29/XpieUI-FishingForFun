@@ -260,22 +260,22 @@ check(FFF.fish[13759].when == "night" and FFF.fish[19807].event == "stv", "pack 
 
 -- 20. First catch: weight rolled from the size class, zone climbed, collection + record, chat
 local c = CatchWith(6303, 0.5)
-check(c.weight == 0.52, "small fish at u=0.5 weighs 0.52 lb, got " .. tostring(c.weight))
+check(c.weight == 0.27, "small fish at u=0.5 weighs 0.27 lb, got " .. tostring(c.weight))
 check(c.zoneMap == 37, "zone map")
 check(XpieFFF_DB.collection[6303].count == 1, "collection counted")
-check(XpieFFF_DB.records[6303].best.w == 0.52 and XpieFFF_DB.records[6303].best.char == "Tester-TestRealm", "first record")
+check(XpieFFF_DB.records[6303].best.w == 0.27 and XpieFFF_DB.records[6303].best.char == "Tester-TestRealm", "first record")
 check(not ChatHas("New fish"), "no chat line for a new fish")
 
 -- 21. Heavier catch: new personal best, per-zone best too
 c = CatchWith(6303, 0.9)
-check(c.weight == 1.94, "u=0.9 weighs 1.94 lb, got " .. tostring(c.weight))
-check(XpieFFF_DB.records[6303].best.w == 1.94 and not ChatHas("New personal best"), "personal best recorded, no chat line")
-check(XpieFFF_DB.records[6303].zones[37].w == 1.94, "zone best")
+check(c.weight == 0.84, "u=0.9 weighs 0.84 lb, got " .. tostring(c.weight))
+check(XpieFFF_DB.records[6303].best.w == 0.84 and not ChatHas("New personal best"), "personal best recorded, no chat line")
+check(XpieFFF_DB.records[6303].zones[37].w == 0.84, "zone best")
 
 -- 22. Lighter catch: no change, no announcement
 local chatBefore = #H.chat
-CatchWith(6303, 0.1)
-check(XpieFFF_DB.records[6303].best.w == 1.94, "lighter catch keeps record")
+CatchWith(6303, 0.6)
+check(XpieFFF_DB.records[6303].best.w == 0.84, "lighter catch keeps record")
 check(not ChatHas("New personal best") or #H.chat == chatBefore, "no announcement for a lighter fish")
 
 -- 23. A stack keeps the heaviest roll
@@ -300,8 +300,9 @@ check(XpieFFF_DB.collection[45198].count == 1, "junk still counted as loot")
 check(#H.chat == chatBefore, "junk not announced")
 
 -- 26. A fish no pack knows: default size class, listed under Other catches
-c = CatchWith(41812, 0)
-check(c.weight == FFF.SIZE_CLASSES.medium.min, "unknown fish uses the medium class")
+c = CatchWith(41812, 0.99)
+check(c.tier == 1 and c.weight == FFF.RollBandWeight(41812, 1, 1, function() return 0.99 end) and c.weight < 0.5 + 9.5 * 0.4,
+	"unknown fish uses the medium class")
 local groups = FFF:GetJournalEntries("all")
 local other = groups[#groups]
 check(other.id == "other" and #other.items == 1 and other.items[1] == 41812, "other catches lists unknown fish only")
@@ -327,7 +328,7 @@ local function Tooltip(id)
 	return table.concat(t.lines, "\n")
 end
 local tip = Tooltip(6303)
-check(tip:find("Personal best: 1.94 lb (Elwynn Forest)", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
+check(tip:find("Personal best: 0.84 lb (Elwynn Forest)", 1, true) and tip:find("Times caught: 3", 1, true), "fish tooltip: " .. tip)
 check(not tip:find("Fishing For Fun", 1, true) and not tip:find(os.date("%d/%m/%Y", H.clock), 1, true),
 	"no addon title or real-world date in the tooltip (immersion)")
 tip = Tooltip(13422)
@@ -342,7 +343,7 @@ local function LogRow(text)
 	end
 end
 local fishRow = LogRow("Fish6303|r")
-check(fishRow and fishRow.right:find("1.94 lb", 1, true), "log shows best weight in the right column")
+check(fishRow and fishRow.right:find("0.84 lb", 1, true), "log shows best weight in the right column")
 
 -- 30. Export is valid Lua with what was learned
 local text = FFF:BuildExport()
@@ -353,16 +354,29 @@ check(data[41812] and data[41812].pack == nil and data[45198] == nil, "export: u
 -- 31. Records survive /reload
 H.Slash("stop")
 FFF = Load()
-check(FFF:GetRecord(6303).best.w == 1.94, "records persist")
+check(FFF:GetRecord(6303).best.w == 0.84, "records persist")
 -- Saved data from before announcements were removed loses those settings
 XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
 FFF = Load()
-check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 3,
+check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 4,
 	"old announce settings cleared")
-check(FFF:GetRecord(6303).best.w == 1.94, "and nothing else touched")
+check(FFF:GetRecord(6303).best.w == 0.84, "and nothing else touched")
+-- Schema 4: the by-weight playtest's tiers are cleared once (Jeremy); weights and bests stay.
+do
+	local rec = XpieFFF_DB.records[6303]
+	rec.tier, rec.cites, rec.legends = 4, 2, { [37] = 1 }
+	XpieFFF_DB.specimens = { pity = { [3] = 9 } }
+	XpieFFF_DB.schemaVersion = 3
+	FFF = Load()
+	rec = XpieFFF_DB.records[6303]
+	check(rec.tier == nil and rec.cites == nil and rec.legends == nil and rec.best.w == 0.84
+		and not (XpieFFF_DB.specimens and XpieFFF_DB.specimens.pity and XpieFFF_DB.specimens.pity[3]),
+		"playtest tiers, citations, Legendaries and pity cleared; the best weight stays")
+end
 
 -- 33. Weight curve: min at u=0, max at u=1, half the rolls in the bottom 18%
-check(FFF.RollWeight(13422, 1, function() return 0 end) == 3 and FFF.RollWeight(13422, 1, function() return 1 end) == 35, "range ends")
+check(FFF.RollWeight(13422, 1, function() return 0 end) == 3 and FFF.RollWeight(13422, 1, function() return 1 end) == 35,
+	"range ends")
 math.randomseed(7)
 local low, n = 0, 20000
 for _ = 1, n do
@@ -370,12 +384,184 @@ for _ = 1, n do
 end
 check(math.abs(low / n - 0.5) < 0.02, "skew: " .. low / n)
 
+-- 33b. Specimen tiers (docs/Specimen-Tier-Tuning.md): per-hour rates, zone weights, pity, weight in the tier's band
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	FFF = Load()
+	H.toasts = {}
+	local T = FFF.TIER_TUNING
+
+	-- §8: legendary fish, counted from the installed packs (fish with native waters), each item once.
+	local counts, total = FFF.GetLegendaryFishCounts(), FFF.GetLegendaryFishCount()
+	check(total == 42 and counts.classic == 42, "legendary fish: 42 of the Classic pack's 44 (2 have no native waters)")
+	io.write(("  report: legendary fish classic %d, total %d -> %.2f Legendaries per hour"):format(counts.classic, total,
+		FFF.GetTierRates()[5]) .. "\n")
+	check(FFF.GetTierRates(42)[5] == 1 and FFF.GetTierRates(150)[5] == 1.5 and FFF.GetTierRates()[3] == 6,
+		"§1 rates: Legendary max(1, fish / 100) per hour, Rare 6")
+	FFF.RegisterPack({ id = "test-extra", name = "Test" })
+	FFF.RegisterFish("test-extra", { [99001] = { sizeClass = "small", native = { [1] = true } } })
+	check(FFF.GetLegendaryFishCount() == 43, "a pack registering later is counted")
+	FFF.fish[99001], FFF.packs["test-extra"] = nil, nil
+	table.remove(FFF.packOrder, #FFF.packOrder)
+	FFF.ResetLegendaryFishCount()
+
+	-- Catch rate: the default until there's enough fishing, then measured and clamped.
+	check(FFF:GetCatchRate() == 60, "CPH defaults to 60")
+	XpieFFF_DB.specimens.rates = { { fish = 100, seconds = 3600 } }
+	check(FFF:GetCatchRate() == 100, "measured: 100 fish in an hour")
+	XpieFFF_DB.specimens.rates = { { fish = 1000, seconds = 3600 } }
+	check(FFF:GetCatchRate() == 300, "clamped to 300")
+	XpieFFF_DB.specimens.rates = {}
+
+	-- §5 shares: the zone's listed fish start even; your catches there count on top.
+	local shares = FFF:GetZoneShares(48, 6291)
+	local share6291, natives = 0, 0
+	for _, e in ipairs(shares) do
+		if e.item == 6291 then share6291 = e.share end
+		if e.native then natives = natives + 1 end
+	end
+	check(#shares >= 3 and math.abs(share6291 - 1 / #shares) < 1e-9 and natives >= 1, "Loch Modan's fish start even")
+
+	-- Integration: a roll of 0.0001 wins the top tier on offer; 0.99 wins nothing (Common).
+	-- Raw Brilliant Smallfish (6291) is native to Loch Modan (48), not to Elwynn (37).
+	H.map = 48
+	c = CatchWith(6291, 0.0001)
+	local rec = XpieFFF_DB.records[6291]
+	local legendaryLine = 0.1 + 2.4 * T.bands[5][1]
+	check(c.tier == 5 and c.weight >= legendaryLine - 0.01 and rec.specimens[5].w == c.weight and rec.legends[48] == 1,
+		"a Legendary in native waters, in the top band: " .. tostring(c.weight))
+	check(#H.toasts == 2 and H.toasts[1].label == "Added to your journal"
+		and H.toasts[2].label == "Legendary specimen: " .. FFF.FormatWeight(c.weight), "toasts: new to the journal, and the Legendary")
+	local legendaryWeight = c.weight
+	H.map = 37
+	c = CatchWith(6291, 0.0001)
+	check(c.tier == 4 and c.weight < legendaryWeight and rec.legends[37] == nil, "the same roll elsewhere: Epic, and lighter")
+	check(rec.cites == 2 and rec.tier == 5 and rec.specimens[4] and #H.toasts == 3 and H.toasts[3].label:find("^Epic specimen: "),
+		"Epic, not a personal best: a citation and a toast all the same")
+	c = CatchWith(6291, 0.99)
+	check(c.tier == 1 and rec.cites == 2 and #H.toasts == 3, "a Common one: no citation, no toast")
+	c = CatchWith(6291, 0.07)
+	check(c.tier == 3 and rec.cites == 3 and #H.toasts == 3, "a Rare one: a citation, no toast (not a personal best)")
+	local rareWeight = rec.specimens[3].w
+	CatchWith(6291, 0.08)
+	check(rec.specimens[3].w == math.max(rareWeight, c.weight), "each tier keeps its heaviest specimen")
+
+	-- Toasts: a new personal best of any tier; none when lighter; an Epic new best is one toast.
+	c = CatchWith(6303, 0.99)
+	check(#H.toasts == 4 and H.toasts[4].label == "Added to your journal", "the first catch of a fish: added to your journal")
+	c = CatchWith(6303, 0.2)
+	check(c.tier == 2 and #H.toasts == 5 and H.toasts[5].label == "New personal best: " .. FFF.FormatWeight(c.weight),
+		"an Uncommon new personal best: toast")
+	CatchWith(6303, 0.99)
+	check(#H.toasts == 5, "lighter: no toast")
+	c = CatchWith(6303, 0.0001)
+	check(c.tier == 4 and #H.toasts == 6 and H.toasts[6].label == "Epic specimen, new best: " .. FFF.FormatWeight(c.weight),
+		"an Epic new best: one toast")
+	check(c.tier ~= 5, "no Legendary for a fish with no native waters")
+
+	-- Shown: tier colors in the log, best specimen in the tooltip and journal.
+	local row = LogRow("Fish6291")
+	check(row and row.right:find("|cffff8000", 1, true), "the log colors a fish's best weight by its tier")
+	local tip = Tooltip(6291)
+	check(tip:find("|cffff8000Legendary|r", 1, true), "tooltip: best specimen, in its color")
+	local page = PageText(FFF:GetJournalDetail(6291))
+	check(page:find("Best specimen: Legendary", 1, true) and page:find("Citations: 4", 1, true), "journal: best specimen and citations")
+	H.Slash("stop")
+	H.chat = {}
+	local realPrint, printed = print, {}
+	print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end
+	local ok, err = pcall(H.Slash, "debug odds")
+	print = realPrint
+	local out = table.concat(printed, "\n")
+	check(ok and table.concat(H.chat, "\n"):find("debug odds", 1, true) and out:find("legendary fish: 42", 1, true)
+		and out:find("catch rate", 1, true) and FFF.debugMode ~= true, "/fff debug odds: " .. tostring(err))
+
+	-- §7 pity: with every roll failing, each tier lands exactly at its guarantee (60 catches an hour).
+	local zone = { { item = 1, share = 1, native = true } }
+	local pity, first = {}, {}
+	for n = 1, 130 do
+		FFF.CountPityCatch(pity, true)
+		local tier, forced = FFF.RollTier({ item = 1, zone = zone, owned = {}, cph = 60, pity = pity,
+			rates = FFF.GetTierRates(100) }, function() return 0.999999 end)
+		FFF.ResetPity(pity, tier)
+		if tier > 1 and not first[tier] then first[tier] = { n = n, forced = forced } end
+	end
+	check(first[3] and first[3].n == 20 and first[4].n == 40 and first[5].n == 120 and first[5].forced and first[2] == nil,
+		"pity: Rare at 20 minutes, Epic at 40, Legendary at 120, nothing for Uncommon")
+	pity = {}
+	for _ = 1, 50 do FFF.CountPityCatch(pity, false) end
+	check(pity[5] == nil and pity[4] == 50, "Legendary pity only counts where a fish is native")
+
+	-- §7 weighting: in one zone, Legendaries spread about evenly over its fish, whatever their shares.
+	local skewed = { 0.25, 0.18, 0.14, 0.11, 0.09, 0.07, 0.06, 0.04, 0.035, 0.025 }
+	local function Zone(base)
+		local z = {}
+		for k, sh in ipairs(skewed) do z[k] = { item = base + k, share = sh, native = true } end
+		return z
+	end
+	local function PickFish(z, rnd)
+		local r, acc = rnd(), 0
+		for _, e in ipairs(z) do
+			acc = acc + e.share
+			if r < acc then return e.item end
+		end
+		return z[#z].item
+	end
+	math.randomseed(5)
+	zone = Zone(0)
+	local got, legendaries = {}, 0
+	for _ = 1, 10000 do
+		local item = PickFish(zone, math.random)
+		local tier = FFF.RollTier({ item = item, zone = zone, owned = {}, cph = 60, pity = {}, rates = { [2] = 0, [3] = 0, [4] = 0, [5] = 6 } })
+		if tier == 5 then got[item] = (got[item] or 0) + 1; legendaries = legendaries + 1 end
+	end
+	local even = true
+	for k = 1, 10 do even = even and math.abs((got[k] or 0) - legendaries / 10) < legendaries / 10 * 0.3 end
+	check(legendaries > 500 and even, "Legendaries spread evenly over the zone's fish: " .. legendaries)
+
+	-- §7 simulation: 100 hours, the player always fishing the zone missing the most Legendaries.
+	local function Simulate(fishCount, cph)
+		local zones, owned = {}, {}
+		for z = 1, fishCount / 10 do zones[z] = Zone(z * 100) end
+		local tally, sim = { 0, 0, 0, 0, 0 }, {}
+		local rates = FFF.GetTierRates(fishCount)
+		for _ = 1, 100 * cph do
+			local best, missing = nil, -1
+			for _, z in ipairs(zones) do
+				local m = 0
+				for _, e in ipairs(z) do if not owned[e.item] then m = m + 1 end end
+				if m > missing then best, missing = z, m end
+			end
+			local item = PickFish(best, math.random)
+			FFF.CountPityCatch(sim, true)
+			local tier = FFF.RollTier({ item = item, zone = best, owned = owned, cph = cph, pity = sim, rates = rates })
+			FFF.ResetPity(sim, tier)
+			tally[tier] = tally[tier] + 1
+			if tier == 5 then owned[item] = true end
+		end
+		local have = 0
+		for _ in pairs(owned) do have = have + 1 end
+		return have / fishCount, tally[3] / 100, tally[4] / 100, tally[5] / 100
+	end
+	math.randomseed(9)
+	for _, fishCount in ipairs({ 100, 150, 200 }) do
+		for _, cph in ipairs({ 60, 150 }) do
+			local collected, rares, epics, legends = Simulate(fishCount, cph)
+			io.write(("  sim: %d fish, %d catches/h: %.0f%% Legendaries collected; per hour %.1f Rare, %.1f Epic, %.2f Legendary")
+				:format(fishCount, cph, collected * 100, rares, epics, legends) .. "\n")
+			check(collected >= 0.8 and rares >= 6 and epics >= 3 and legends >= 1,
+				("100 hours, %d fish at %d/h: goals met"):format(fishCount, cph))
+		end
+	end
+end
+
 -- 34. No packs loaded: the core still logs fish with the default class and shows them as other catches
 XpieFFF_DB, XpieFFF_CharDB = nil, nil
 H.noPacks = true
 FFF = Load()
 c = CatchWith(6303, 0.5)
-check(c.weight == 2.18 and #FFF:GetJournalEntries("all") == 1, "no packs: default class, other catches")
+check(c.weight == FFF.RollBandWeight(6303, c.tier, 1, function() return 0.5 end) and #FFF:GetJournalEntries("all") == 1,
+	"no packs: default class, other catches")
 H.noPacks = nil
 H.Slash("stop")
 
@@ -863,7 +1049,7 @@ XpieFFF_DB.settings.journal.standalone, XpieFFF_DB.settings.journal.point, XpieF
 XpieFFF_DB.settings.journal.page = "journal"
 FFF = Load()
 local journalSettings = XpieFFF_DB.settings.journal
-check(XpieFFF_DB.schemaVersion == 3 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
+check(XpieFFF_DB.schemaVersion == 4 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
 	and journalSettings.page == "journal", "own-window setting and place cleared; Opens to kept")
 FFF:ShowJournal()
 check(XpieFFF_JournalFrame == nil and ProfessionsFrame:IsShown(), "the journal key opens the Fishing window")
@@ -978,6 +1164,17 @@ for _, c in ipairs(H.gridCells) do
 	if c.data.caught then fishSub = c.frame.Sub.shown and c.frame.Sub.text:find("Best", 1, true) ~= nil end
 end
 check(fishSub, "a caught fish shows its best weight under its name")
+local function SubText()
+	for _, c in ipairs(H.gridCells) do
+		if c.data.item == 6291 then return c.frame.Sub.text end
+	end
+end
+check(not SubText():find("|c", 1, true), "no tier yet (older catches): the plain color")
+for tier, hex in pairs({ [1] = "|cffffffff", [3] = "|cff0070dd", [5] = "|cffff8000" }) do
+	XpieFFF_DB.records[6291].tier = tier
+	FFF.RefreshJournal()
+	check(SubText() == hex .. "Best 1.50 lb|r", "best line in the best tier's color: " .. tier .. " " .. SubText())
+end
 XpieFFF_DB.collection[6291], XpieFFF_DB.records[6291] = nil, nil
 FFF:SetCollectionCategory("tackle")
 check(#H.gridCells == byKind.all.total, "Equipment: the pack's tackle")

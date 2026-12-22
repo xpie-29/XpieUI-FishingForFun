@@ -222,12 +222,15 @@ Track citations per species, plus the best tier per species.
 | Deckhand | First citation |
 | Angler | Citations in 5 different species |
 | Seasoned Angler | 10 species cited, including 1 Epic |
-| Master Angler I | 15 species cited, 3 species at Epic |
-| Master Angler II | 20 species cited, 5 species at Epic |
-| Master Angler III | 25 species cited, 8 species at Epic, 1 Legendary |
+| Trophy Angler I | 15 species cited, 3 species at Epic |
+| Trophy Angler II | 20 species cited, 5 species at Epic |
+| Trophy Angler III | 25 species cited, 8 species at Epic, 1 Legendary |
 | Grand Angler | 30 species cited, 12 species at Epic, 3 Legendaries of different species |
 
 - Thresholds are **starting values**: tune them in playtesting. Keep them in one data table.
+- "Master Angler I–III" was renamed **Trophy Angler I–III** (Jeremy, 2026-12-21): too close to the game's
+  "Grand Master Angler" title and "Master Angler of Azeroth" achievement (D2). The other names have no match in
+  12.1.7's CharTitles or Achievement tables.
 - Junk items never count.
 - The journal shows progress toward the next rank ("12 / 15 species, 2 / 3 Epic").
 
@@ -244,10 +247,19 @@ Track citations per species, plus the best tier per species.
 More capstones can be added later, but they must always be Legendary-based. Run every name against existing in-game
 titles and achievements (D2) and rename on any collision.
 
+### Specimen tiers (decided 2026-12-21)
+- A catch's tier comes **from its weight** (see `docs/WEIGHTS.md`), not a separate roll.
+- **Fresh start**: tiers, citations and ranks count from Phase 3 on; older catches have no tier.
+- The **game's own loot toast** (Jeremy, through XpieUI: Core's `Notify.ItemToast`) for: a fish new to the
+  journal, every new personal best whatever its tier, and every Epic or Legendary specimen even when it isn't a
+  personal best (an Epic new best is one toast saying both).
+- A rank or title reached gets **a bigger, more elaborate toast** than those (Jeremy; Phase 3b).
+- Odds: Jeremy's tuning spec, `docs/Specimen-Tier-Tuning.md` (per-hour rates, zone weights, pity).
+
 ### Specimen pacing targets (tune in Phase 3)
-Approximate odds per catch of a non-junk fish: Rare about 1 in 10, Epic about 1 in 40.
-Legendary is **only possible in native waters**, around 1 in 300+ there.
-Goal: Master Angler I in a few weeks of regular fishing; Grand Angler is a long-term pursuit (months).
+Superseded by `docs/Specimen-Tier-Tuning.md`: at least 6 Rares, 3 Epics and 1 Legendary per hour of active fishing.
+Legendary is **only possible in native waters**.
+Goal: Trophy Angler I in a few weeks of regular fishing; Grand Angler is a long-term pursuit (months).
 Add a dev-only `/fff debug odds` readout to validate pacing.
 
 ---

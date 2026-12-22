@@ -465,3 +465,23 @@ and ink colors. Needs a **full client restart** (a new core file).
    and a Uses section listing the fish ("???" for ones you haven't caught).
 4. A fish with a lot of text: the mouse wheel scrolls the page.
 5. Escape closes the card; clicking another slot replaces it. BugSack: no errors.
+
+## In-game test (specimen tiers, Phase 3a)
+
+Needs XpieUI: Core with `Notify` v2 (core PR #11, merged). **Full restart**: `Specimens.lua` is a new file.
+The first load clears the tiers from the by-weight playtest (schema 4); weights and personal bests stay.
+
+1. `/fff debug odds` before fishing: "legendary fish: 42 (classic 42), so 1.00 Legendaries per hour", the catch
+   rate "60 (default...)", per-catch chances (Uncommon 25%, Rare 10%, Epic 5%, Legendary about 1.7% at 60), pity
+   counters at 0, and the fish shares where you stand ("native" marks fish that can be Legendary there).
+2. Fish for 20 minutes or more in a zone where a fish is native (the Classic pack's zones mostly are). Aim: about
+   6 Rares, 3 Epics and 1 Legendary per hour; pity means no Rare-less 20 minutes and no Epic-less 40.
+3. The log colors each fish's best weight by its tier; a better tier is always heavier.
+4. Toasts (the game's loot toast): "Added to your journal" for a first catch; "New personal best: <weight>" for any
+   new best; "Epic specimen: <weight>" / "Legendary specimen: <weight>" for every Epic or Legendary, or
+   "..., new best: <weight>" when it's both.
+5. Tooltip "Best specimen" and the journal's colored "Best" line show your best tier; the card shows "Best
+   specimen" and "Citations" (Rare or better).
+6. `/fff debug odds` again after 10+ minutes: the catch rate says "measured" with your own number (fish per hour
+   of active fishing), and the per-catch chances have shrunk if you fish fast.
+7. BugSack: no errors, no "blocked an action".

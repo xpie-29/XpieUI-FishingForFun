@@ -1,5 +1,5 @@
 -- Item tooltips: our lines on fish items, after a blank line and with no addon title or real-world date (they break immersion). Shown for any fish a pack registers, and for
--- unregistered fish once caught. Specimen tiers join in Phase 3.
+-- unregistered fish once caught.
 --
 -- TooltipDataProcessor.AddTooltipPostCall(type, fn) calls fn(tooltip, tooltipData) after the
 -- tooltip's own lines (Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua, 12.1.7).
@@ -27,6 +27,9 @@ function FFF:GetTooltipLines(itemID)
 		lines[#lines + 1] = { L["Personal best"], place
 			and L["%s (%s)"]:format(self.FormatWeight(best.w), place)
 			or self.FormatWeight(best.w) }
+	end
+	if record and record.tier then
+		lines[#lines + 1] = { L["Best specimen"], self.ColorByTier(record.tier, self.GetTierName(record.tier)) }
 	end
 	local min, max = self.GetWeightRange(itemID)
 	if min then

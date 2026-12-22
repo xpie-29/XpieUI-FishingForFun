@@ -12,9 +12,17 @@
 --   records[itemID] = {
 --       best  = { w = lb, t = time, map = zoneMapID|nil, char = "Name-Realm" },
 --       zones = { [zoneMapID] = { w = lb, t = time } },
+--       tier  = best specimen tier (1..5) | nil,
+--       specimens = { [tier] = { w = lb, t = time, map = zoneMapID|nil } } | nil   (heaviest at each tier)
+--       cites = citations: catches of Rare or better | nil,
+--       legends = { [zoneMapID] = Legendary catches there } | nil,
 --   }
 -- Records only exist for fish that were caught with a weight (Phase 2 on). Catches from
--- before weights existed still count in collection.
+-- before weights existed still count in collection. Tiers, citations and Legendaries count from
+-- Phase 3 on (a fresh start: older catches have no tier).
+--
+-- The game's loot toast (Jeremy): a fish new to the journal, a new personal best (any tier), and any
+-- Epic or Legendary specimen, personal best or not. An Epic new best is one toast saying both.
 --
 -- Fires:
 --   NEW_FISH (catch)             first ever catch of a fish
@@ -23,6 +31,7 @@ local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
+local Notify = XpieUI:Lib("Notify", 2) -- messages shown like the game's own
 local L = ns.L
 
 local function Increment(t, key)
@@ -108,6 +117,22 @@ local function Record(catch)
 	end
 
 	local zone = catch.zoneMap
+	local tier = catch.tier
+	if tier then
+		rec.tier = math.max(rec.tier or 0, tier)
+		rec.specimens = rec.specimens or {}
+		local held = rec.specimens[tier]
+		if not held or catch.weight > held.w then
+			rec.specimens[tier] = { w = catch.weight, t = catch.t, map = zone }
+		end
+		if tier >= FFF.CITATION_TIER then
+			rec.cites = (rec.cites or 0) + 1
+		end
+		if tier == FFF.LEGENDARY and zone then
+			rec.legends = rec.legends or {}
+			rec.legends[zone] = (rec.legends[zone] or 0) + 1
+		end
+	end
 	if zone then
 		local zoneBest = rec.zones[zone]
 		if not zoneBest or catch.weight > zoneBest.w then
@@ -136,6 +161,18 @@ FFF:On("CATCH", function(self, catch)
 		self:Fire("NEW_FISH", catch)
 	elseif previous and previous > 0 then
 		self:Fire("NEW_RECORD", catch, previous)
+	end
+	local weight = catch.weight and self.FormatWeight(catch.weight)
+	local newBest = previous and previous > 0
+	if isNew then
+		Notify.ItemToast(catch.item, L["Added to your journal"])
+	end
+	if catch.tier and catch.tier >= FFF.LEGENDARY - 1 then
+		local tier = self.GetTierName(catch.tier)
+		Notify.ItemToast(catch.item, newBest and L["%s specimen, new best: %s"]:format(tier, weight)
+			or L["%s specimen: %s"]:format(tier, weight))
+	elseif newBest then
+		Notify.ItemToast(catch.item, L["New personal best: %s"]:format(weight))
 	end
 end)
 

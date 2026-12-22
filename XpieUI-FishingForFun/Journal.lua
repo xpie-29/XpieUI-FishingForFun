@@ -185,6 +185,10 @@ function FFF:GetJournalDetail(itemID)
 		if best.char then
 			Muted(L["Caught by %s"]:format(best.char))
 		end
+		if record.tier then
+			Add(L["Best specimen: %s"]:format(self.GetTierName(record.tier)))
+			Add(L["Citations: %d"]:format(record.cites or 0))
+		end
 		local zones = {}
 		for mapID, zoneBest in pairs(record.zones) do
 			zones[#zones + 1] = { name = Map.GetMapName(mapID) or ("map %d"):format(mapID), w = zoneBest.w }
