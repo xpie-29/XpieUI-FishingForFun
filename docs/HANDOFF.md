@@ -20,10 +20,14 @@ against current docs before you build on it. Don't guess.
      the local core checkout must be pulled to it before testing in game or running the tests.
   2. **Merged:** core PR #22 (`d007c96`): `TreeList`, `MapView`,
      two `ProfessionTab` tabs. Fishing For Fun PR #16 is the Atlas tab.
-  3. **Built, needs screenshot rounds:** the Atlas page (`AtlasPage.lua`, tests in test.lua section 41). Still to
-     check in game: atlas names and sizes (ring, check, lock, player mark), the map's fit and zoom steps, the
-     fish row's border art. Test steps: DEV.md "In-game test (Atlas page)".
-- **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
+  3. **Built, in screenshot rounds:** the Atlas page (`AtlasPage.lua`, tests in test.lua section 41). Done and
+     approved in game (2026-12-22): the zone list in the Auction House look, 240 wide (`/fff atlas widths`
+     measured every zone and subzone in the game: at 168, 84 zone names were cut; at 240 all fit), its bars in three
+     pieces with even gaps, the map at 674 x 449. Still to check in game: a zone not visited, a zone with mapped
+     fishing areas (found and not found), the pins and atlas art (ring, check, lock, player mark), zoom and drag, the
+     fish row's border art. Then merge PR #16. Test steps: DEV.md "In-game test (Atlas page)".
+- **Core:** main is at `1232f4e` (PRs #21 to #29 merged; #29 reverts #28); nothing pending. `docs/CORE-SYNC.md` is
+  current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
 - **Lesson from this phase:** for an in-game layout change, measure the game's own template geometry before
