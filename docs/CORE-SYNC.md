@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `b58c56d` (core PR #13 merged: `Notify` v3 `AchievementToast`, `StandingBar` v1; adopted by Fishing For Fun PR #14)
+Last reviewed core commit: `6c5a8a4` (core PRs #14 and #15 merged: `Notify` achievement window loads before the first popup, no change needed here; `AchievementStyle` v1 adopted by Fishing For Fun PR #14 for the Trophies page)
 
 ## How to catch up
 
