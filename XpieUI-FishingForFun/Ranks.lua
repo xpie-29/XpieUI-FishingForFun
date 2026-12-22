@@ -181,7 +181,8 @@ function FFF:GetSessionXPRate()
 end
 
 -- "[Fish] Specialist": the game's item name, with a leading "Raw " dropped in English (Jeremy).
-function FFF:GetSpecialistName(itemID)
+-- A fish's name without "Raw " (English clients), as titles and trophies show it; nil until the item loads.
+function FFF:GetFishShortName(itemID)
 	local name = ItemCache:Name(itemID) or C_Item.GetItemNameByID(itemID)
 	if not name then
 		return nil
@@ -190,7 +191,12 @@ function FFF:GetSpecialistName(itemID)
 	if locale == "enUS" or locale == "enGB" then
 		name = name:gsub("^Raw ", "")
 	end
-	return L["%s Specialist"]:format(name)
+	return name
+end
+
+function FFF:GetSpecialistName(itemID)
+	local name = self:GetFishShortName(itemID)
+	return name and L["%s Specialist"]:format(name)
 end
 
 -- Titles earned: { { key, name, icon, capstone = bool, item = itemID|nil }, ... }, capstones first.
@@ -260,6 +266,7 @@ end
 -- The title the fishing log shows (Settings > Fishing Log > Title): the chosen one, or the newest earned;
 -- nil for none. A title worn with a name, as the game words its own: "Name the Unsinkable",
 -- "Name, Leviathan Hunter"; a Specialist title alone. The name in white, the title in the line's gold.
+-- Also its two-line form, for a narrow log: the name over the title, or the fish over "Specialist".
 local TITLE_WITH_NAME = {
 	unsinkable = "%s %s",  -- Name the Unsinkable
 	leviathan = "%s, %s",  -- Name, Leviathan Hunter
@@ -282,9 +289,12 @@ function FFF:GetShownTitle()
 	end
 	local format = TITLE_WITH_NAME[title.key]
 	if format then
-		return format:format("|cffffffff" .. (UnitName("player") or "") .. "|r", title.name), title
+		local name = "|cffffffff" .. (UnitName("player") or "") .. "|r"
+		return format:format(name, title.name), title, name .. "\n" .. title.name
 	end
-	return title.name, title
+	local itemID = tonumber(title.key:match("^specialist:(%d+)$"))
+	local fish = itemID and self:GetFishShortName(itemID)
+	return title.name, title, fish and (fish .. "\n" .. L["Specialist"]) or title.name
 end
 
 -- True when the account holds this fish's Specialist title.

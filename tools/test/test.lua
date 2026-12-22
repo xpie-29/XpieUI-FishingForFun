@@ -709,6 +709,11 @@ do
 		"the setting lists the earned titles, newest first: " .. table.concat(choices, ","))
 	H.settings.XPIEUI_FFF_LOG_TITLE.set("specialist:" .. ids[2])
 	check(log.playerTitle.text == "Fish" .. ids[2] .. " Specialist", "a Specialist title stands alone")
+	-- Too wide for the log: two lines, the fish over "Specialist" (or the name over the title), centered.
+	log.playerTitle.GetUnboundedStringWidth = function() return 500 end
+	FFF:RefreshLog()
+	check(log.playerTitle.text == "Fish" .. ids[2] .. "\nSpecialist", "narrow log: the fish, then Specialist")
+	log.playerTitle.GetUnboundedStringWidth = nil
 	H.settings.XPIEUI_FFF_LOG_TITLE.set("leviathan")
 	check(log.playerTitle.text == "|cffffffffTester|r, Leviathan Hunter", "Name, Leviathan Hunter")
 	H.settings.XPIEUI_FFF_LOG_TITLE.set("none")

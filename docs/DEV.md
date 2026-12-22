@@ -533,9 +533,11 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    centered together; the shield on the right with the weight in it (never more than 4 characters: 2.49, 34.7,
    118) and the date under it. The tooltip keeps the full weight.
 9. Your title in the fishing log (once you have one; `/fff debug trophies` doesn't give titles):
-   - It sits over the rank bar with a gold flourish under it, the list a little shorter to make room. A
-     capstone wears your name in white ("Name the Unsinkable", "Name, Leviathan Hunter"); a Specialist title
-     stands alone.
+   - It sits over the rank bar in gold (14 point), centered, with a thin plain line under it (the one under an
+     Options page's title); the list is a little shorter to make room. A capstone wears your name in white
+     ("Name the Unsinkable", "Name, Leviathan Hunter"); a Specialist title stands alone.
+   - Narrow the log: when it no longer fits on one line it goes to two, centered: the fish over "Specialist"
+     (or your name over the title). Widen it again: back to one line.
    - Options > AddOns > XpieUI > Fishing For Fun > Fishing Log > Title shown: Newest earned (default), None
      (the line goes and the list gets its room back), or any title you've earned.
 10. Options > AddOns > XpieUI > Fishing For Fun > Trophies, ranks and titles: untick it.

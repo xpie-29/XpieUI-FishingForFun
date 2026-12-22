@@ -249,12 +249,7 @@ end
 
 -- The fish's name without "Raw " (English clients), as the Specialist titles have it.
 local function TrophyName(itemID)
-	local name = ItemName(itemID)
-	local locale = GetLocale()
-	if locale == "enUS" or locale == "enGB" then
-		name = name:gsub("^Raw ", "")
-	end
-	return name
+	return FFF:GetFishShortName(itemID) or ItemName(itemID)
 end
 
 local function InitTrophy(frame, data)

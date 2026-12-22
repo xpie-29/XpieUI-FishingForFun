@@ -49,8 +49,12 @@ local RANK_BAR_LEFT, RANK_BAR_RIGHT, RANK_BAR_BOTTOM = 10, 22, 6 -- right: clear
 local RANK_BAR_SPACE = RANK_BAR_BOTTOM + 17 + 4                     -- the list's inset ends this far up
 -- Your title (Jeremy): over the rank bar, with room to breathe, a gold flourish under it (the Mythic+ rank
 -- line's divider). Only there once you have one; the list gives up the room.
-local TITLE_SPACE = 44
-local TITLE_DIVIDER = "ChallengeMode-RankLineDivider" -- 193 x 9
+-- Jeremy (in game): a smaller font, two lines when it doesn't fit the log's width, and a plain line under it,
+-- the one the game draws under an Options page's title.
+local TITLE_LINE = 15        -- GameFontNormalMed2 is 14
+local TITLE_SPACE = 10 + 1 + 5 + 8 -- rank bar gap, divider, gap to the text, room above it (plus the lines)
+local TITLE_DIVIDER = "Options_HorizontalDivider" -- 630 x 1, stretched to the log's width
+local TITLE_DIVIDER_INSET = 24
 local frame, list, skillBar, ticker
 
 local function LogSettings()
@@ -401,16 +405,27 @@ FFF:On("XP_GAINED", function(_, xp) ShowXPGain(xp) end)
 -- trophy, rank and title system off, the log is the plain window it was (the template's own inset bottom).
 local function UpdateTitle()
 	local on = FFF:TrophiesEnabled()
-	local text = on and FFF:GetShownTitle() or nil
+	local text, _, twoLines
+	if on then
+		text, _, twoLines = FFF:GetShownTitle()
+	end
 	frame.rankBar:SetShown(on)
+	-- One line if it fits between the log's sides, otherwise its two-line form.
+	local lines = 1
 	frame.playerTitle:SetText(text or "")
+	local room = (frame:GetWidth() or 0) - 2 * RANK_BAR_LEFT
+	local width = frame.playerTitle.GetUnboundedStringWidth and frame.playerTitle:GetUnboundedStringWidth() or 0
+	if text and twoLines and room > 0 and width > room then
+		frame.playerTitle:SetText(twoLines)
+		lines = 2
+	end
 	frame.playerTitle:SetShown(text ~= nil)
 	frame.titleDivider:SetShown(text ~= nil)
 	if not frame.Inset then
 		return
 	end
 	if on then
-		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE + (text and TITLE_SPACE or 0))
+		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE + (text and TITLE_SPACE + lines * TITLE_LINE or 0))
 	elseif ButtonFrameTemplate_HideButtonBar then
 		ButtonFrameTemplate_HideButtonBar(frame)
 	end
@@ -546,13 +561,23 @@ local function Create()
 	frame.xpPopup = popup
 
 	frame.titleDivider = frame:CreateTexture(nil, "ARTWORK")
-	frame.titleDivider:SetAtlas(TITLE_DIVIDER, true)
-	frame.titleDivider:SetPoint("BOTTOM", frame.rankBar, "TOP", 0, 10)
-	frame.playerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-	frame.playerTitle:SetPoint("BOTTOM", frame.titleDivider, "TOP", 0, 3)
+	frame.titleDivider:SetAtlas(TITLE_DIVIDER)
+	frame.titleDivider:SetHeight(1)
+	frame.titleDivider:SetPoint("BOTTOMLEFT", frame.rankBar, "TOPLEFT", TITLE_DIVIDER_INSET, 10)
+	frame.titleDivider:SetPoint("BOTTOMRIGHT", frame.rankBar, "TOPRIGHT", -TITLE_DIVIDER_INSET, 10)
+	frame.playerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalMed2")
+	frame.playerTitle:SetPoint("BOTTOM", frame.titleDivider, "TOP", 0, 5)
 	frame.playerTitle:SetPoint("LEFT", RANK_BAR_LEFT, 0)
 	frame.playerTitle:SetPoint("RIGHT", -RANK_BAR_LEFT, 0)
-	frame.playerTitle:SetWordWrap(false)
+	frame.playerTitle:SetJustifyH("CENTER")
+	frame.playerTitle:SetWordWrap(true)
+	frame.playerTitle:SetMaxLines(2)
+	-- Resizing the log can change one line to two and back.
+	frame:HookScript("OnSizeChanged", function()
+		if frame:IsShown() then
+			UpdateTitle()
+		end
+	end)
 	frame.playerTitle:Hide()
 	frame.titleDivider:Hide()
 
