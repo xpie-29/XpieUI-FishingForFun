@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `51f4b68` (core PR #12 merged: harness quality names and colors; core #11 `Notify` v2 adopted by Fishing For Fun PR #13)
+Last reviewed core commit: `b58c56d` (core PR #13 merged: `Notify` v3 `AchievementToast`, `StandingBar` v1; adopted by Fishing For Fun PR #14)
 
 ## How to catch up
 
