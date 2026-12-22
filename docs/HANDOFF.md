@@ -37,7 +37,7 @@ against current docs before you build on it. Don't guess.
      from the client tables (129 water-named subzones in 41 zones); any other subzone you catch fish in is added
      as your own (Undercity's Canals has no AreaTable entry at all); pins go at the first catch. No zone needs
      hand review to ship.
-- **Core:** main is at `3f5a75c` (PRs #21 to #31 merged; #29 reverts #28; #30 adds map coordinates; #31 grid border and list background); nothing pending. `docs/CORE-SYNC.md` is
+- **Core:** main is at `ad44629` (PRs #21 to #32 merged; #29 reverts #28; #30 adds map coordinates; #31 grid border and list background; #32 selected glow under the border); nothing pending. `docs/CORE-SYNC.md` is
   current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
