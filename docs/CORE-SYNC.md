@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `c9b51a1` (core PR #25 merged: TreeList 2, the Auction House look; adopted on `atlas-tab`)
+Last reviewed core commit: `c6fff1b` (core PR #26 merged: TreeList bars in three pieces; adopted on `atlas-tab`)
 
 ## How to catch up
 
@@ -43,3 +43,6 @@ Last reviewed core commit: `c9b51a1` (core PR #25 merged: TreeList 2, the Auctio
   errored on opening); the harness now has the game's `ScrollBoxConstants` and checks the offset. No change here.
 - Core PR #25 (`c9b51a1`): TreeList 2, in the Auction House's category list look (Jeremy); `mark` removed. The
   Atlas asks for TreeList 2 (Core.lua, AtlasPage.lua). The harness now records texture atlases and shown states.
+- Core PR #26 (`c6fff1b`): TreeList draws its level 1 and 2 bars and their select and highlight art in three
+  pieces, so only their middles stretch. No API change (still TreeList 2); it lets the Atlas list be 240 wide.
+  The harness answers GetAtlasInfo from `H.atlasInfo`.
