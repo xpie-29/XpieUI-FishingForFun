@@ -529,10 +529,9 @@ local function Refresh()
 	if not (page and page:IsShown()) then
 		return
 	end
-	-- Trophies replaces the dropdown, skill bar, waters list and grid with its own two panels.
+	-- Trophies keeps the dropdown and skill bar (each expansion has its own trophies); its two insets take
+	-- the waters list's and the grid's places.
 	local trophies = state.category == "trophies"
-	rankBar:SetShown(not trophies)
-	expansionDropdown:SetShown(not trophies)
 	groupList.frame:SetShown(not trophies)
 	grid.frame:SetShown(not trophies)
 	trophiesView:SetShown(trophies)
@@ -542,14 +541,14 @@ local function Refresh()
 		button.Icon:SetDesaturated(not selected)
 		button.Icon:SetAlpha(selected and 1 or 0.6)
 	end
-	if trophies then
-		trophiesView:Refresh()
-		return
-	end
 	local packId = CurrentPack()
 	UpdateRankBar()
 	if expansionDropdown.GenerateMenu then
 		expansionDropdown:GenerateMenu()
+	end
+	if trophies then
+		trophiesView:Refresh(packId)
+		return
 	end
 
 	local groups, items = {}, {}

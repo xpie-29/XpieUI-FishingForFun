@@ -78,6 +78,20 @@
 
 ## 8. Implementation notes (Claude Code, 2026-12-21)
 
+**Revised 2026-12-22 after Jeremy saw it in game.** The achievement-window frames looked wrong in the journal,
+so they're gone: no wood border, panel background, header bands or "Achievements Earned" bar. The page is
+the Collection page as on every other category:
+- It keeps the expansion dropdown and skill bar. Each expansion has its own trophies: the Legendary
+  Trophies list and the titles (Specialists, the Unsinkable) are the selected expansion's. Leviathan Hunter and
+  Teller of Tall Tales are account-wide and show on every expansion.
+- Left: the waters list's inset and background. Right: the grid's inset and tiled background.
+- Fishing Rank: a plain heading, the rank name, the XP at the right, and the fishing log's rank bar
+  (the reputation bar look) at 24 tall, then the "Next:" line.
+- Only the rows are the achievement window's (AchievementStyle `CreateRow`).
+
+The original notes follow; the panel, header and bar items no longer apply.
+
+
 Built in `Trophies.lua` (data and view) and `Collection.lua` (the fourth category). The art pieces are a new
 XpieUI: Core library, `AchievementStyle` v1 (core PR #15), since the achievement window's look is family-wide.
 

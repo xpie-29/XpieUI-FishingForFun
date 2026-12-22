@@ -1538,6 +1538,19 @@ do
 	check(trophies[2].zone == "Loch Modan" and trophies[2].subzone == "The Loch" and trophies[2].count == 2
 		and trophies[1].count == 1 and trophies[1].zone ~= "Unknown", "zone names kept (or from the map); Best of 2")
 
+	-- Each expansion has its own trophies and titles: another pack's page shows none of Classic's.
+	FFF.RegisterPack({ id = "test-extra", name = "Test" })
+	FFF.RegisterFish("test-extra", { [99001] = { sizeClass = "small", native = { [1] = true } } })
+	local other = FFF:GetTitleRows("test-extra")
+	local keys = {}
+	for _, row in ipairs(other) do keys[#keys + 1] = row.key end
+	table.sort(keys)
+	check(#FFF:GetTrophies("test-extra") == 0 and #FFF:GetTrophies("classic") == 2, "trophies by expansion")
+	check(table.concat(keys, ",") == "leviathan,specialist:99001,talltales,unsinkable", "titles by expansion (plus the account-wide two)")
+	FFF.fish[99001], FFF.packs["test-extra"] = nil, nil
+	table.remove(FFF.packOrder, #FFF.packOrder)
+	FFF.ResetLegendaryFishCount()
+
 	-- Titles: earned first (newest first), then by percent complete, then by name.
 	XpieFFF_DB.angler = { titles = { leviathan = 100, ["specialist:6291"] = 200 } }
 	local rows = FFF:GetTitleRows()
@@ -1560,9 +1573,14 @@ do
 	FFF:ShowJournal()
 	FFF:SetCollectionCategory("trophies")
 	local view = H.FindFrame("XpieFFF_TrophiesView")
-	check(view and view.shown and not view.empty.shown and view.titlesHeader.Right.text == "2 / 47 earned",
+	check(view and view.shown and not view.empty.shown and view.titlesCount.text == "2 / 47 earned",
 		"Trophies: its panels shown, the earned count")
-	check(view.rankBar.Label.text == "Grand Angler", "the rank bar")
+	local dropdown
+	for _, frame in ipairs(H.frames) do
+		if frame.template == "WowStyle1DropdownTemplate" and frame.parent == view:GetParent() then dropdown = frame end
+	end
+	check(dropdown and dropdown.shown, "Trophies keeps the expansion dropdown")
+	check(view.rankName.text == "Grand Angler" and view.rankBar.value == 1, "the rank bar")
 	XpieFFF_DB.records = {}
 	FFF.RefreshJournal()
 	check(view.empty.shown, "no Legendaries yet: the empty state")

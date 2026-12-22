@@ -1,13 +1,17 @@
 -- The Trophies page (docs/Trophies-Page-Handoff.md, Jeremy's design): the Collection page's fourth category.
--- Drawn like the game's achievement window (XpieUI: Core AchievementStyle): a sidebar of Legendary trophies
--- (each species' best Legendary, newest first) and a main panel with your Fishing Rank (XP into this rank)
--- and every title, earned or not (Ranks.lua).
+-- Same page as the other categories (expansion dropdown, skill bar, the same two insets); in them:
+--   left   Legendary Trophies: the selected expansion's species with a Legendary, each its best, newest first
+--   right  your Fishing Rank (account-wide; a big reputation-style bar, XP into this rank) and the titles,
+--          earned or not: the expansion's Specialists and the Unsinkable, plus the account-wide capstones
+-- Rows are the game's achievement rows (XpieUI: Core AchievementStyle); everything else is the Collection
+-- page's own look (Jeremy, 2026-12-22: no achievement-window frames).
 --
--- Data functions are plain Lua (the tests read them); FFF.CreateTrophiesView builds the page's panels.
+-- Data functions are plain Lua (the tests read them); FFF.CreateTrophiesView builds the two insets.
 local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local AchievementStyle = XpieUI:Lib("AchievementStyle", 1)
+local StandingBar = XpieUI:Lib("StandingBar", 1)
 local Format = XpieUI:Lib("Format", 1)
 local Map = XpieUI:Lib("Map", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
@@ -17,18 +21,24 @@ local L = ns.L
 -- Above, Master Angler of Azeroth, Accomplished Angler.
 local CAPSTONE_ICONS = { leviathan = 132107, talltales = 133892, unsinkable = 4620674 }
 FFF.TROPHIES_ICON = 311945 -- the 7th Place Fishing Trophy's icon (item 67408), for the category button
-local LIST_WIDTH, PANEL_GAP, TOP, SIDE = 274, 5, -72, 5
+local LIST_WIDTH = 274
 local ROW_HEIGHT, ROW_GAP = 60, 4
+local RANK_BAR_HEIGHT = 24
 
 local function ItemName(itemID)
 	return ItemCache:Name(itemID) or C_Item.GetItemNameByID(itemID) or ("item:%d"):format(itemID)
+end
+
+local function InPack(itemID, packId)
+	local fish = FFF.fish[itemID]
+	return fish ~= nil and (packId == nil or fish.packId == packId)
 end
 
 ---------------------------------------------------------------------------
 -- Data
 ---------------------------------------------------------------------------
 
--- The Fishing Rank panel: { name, value, max, text, line, top } with the XP counted from this rank's start
+-- The Fishing Rank: { name, value, max, text, line, top } with the XP counted from this rank's start
 -- (Jeremy: the bar starts near empty after each rank-up).
 local GATE_LINES = { cited = L["%d species cited (%d)"], epic = L["%d at Epic (%d)"], legendary = L["%d Legendary (%d)"] }
 function FFF:GetRankPageInfo(progress)
@@ -50,9 +60,10 @@ function FFF:GetRankPageInfo(progress)
 		line = table.concat(parts, " · ") }
 end
 
--- Every title: { key, name, description, icon, item, earned, date, have, need, pct }, earned first (newest
--- first), then the rest by percent complete (highest first), then by name.
-function FFF:GetTitleRows(stats)
+-- The titles for an expansion (packId; nil: every installed one): { key, name, description, icon, item,
+-- earned, date, have, need, pct }, earned first (newest first), then the rest by percent complete (highest
+-- first), then by name. Leviathan Hunter and Teller of Tall Tales are account-wide and show on every page.
+function FFF:GetTitleRows(packId, stats)
 	stats = stats or self:GetAnglerStats()
 	local stamped = self.db.angler and self.db.angler.titles or {}
 	local rows = {}
@@ -67,21 +78,23 @@ function FFF:GetTitleRows(stats)
 	local waters = self.TITLE_TUNING.tallTalesWaters
 	Add({ key = "talltales", name = L["Teller of Tall Tales"], description = L["Catch Legendaries in %d different waters."]:format(waters),
 		icon = CAPSTONE_ICONS.talltales, have = math.min(stats.waters, waters), need = waters })
-	-- the Unsinkable: the installed pack closest to complete.
+	-- the Unsinkable: this expansion's Legendaries (any page: the installed one closest to complete).
 	local best
-	for _, packId in ipairs(self.packOrder) do
-		local total, have = 0, 0
-		for itemID, fish in pairs(self.fish) do
-			if fish.packId == packId and self.CanBeLegendary(itemID) then
-				total = total + 1
-				local rec = self.db.records[itemID]
-				if rec and rec.specimens and rec.specimens[FFF.LEGENDARY] then
-					have = have + 1
+	for _, id in ipairs(self.packOrder) do
+		if packId == nil or id == packId then
+			local total, have = 0, 0
+			for itemID, fish in pairs(self.fish) do
+				if fish.packId == id and self.CanBeLegendary(itemID) then
+					total = total + 1
+					local rec = self.db.records[itemID]
+					if rec and rec.specimens and rec.specimens[FFF.LEGENDARY] then
+						have = have + 1
+					end
 				end
 			end
-		end
-		if total > 0 and (not best or have / total > best.have / best.need) then
-			best = { have = have, need = total, pack = self.packs[packId].name }
+			if total > 0 and (not best or have / total > best.have / best.need) then
+				best = { have = have, need = total, pack = self.packs[id].name }
+			end
 		end
 	end
 	if best then
@@ -90,7 +103,7 @@ function FFF:GetTitleRows(stats)
 	end
 	local citations = self.TITLE_TUNING.specialistCitations
 	for itemID, fish in pairs(self.fish) do
-		if not fish.junk then
+		if not fish.junk and InPack(itemID, packId) then
 			local rec = self.db.records[itemID]
 			Add({ key = "specialist:" .. itemID, name = self:GetSpecialistName(itemID) or ItemName(itemID),
 				description = L["Earn %d citations for %s."]:format(citations, ItemName(itemID)),
@@ -113,13 +126,13 @@ function FFF:GetTitleRows(stats)
 	return rows
 end
 
--- Legendary trophies: each species' best (heaviest) Legendary, newest first. { item, name, weight, zone,
--- subzone, t, count } (count: Legendaries of that species caught, for "Best of N").
-function FFF:GetTrophies()
+-- Legendary trophies of an expansion (packId; nil: all): each species' best (heaviest) Legendary, newest
+-- first. { item, name, weight, zone, subzone, t, count } (count: its Legendaries caught, for "Best of N").
+function FFF:GetTrophies(packId)
 	local list = {}
 	for itemID, rec in pairs(self.db.records) do
 		local s = rec.specimens and rec.specimens[FFF.LEGENDARY]
-		if s then
+		if s and (packId == nil or InPack(itemID, packId)) then
 			local count = 0
 			for _, n in pairs(rec.legends or {}) do
 				count = count + n
@@ -231,6 +244,9 @@ local function CreateList(parent, init)
 	local bar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
 	bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 4, 0)
 	bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 4, 0)
+	if bar.SetHideIfUnscrollable then
+		bar:SetHideIfUnscrollable(true)
+	end
 	local view = CreateScrollBoxListLinearView(0, 0, 0, 0, ROW_GAP)
 	view:SetElementInitializer("Frame", init)
 	view:SetElementExtent(ROW_HEIGHT)
@@ -238,80 +254,113 @@ local function CreateList(parent, init)
 	return { box = box, bar = bar, view = view }
 end
 
--- The page's two panels, in the space the waters list and the grid use. view:Refresh() fills them.
+local function Heading(parent, text)
+	local heading = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	heading:SetText(text)
+	return heading
+end
+
+-- The insets the other categories use: the waters list's (Professions-background-summarylist) and the grid's
+-- (collections-background-tile), as XpieUI: Core CollectionGrid draws them.
+local function SideInset(parent)
+	local frame = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+	frame:SetWidth(LIST_WIDTH)
+	local background = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
+	background:SetAtlas("Professions-background-summarylist")
+	background:SetAllPoints()
+	return frame
+end
+
+local function MainInset(parent)
+	local frame = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+	local tile = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+	tile:SetAtlas("collections-background-tile", true)
+	tile:SetHorizTile(true)
+	tile:SetVertTile(true)
+	tile:SetPoint("TOPLEFT", 3, -3)
+	tile:SetPoint("BOTTOMRIGHT", -3, 3)
+	return frame
+end
+
+-- The page's two insets, where the waters list and the grid go. view:Refresh(packId) fills them.
 function FFF.CreateTrophiesView(page)
 	local view = CreateFrame("Frame", "XpieFFF_TrophiesView", page)
 	view:SetAllPoints()
 	view:Hide()
 
-	-- Sidebar: Legendary Trophies.
-	local side = AchievementStyle:CreatePanel(view)
-	side:SetPoint("TOPLEFT", SIDE, TOP)
-	side:SetPoint("BOTTOMLEFT", SIDE, SIDE)
-	side:SetWidth(LIST_WIDTH)
-	local sideHeader = AchievementStyle:CreateHeader(side.Content, L["Legendary Trophies"])
-	sideHeader:SetPoint("TOPLEFT", 4, -4)
-	sideHeader:SetPoint("TOPRIGHT", -4, -4)
-	view.trophies = CreateList(side.Content, InitTrophy)
-	view.trophies.box:SetPoint("TOPLEFT", sideHeader, "BOTTOMLEFT", 0, -8)
-	view.trophies.box:SetPoint("BOTTOMRIGHT", side.Content, "BOTTOMRIGHT", -14, 4)
-	local empty = CreateFrame("Frame", nil, side.Content)
-	empty:SetPoint("TOPLEFT", sideHeader, "BOTTOMLEFT", 0, -8)
-	empty:SetPoint("BOTTOMRIGHT", -4, 4)
-	local emptyShield = empty:CreateTexture(nil, "ARTWORK")
-	emptyShield:SetAtlas("ui-achievement-shield-nopoints-desaturated")
-	emptyShield:SetSize(60, 56)
-	emptyShield:SetPoint("CENTER", 0, 40)
+	-- Left: Legendary Trophies.
+	local side = SideInset(view)
+	side:SetPoint("TOPLEFT", 5, -72)
+	side:SetPoint("BOTTOMLEFT", 5, 5)
+	local sideHeading = Heading(side, L["Legendary Trophies"])
+	sideHeading:SetPoint("TOP", 0, -12)
+	view.trophies = CreateList(side, InitTrophy)
+	view.trophies.box:SetPoint("TOPLEFT", 8, -38)
+	view.trophies.box:SetPoint("BOTTOMRIGHT", -20, 6)
+	local empty = CreateFrame("Frame", nil, side)
+	empty:SetPoint("TOPLEFT", 8, -38)
+	empty:SetPoint("BOTTOMRIGHT", -8, 6)
 	local emptyTitle = empty:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	emptyTitle:SetPoint("TOP", emptyShield, "BOTTOM", 0, -8)
+	emptyTitle:SetPoint("CENTER", 0, 20)
 	emptyTitle:SetText(L["No Legendary trophies yet"])
-	local emptyText = empty:CreateFontString(nil, "OVERLAY", "GameFontBlackSmall")
+	local emptyText = empty:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	emptyText:SetPoint("TOP", emptyTitle, "BOTTOM", 0, -6)
 	emptyText:SetWidth(LIST_WIDTH - 50)
 	emptyText:SetText(L["Every Legendary specimen you catch earns a trophy here."])
 	view.empty = empty
 
-	-- Main panel: Fishing Rank, then Titles.
-	local main = AchievementStyle:CreatePanel(view)
-	main:SetPoint("TOPLEFT", side, "TOPRIGHT", PANEL_GAP, 0)
-	main:SetPoint("BOTTOMRIGHT", -SIDE, SIDE)
-	local rankHeader = AchievementStyle:CreateHeader(main.Content, L["Fishing Rank"])
-	rankHeader:SetPoint("TOPLEFT", 4, -4)
-	rankHeader:SetPoint("TOPRIGHT", -4, -4)
-	-- The bar's end caps reach about 29 past its ends at 40 tall: inset it that much plus 10.
-	local bar = AchievementStyle:CreateBar(main.Content, 40)
-	bar:SetPoint("TOPLEFT", rankHeader, "BOTTOMLEFT", 40, -26)
-	bar:SetPoint("TOPRIGHT", rankHeader, "BOTTOMRIGHT", -40, -26)
+	-- Right: Fishing Rank, then Titles.
+	local main = MainInset(view)
+	main:SetPoint("TOPLEFT", side, "TOPRIGHT", 2, 0)
+	main:SetPoint("BOTTOMRIGHT", -5, 5)
+	local rankHeading = Heading(main, L["Fishing Rank"])
+	rankHeading:SetPoint("TOPLEFT", 14, -12)
+	local rankName = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+	rankName:SetPoint("TOPLEFT", rankHeading, "BOTTOMLEFT", 0, -8)
+	view.rankName = rankName
+	-- The fishing log's rank bar (the game's reputation bar look), taller.
+	local bar = StandingBar:Create(main)
+	bar:SetHeight(RANK_BAR_HEIGHT)
+	bar:SetPoint("TOPLEFT", rankName, "BOTTOMLEFT", -2, -6)
+	bar:SetPoint("RIGHT", main, "RIGHT", -14, 0)
+	bar:SetTooltip(function(tooltip) FFF:FillRankTooltip(tooltip) end)
 	view.rankBar = bar
-	local nextLine = main.Content:CreateFontString(nil, "OVERLAY", "GameFontBlackSmall")
-	nextLine:SetPoint("TOP", bar, "BOTTOM", 0, -16)
+	local rankXP = main:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	rankXP:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", -2, 6)
+	view.rankXP = rankXP
+	local nextLine = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	nextLine:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 2, -6)
 	view.nextLine = nextLine
-	local titlesHeader = AchievementStyle:CreateHeader(main.Content, L["Titles"])
-	titlesHeader:SetPoint("TOPLEFT", rankHeader, "BOTTOMLEFT", 0, -112)
-	titlesHeader:SetPoint("TOPRIGHT", rankHeader, "BOTTOMRIGHT", 0, -112)
-	view.titlesHeader = titlesHeader
-	view.titles = CreateList(main.Content, InitTitle)
-	view.titles.box:SetPoint("TOPLEFT", titlesHeader, "BOTTOMLEFT", 0, -8)
-	view.titles.box:SetPoint("BOTTOMRIGHT", main.Content, "BOTTOMRIGHT", -14, 4)
 
-	function view:Refresh()
+	local titlesHeading = Heading(main, L["Titles"])
+	titlesHeading:SetPoint("TOPLEFT", nextLine, "BOTTOMLEFT", 0, -16)
+	local titlesCount = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	titlesCount:SetPoint("RIGHT", main, "RIGHT", -16, 0)
+	titlesCount:SetPoint("BOTTOM", titlesHeading, "BOTTOM", 0, 1)
+	view.titlesCount = titlesCount
+	view.titles = CreateList(main, InitTitle)
+	view.titles.box:SetPoint("TOPLEFT", titlesHeading, "BOTTOMLEFT", -4, -8)
+	view.titles.box:SetPoint("BOTTOMRIGHT", -20, 10)
+
+	function view:Refresh(packId)
 		local info = FFF:GetRankPageInfo()
-		self.rankBar:SetProgress(info.value, info.max)
-		self.rankBar.Label:SetText(info.name)
-		self.rankBar.Text:SetText(info.text)
+		self.rankName:SetText(info.name)
+		self.rankXP:SetText(info.text)
+		self.rankBar:SetProgress(info.value, info.max, info.top and "yellow" or "green")
+		self.rankBar:SetText(info.text)
 		self.nextLine:SetText(info.line)
 
-		local rows = FFF:GetTitleRows()
+		local rows = FFF:GetTitleRows(packId)
 		local earned = 0
 		for _, row in ipairs(rows) do
 			if row.earned then
 				earned = earned + 1
 			end
 		end
-		self.titlesHeader.Right:SetText(L["%d / %d earned"]:format(earned, #rows))
+		self.titlesCount:SetText(L["%d / %d earned"]:format(earned, #rows))
 		self.titles.view:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
 
-		local trophies = FFF:GetTrophies()
+		local trophies = FFF:GetTrophies(packId)
 		self.empty:SetShown(#trophies == 0)
 		self.trophies.box:SetShown(#trophies > 0)
 		self.trophies.bar:SetShown(#trophies > 0)
