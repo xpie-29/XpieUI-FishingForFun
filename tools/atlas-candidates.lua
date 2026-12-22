@@ -13,7 +13,6 @@
 local packName = arg[1] or "classic"
 local mode = arg[2] or "review"
 local WAGO = "references/wago/"
-local PACK_DIRS = { classic = "XpieUI-FishingForFun-Classic", midnight = "XpieUI-FishingForFun-Midnight" }
 
 local coreEnv = os.getenv("XPIEUI_CORE")
 local core = dofile(coreEnv and coreEnv ~= "" and (coreEnv:gsub("\\", "/") .. "/tools/core-path.lua")
@@ -32,8 +31,10 @@ local SHIP_WORDS = { "Lake", "River", "Falls", "Bay", "Cove", "Shore", "Coast", 
 	"Reservoir", "Mere", "Cascade", "Canal", "Canals", "Loch" }
 
 -- Land named after the water beside it: Mirror Lake Orchard, Silver Stream Mine, Gold Coast Quarry, a dungeon door,
--- Fuselight-by-the-Sea (a town).
-local NOT_WATER = { "Orchard", "Mine", "Quarry", "Entrance", "by%-the" }
+-- Fuselight-by-the-Sea (a town), Sea Mist Ridge, Star Lake Amphitheater, Three-Falls Lookout, Deepforge Manufacturing
+-- Bay (a factory), Old Coast Path; and placeholders the client keeps (The Orchid Pond - NOT USED, PH Ocean).
+local NOT_WATER = { "Orchard", "Mine", "Quarry", "Entrance", "by%-the", "Ridge", "Amphitheater", "Lookout",
+	"Manufacturing", "Path", "NOT USED", "^PH " }
 
 local function IsLand(name)
 	for _, word in ipairs(NOT_WATER) do
@@ -54,7 +55,9 @@ local function IsWatery(name, words)
 end
 
 -- The pack's zones, from its built fish table.
-local dir = assert(PACK_DIRS[packName], "unknown pack " .. packName)
+-- The pack's folder, as tools/build-pack.lua finds it: the source's folder, else XpieUI-FishingForFun-<Pack>.
+local source = dofile(("tools/packs/%s.lua"):format(packName))
+local dir = source.folder or ("XpieUI-FishingForFun-" .. packName:sub(1, 1):upper() .. packName:sub(2))
 local ns = {}
 assert(loadfile(dir .. "/Fish.lua"))("", ns)
 local zones = {}

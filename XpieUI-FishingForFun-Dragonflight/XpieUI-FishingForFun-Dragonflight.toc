@@ -1,0 +1,10 @@
+## Interface: 120107
+## Title: XpieUI: Fishing For Fun - Dragonflight
+## Notes: Fish data for Dragonflight. The Dragon Isles, the Forbidden Reach, Zaralek Cavern and the Emerald Dream.
+## Author: Xpie
+## Version: 1.0.0
+## Dependencies: XpieUI-FishingForFun
+
+Fish.lua
+Waters.lua
+Pack.lua

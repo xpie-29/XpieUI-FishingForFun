@@ -626,6 +626,24 @@ The Midnight pack is a new addon folder: run the core's link script once (`..\Xp
   where you fish. Expected 2395, 2437 and 2393. If it's 2594 (Eversong) or 2585 (Zul'Aman), tell Claude: those
   inner maps aren't in the pack, so catches there wouldn't count for the zone. Silvermoon City (2393) is a zone of
   its own with no listed fish: fishing there shouldn't visit Eversong.
+## In-game test (expansion packs)
+
+Nine new addon folders (The Burning Crusade to The War Within): run the core's link script once, then a **full
+restart**. Each is built like Midnight: `luajit tools/build-pack.lua <pack>` and
+`luajit tools/atlas-candidates.lua <pack> waters`. Every pack's fish were drafted from the client tables and checked
+against warcraft.wiki.gg item pages; zones marked `-- zones unconfirmed` in `tools/packs/<pack>.lua` want a look.
+
+- The AddOns list shows all twelve packs; the Collection's pack dropdown lists them in release order, under the
+  game's own expansion names. Long ones ("Wrath of the Lich King", "Warlords of Draenor") must fit the dropdown.
+- In one zone of each expansion you can reach: the Collection and Atlas open on that expansion, the skill bar shows
+  its Fishing skill, a catch lands in its pack and puts a pin on the Atlas.
+- `/dump C_Map.GetBestMapForUnit("player")` where you fish, when the Atlas doesn't list the zone: some cities are maps
+  of their own (Boralus, Dazar'alor, Dalaran), and their catches don't count for the zone around them.
+- Known gaps, by design: the Zul'Aman raid fish (Bloodfin Catfish, Crescent-Tail Skullfish) and the 8.3 assault fish
+  (Malformed Gnasher, Aberrant Voidfin) have no seeded zone; The Frozen Sea (Wrath) has no map of its own, so its
+  fish are listed under Borean Tundra and Dragonblight; Korthia, K'aresh, the Forbidden Reach, Zaralek Cavern and the
+  Emerald Dream aren't seeded (no source names their fish).
+
 ## Atlas: will every name fit the zone list? (dev builds only)
 
 `/fff atlas widths [w]` measures, in the zone list's own fonts, every name the list could ever show, for a list `w`
