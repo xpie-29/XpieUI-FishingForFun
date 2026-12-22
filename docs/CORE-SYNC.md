@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `4e36d10` (core PR #34 merged: Xpie in place of Jeremy in comments and docs; nothing to adopt)
+Last reviewed core commit: `4e36d10` (core PR #34 merged: Xpie in place of the owner's real name in comments and docs; nothing to adopt)
 
 ## How to catch up
 
@@ -63,5 +63,5 @@ Last reviewed core commit: `4e36d10` (core PR #34 merged: Xpie in place of Jerem
 - Core PR #33 (`12773a9`): RankBar's ShowSkillLine treats an unlearned line (0/0) as no data: hidden, returns false
   (Blizzard's bar drew it all white with its flare off the end). Fixes the Collection and Atlas skill bar on
   expansions you haven't learned. Nothing to adopt.
-- Core PR #34 (`4e36d10`): "Xpie" in place of "Jeremy" in comments, docs and the core's CHANGELOG.md. Text only;
+- Core PR #34 (`4e36d10`): "Xpie" in place of the owner's real name in comments, docs and the core's CHANGELOG.md. Text only;
   nothing to adopt.
