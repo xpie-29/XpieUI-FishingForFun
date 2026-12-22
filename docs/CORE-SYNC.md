@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `b21a770` (core PR #18 merged: AchievementStyle v2, the achievement window's row layout and hover border; adopted by Fishing For Fun PR #14)
+Last reviewed core commit: `84f825b` (core PR #19 merged: AchievementStyle v3, the compact badge row; adopted by Fishing For Fun PR #14 for Legendary trophies)
 
 ## How to catch up
 
