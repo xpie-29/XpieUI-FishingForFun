@@ -6,7 +6,6 @@
 --       Fishing Log     the log window: lock, show on start, font sizes, line spacing, reset
 --       Fishing Journal journal window, the page it opens to, revealing uncollected items, toast
 --                       previews and positions
---       Other           placeholder
 -- Vertical-list pages with proxy settings over XpieFFF_DB.settings, added at DB_READY (the core
 -- registers the XpieUI page with the AddOns list at PLAYER_LOGIN, after every addon added its pages).
 local _, ns = ...
@@ -160,10 +159,6 @@ local function BuildJournal(category, layout)
 		L["Puts the toasts back with the game's own."])
 end
 
-local function BuildOther(_, layout)
-	S:Header(layout, L["Nothing here yet."])
-end
-
 FFF:On("DB_READY", function()
 	local category, layout = S:RegisterAddonPage(FFF)
 	if not category then
@@ -173,7 +168,6 @@ FFF:On("DB_READY", function()
 	for _, page in ipairs({
 		{ key = "log", name = L["Fishing Log"], build = BuildLog },
 		{ key = "journal", name = L["Fishing Journal"], build = BuildJournal },
-		{ key = "other", name = L["Other"], build = BuildOther },
 	}) do
 		page.build(S:RegisterSubpage(FFF, page.key, page.name))
 	end

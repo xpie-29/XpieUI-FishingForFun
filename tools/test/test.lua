@@ -1683,7 +1683,7 @@ H.bags, H.equipped, H.skills = {}, {}, {}
 FFF = Load()
 check(H.settingsCategory and H.settingsCategory.name == "XpieUI" and #H.addOnCategories == 1,
 	"the core registers the one XpieUI page with the AddOns list")
-check(table.concat(H.settingsPages, ",") == "Fishing For Fun,Fishing Log,Fishing Journal,Other",
+check(table.concat(H.settingsPages, ",") == "Fishing For Fun,Fishing Log,Fishing Journal",
 	"our page, then its pages: " .. table.concat(H.settingsPages, ","))
 check(H.categoriesByID[101].parent == H.settingsCategory and H.categoriesByID[102].parent == H.categoriesByID[101],
 	"XpieUI > Fishing For Fun > Fishing Log")

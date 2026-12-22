@@ -5,7 +5,7 @@
 --                              one handler; the module that owns it re-broadcasts what others need.
 --   FFF:Print  FFF:Debug  FFF.IsSecret  FFF.title  FFF.version
 --   FFF.db / FFF.charDB / FFF.dbWritable   set before the DB_READY message (Database.lua)
---   FFF:OpenSettings(page)     the settings page, or a subpage: "log", "journal", "other" (Options.lua)
+--   FFF:OpenSettings(page)     the settings page, or a subpage: "log", "journal" (Options.lua)
 --   FFF:OnSlash(msg)           /xui fff ... (Slash.lua)
 -- Other addons loading later (Blizzard_Professions, loaded on demand) arrive as the ADDON_LOADED message.
 local ADDON_NAME, ns = ...
