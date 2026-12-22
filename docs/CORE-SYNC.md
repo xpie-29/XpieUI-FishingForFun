@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `2274022` (core PR #21 merged: `Map` 2 `GetContinentMapID`, harness map position and area names; adopted on `atlas-tab`)
+Last reviewed core commit: `d007c96` (core PR #22 merged: `TreeList`, `MapView`, two `ProfessionTab` tabs; adopted on `atlas-tab`)
 
 ## How to catch up
 
@@ -34,3 +34,6 @@ Last reviewed core commit: `2274022` (core PR #21 merged: `Map` 2 `GetContinentM
   (PR #13) toasts new personal bests and Epic/Legendary specimens with it; Core.lua's libs list asks for Notify 2.
 - Core PR #21 (`2274022`): `Map` 2 (`GetContinentMapID`, the Atlas's landmass groups) and the harness's
   `C_Map.GetPlayerMapPosition` and `C_Map.GetAreaInfo` fakes. Fishing For Fun asks for `Map` 2.
+- Core PR #22 (`d007c96`): `TreeList` (with a leaf `mark`), `MapView` (the core's first XML file), two
+  `ProfessionTab` tabs on one profession; harness map canvas fakes, `LoadAddOn`, XML skipped, every `HookScript`
+  hook kept. The Atlas page (`AtlasPage.lua`) asks for TreeList 1 and MapView 1.
