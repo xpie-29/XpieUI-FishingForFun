@@ -273,7 +273,7 @@ local function Collapsed()
 end
 
 -- Order of the log's catch list: rarest first (item quality), then most valuable, then most caught.
--- Value is the vendor sell price for now; the value system will replace it.
+-- Value is the vendor sell price, used only for this order (catch value is out of scope; HANDOFF §2).
 local function CatchValue(item)
 	return select(11, C_Item.GetItemInfo(item)) or 0
 end
