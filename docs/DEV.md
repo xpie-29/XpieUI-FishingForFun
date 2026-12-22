@@ -579,3 +579,25 @@ The Atlas tab's fishing areas (`docs/Atlas-Tab-Handoff.md` §3.1) are placed by 
 - `/dump XpieFFF_DB.atlas.visited`: the zones you've fished before (from your saved spots) and the zone you're in.
 - Mark a water with `/fff atlas mark`, export it, paste it into `Waters.lua`, `/reload`, and fish there: "New
   fishing area found: <name>" in the middle of the screen, once.
+
+## In-game test (Atlas page)
+
+Needs core PR #22's branch (`xpie-29/atlas-views`) in the core folder WoW loads, and a **full restart** (new
+files in both addons, and the core's first XML file).
+
+- Open Fishing: the tabs are Journal, Collection, Atlas. Atlas opens on the zone you're in, open in the list, gold,
+  with the player mark and "You are here" after the title.
+- The map is the zone's own map, fitted. The wheel zooms toward the cursor in about four steps, and stops at the
+  art's own size (never blurry). It never zooms out past the fit. Drag pans while zoomed, never past the edges.
+  Another zone resets to fit. Your arrow shows only on your own zone.
+- Found areas: a check mark in a ring (orange where a Legendary is possible, brown elsewhere). Hover a pin: its
+  row lights, and the tooltip shows the name, "Legendaries possible here" and the fish caught there. Hover a found
+  row: its pin grows with a gold glow, and pans into view if you're zoomed away from it.
+- A zone you haven't visited: grey with a lock in the list, with the tooltip. The map is darkened with "Visit <zone>
+  to unlock its fishing areas", and the tiles show dashes. The fish row still shows.
+- A zone with no list yet: "Fishing areas not mapped yet" under it; the areas tile is a dash.
+- Fish here: a question mark for fish never caught, grey for fish caught elsewhere, full color for fish caught
+  here. An orange border where a Legendary is possible. The tooltip is the Collection's, plus "Caught in this zone:
+  N". Clicking one opens the Collection on its card.
+- Settings > Fishing Journal > Opens to: Atlas opens the window on the Atlas.
+- Change zones with the page open: it follows you.

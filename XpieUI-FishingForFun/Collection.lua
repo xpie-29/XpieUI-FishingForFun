@@ -490,14 +490,19 @@ local categoryButtons = {}
 -- Where the page lives: a tab on the Fishing window (XpieUI: Core's ProfessionTab).
 local journalTab
 
-local function UpdateRankBar()
+-- A pack's skill line on a journal page's skill bar.
+function FFF.ShowPackSkill(bar, packId)
 	local skillLine
 	for _, p in ipairs(FFF:GetCollectionPacks()) do
-		if p.id == CurrentPack() then
+		if p.id == packId then
 			skillLine = p.skillLine
 		end
 	end
-	rankBar:ShowSkillLine(skillLine)
+	bar:ShowSkillLine(skillLine)
+end
+
+local function UpdateRankBar()
+	FFF.ShowPackSkill(rankBar, CurrentPack())
 end
 
 -- What a grid slot shows, added to the item ({ item, caught, tackle, recipe }).
@@ -607,8 +612,10 @@ FFF.RefreshJournal = Refresh
 
 local ShowCard -- defined with the card, below
 
-local function SlotOnEnter(cell, data)
-	GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+-- A slot's tooltip (fish, tackle or recipe: data as SlotData's), set but not shown, so a caller can add lines
+-- (the Atlas's fish row adds its zone line).
+function FFF:SetCollectionTooltip(owner, data)
+	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 	if data.caught or Revealed() then
 		GameTooltip:SetItemByID(data.item)
 		if data.tackle and not data.caught then
@@ -625,6 +632,10 @@ local function SlotOnEnter(cell, data)
 			GameTooltip:AddLine(lines[i], 1, 1, 1)
 		end
 	end
+end
+
+local function SlotOnEnter(cell, data)
+	FFF:SetCollectionTooltip(cell, data)
 	GameTooltip:Show()
 end
 
@@ -686,13 +697,20 @@ function FFF.LongestExpansionNameWidth(dropdown)
 	return math.ceil(widest) + DROPDOWN_PADDING
 end
 
-local function SetupExpansionDropdown(dropdown)
+-- A journal page's top row, as the native Journal page's: the skill bar at its spot and the expansion dropdown
+-- left of it. getPack() is the page's pack, setPack(id) picks one. Returns the bar and the dropdown.
+function FFF.CreateJournalTopRow(parent, getPack, setPack)
+	local bar = RankBar:Create(parent)
+	bar:SetPoint("TOPLEFT", RANK_BAR_X, RANK_BAR_Y)
+	local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+	dropdown:SetPoint("RIGHT", bar, "LEFT", -DROPDOWN_GAP, -DROPDOWN_DROP)
+	dropdown:SetWidth(FFF.ExpansionDropdownWidth(dropdown))
 	dropdown:SetupMenu(function(_, rootDescription)
 		for _, pack in ipairs(FFF:GetCollectionPacks()) do
-			rootDescription:CreateRadio(pack.name, function(id) return id == CurrentPack() end,
-				function(id) FFF:SetCollectionPack(id) end, pack.id)
+			rootDescription:CreateRadio(pack.name, function(id) return id == getPack() end, setPack, pack.id)
 		end
 	end)
+	return bar, dropdown
 end
 
 local function CreateCategoryButton(parent, category)
@@ -722,13 +740,7 @@ local function CreatePage(parent)
 	page:SetAllPoints(parent)
 	page:Hide()
 
-	rankBar = RankBar:Create(page)
-	rankBar:SetPoint("TOPLEFT", RANK_BAR_X, RANK_BAR_Y)
-
-	expansionDropdown = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate")
-	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -DROPDOWN_GAP, -DROPDOWN_DROP)
-	expansionDropdown:SetWidth(FFF.ExpansionDropdownWidth(expansionDropdown))
-	SetupExpansionDropdown(expansionDropdown)
+	rankBar, expansionDropdown = FFF.CreateJournalTopRow(page, CurrentPack, function(id) FFF:SetCollectionPack(id) end)
 
 	for i = 1, #CATEGORIES do
 		categoryButtons[i] = CreateCategoryButton(page, CATEGORIES[i])
@@ -819,9 +831,10 @@ FFF.ShowFishCard = ShowCard
 -- Host: a tab on the Fishing window
 ---------------------------------------------------------------------------
 
--- The page the Fishing window opens to: "journal" (Blizzard's) or "collection".
+-- The page the Fishing window opens to: "journal" (Blizzard's), "collection" or "atlas" (AtlasPage.lua).
 local function DefaultPage()
-	return FFF.db.settings.journal.page == "collection" and "collection" or "journal"
+	local value = FFF.db.settings.journal.page
+	return (value == "collection" or value == "atlas") and value or "journal"
 end
 
 local function EnsureHost()
@@ -844,7 +857,9 @@ function FFF:ShowJournal(itemID)
 	EnsureHost()
 	-- Without a fish to show, the Fishing window opens to the page Settings picks.
 	local opened
-	if not itemID and DefaultPage() == "journal" then
+	if not itemID and DefaultPage() == "atlas" and FFF.ShowAtlas then
+		opened = FFF:ShowAtlas()
+	elseif not itemID and DefaultPage() == "journal" then
 		opened = journalTab:OpenNative()
 	else
 		opened = journalTab:Open()
@@ -853,6 +868,11 @@ function FFF:ShowJournal(itemID)
 		Notify.Alert(L["You can't open Fishing right now."])
 	end
 	if itemID then
+		local fish = FFF.fish[itemID]
+		if fish and not (FFF.TACKLE and FFF.TACKLE[itemID]) then
+			state.category, state.group = "fish", "all"
+			state.pack = fish.packId or state.pack
+		end
 		ShowCard(itemID)
 	end
 end

@@ -1429,12 +1429,12 @@ check(H.rankBarInfo and H.rankBarInfo.professionName == "Classic Fishing" and H.
 local radios = {}
 local menuRoot = { CreateRadio = function(_, text, isSelected, select, id) radios[#radios + 1] = { text = text, selected = isSelected(id) } end }
 for _, f in ipairs(H.frames) do
-	if f.menu and f.template == "WowStyle1DropdownTemplate" then f.menu(f, menuRoot) end
+	if f.menu and f.template == "WowStyle1DropdownTemplate" and f:GetParent() == XpieFFF_CollectionPage then f.menu(f, menuRoot) end
 end
 check(#radios == 1 and radios[1].text:find("Classic", 1, true) and radios[1].selected, "expansion dropdown: Classic, selected")
 local expansionDropdown
 for _, f in ipairs(H.frames) do
-	if f.template == "WowStyle1DropdownTemplate" then expansionDropdown = f end
+	if f.template == "WowStyle1DropdownTemplate" and f:GetParent() == XpieFFF_CollectionPage then expansionDropdown = f end
 end
 expansionDropdown.GetHeight = function() return 25 end
 local dropdownWidth = FFF.ExpansionDropdownWidth(expansionDropdown)
@@ -1504,7 +1504,8 @@ check(XpieUI_CoreDB.toasts.item == nil and H.settings.XPIEUI_FFF_TOASTS_LOCKED.g
 check(not MissingNamed(), "and hide again")
 -- The page the Fishing window opens to
 local pageChoices = H.settingsOptions.XPIEUI_FFF_JOURNAL_PAGE
-check(#pageChoices == 2 and pageChoices[1].value == "journal" and pageChoices[2].value == "collection", "Opens to: Journal, Collection")
+check(#pageChoices == 3 and pageChoices[1].value == "journal" and pageChoices[2].value == "collection"
+	and pageChoices[3].value == "atlas", "Opens to: Journal, Collection, Atlas")
 XpieFFF_DB.settings.journal.page = nil
 check(H.settings.XPIEUI_FFF_JOURNAL_PAGE.get() == "journal", "Blizzard's Journal by default")
 FFF:HideJournal()
@@ -1950,6 +1951,122 @@ do
 		and text:find("{ area = 87, x = 0.541, y = 0.479, r = 0.050 }, -- Crystal Lake", 1, true)
 		and text:find('{ name = "Eastvale River", x = 0.830, y = 0.620, r = 0.080 },', 1, true), "atlas export:\n" .. text)
 	check(loadstring("return {" .. text .. "}") ~= nil, "the export is valid Lua")
+	H.map, H.subzone, H.mapPos, H.lootItem = 37, "Lakeshire", nil, 6303
+end
+
+-- 41. The Atlas page (docs/Atlas-Tab-Handoff.md §2, §4, §5): a tab after Collection; the zone you're in, its areas,
+--     tiles, map pins and fish; rows and pins point at each other
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	H.map, H.subzone, H.mapPos, H.lootItem, H.lootQty = 37, "Crystal Lake", { 0.54, 0.48 }, 6289, 1
+	FFF = Load()
+	FFF.RegisterWaters("classic", { [37] = {
+		{ area = 87, x = 0.54, y = 0.48, r = 0.05 },
+		{ area = 88, x = 0.74, y = 0.40, r = 0.04 },
+		{ name = "Eastvale River", x = 0.83, y = 0.62, r = 0.08 },
+	} })
+	H.Cast(); H.Reel() -- Crystal Lake found
+	check(FFF:ShowAtlas() and XpieFFF_AtlasPage:IsShown(), "the Atlas opens on its own tab")
+	check(ProfessionsFrame.tabs[1] == "Collection" and ProfessionsFrame.tabs[2] == "Atlas", "after Collection")
+	local state = FFF:GetAtlasState()
+	check(state.zone == 37 and state.open and H.mapCanvas.mapID == 37, "opens on the zone you're in, its map shown")
+
+	-- The sidebar (§4).
+	local nodes = FFF:GetAtlasNodes("classic", 37, true)
+	local ek = nodes[1]
+	local elwynn, locked
+	for _, zone in ipairs(ek.children) do
+		if zone.zone == 37 then elwynn = zone elseif not locked and zone.color == "grey" then locked = zone end
+	end
+	check(ek.text == "Eastern Kingdoms" and ek.right:find("^1 / %d+$"), "a landmass: visited / total zones: " .. ek.right)
+	check(elwynn.color == "gold" and elwynn.icon == "Waypoint-MapPin-Tracked" and elwynn.right == "1 / 3"
+		and not elwynn.collapsed, "the current zone: gold, the player's mark, found / total, open")
+	local a = elwynn.children
+	check(a[1].text == "Crystal Lake" and a[1].icon == "common-icon-checkmark" and a[2].text == "not found yet"
+		and a[2].mark == "–" and a[2].color == "grey" and a[2].search == false and #a == 3,
+		"found areas with a check, then 'not found yet' with a dash, never searchable")
+	check(locked.icon == "QuestSharing-Padlock" and locked.right == nil and #locked.children == 0 and locked.collapsed
+		and locked.tooltip == "Visit this zone to unlock its fishing areas.", "a zone not visited: grey, a lock, no count")
+	check(FFF:GetAtlasVisitedText("classic"):find("^1 / %d+ visited$"), "the title line: visited zones")
+	XpieFFF_DB.atlas.visited[1] = 1 -- Durotar, visited, no list yet
+	local unmapped
+	for _, group in ipairs(FFF:GetAtlasNodes("classic", 1, true)) do
+		for _, zone in ipairs(group.children) do if zone.zone == 1 then unmapped = zone end end
+	end
+	check(unmapped.children[1].text == "Fishing areas not mapped yet" and unmapped.right == nil, "a zone with no list")
+
+	-- Tiles (§5.2).
+	local tiles = FFF:GetAtlasTiles(37, "classic")
+	check(tiles[1][1] == "1 / 1" and tiles[2][1] == "1 / 3" and tiles[3][1] == "1" and tiles[4][1] == "Fish6289"
+		and tiles[4][2] == "most caught · 1", "tiles: fish, areas, catches, most caught")
+	tiles = FFF:GetAtlasTiles(48, "classic")
+	check(tiles[1][1] == "–" and tiles[2][1] == "–" and tiles[3][1] == "–" and tiles[4][1] == "–", "not visited: dashes")
+	check(FFF:GetAtlasTiles(1, "classic")[2][1] == "–", "not mapped: the areas tile is a dash")
+
+	-- The map (§5.3): a pin per found area; Elwynn's rings are orange (Longjaw is native there).
+	local map = H.mapCanvas
+	check(#map.pins == 1 and map.pins[1].x == 0.54 and map.pins[1].data.ring == "UI-QuestPoiLegendary-QuestNumber",
+		"one pin, at Crystal Lake, in the Legendary ring")
+	check(map.ScrollContainer and H.loadedOnDemand[1] == "Blizzard_MapCanvas", "the game's map canvas")
+	local plainZone
+	for zone in pairs(FFF:GetPackZones("classic")) do
+		if not FFF:IsLegendaryZone(zone, "classic") then plainZone = zone break end
+	end
+	XpieFFF_DB.atlas.visited[plainZone], XpieFFF_DB.atlas.found[plainZone] = 1, { a1 = 1 }
+	FFF.RegisterWaters("classic", { [plainZone] = { { area = 1, x = 0.5, y = 0.5, r = 0.1 } } })
+	check(FFF:GetAtlasPins(plainZone, "classic")[1].ring == "UI-QuestPoi-QuestNumber", "elsewhere the standard ring")
+	check(#FFF:GetAtlasPins(48, "classic") == 0, "a zone not visited: no pins")
+
+	-- Rows and pins point at each other.
+	local pinID = FFF.AtlasAreaID(37, "a87")
+	local lakeRow
+	for _, row in ipairs(H.treeRows) do if row.data.id == pinID then lakeRow = row end end
+	lakeRow.frame.scripts.OnEnter(lakeRow.frame)
+	local view = map.pins[1].view
+	check(view.pulse == pinID, "hovering an area's row pulses its pin")
+	lakeRow.frame.scripts.OnLeave(lakeRow.frame)
+	check(view.pulse == nil, "and stops")
+	map.pins[1]:OnMouseEnter()
+	check(H.tooltip[1] == "Crystal Lake" and H.tooltip[2] == "Legendaries possible here"
+		and H.tooltip[3] == "Fish caught here: 1", "the pin's tooltip: " .. table.concat(H.tooltip, " | "))
+	local lit
+	for _, row in ipairs(H.treeRows) do if row.data.id == pinID then lit = row.frame.Lit.shown end end
+	check(lit, "hovering a pin lights its row")
+	map.pins[1]:OnMouseLeave()
+
+	-- The fish row (§5.4).
+	local fishRow = FFF:GetAtlasFishRow(37, "classic")
+	check(#fishRow == 1 and fishRow[1].item == 6289 and fishRow[1].state == "here" and fishRow[1].count == 1
+		and fishRow[1].native, "Longjaw: caught here, native")
+	local fish48 = FFF:GetAtlasFishRow(48, "classic")
+	check(#fish48 > 0 and fish48[1].state == "unknown", "elsewhere, never caught: question marks")
+	local fishButton
+	for _, f in ipairs(H.frames) do
+		if rawget(f, "data") and type(f.data) == "table" and f.data.item == 6289 and f.data.state then fishButton = f end
+	end
+	fishButton.scripts.OnEnter(fishButton)
+	check(H.tooltip[1] == "item:6289" and H.tooltip[2] == "Caught in this zone: 1" and H.tooltip[3] == "Legendaries possible here",
+		"a fish: the Collection's tooltip, then this zone's line: " .. table.concat(H.tooltip, " | "))
+	check(fishButton.Border.shown ~= false and fishButton.Icon.desaturated ~= true, "native here: the orange border; full color")
+
+	-- A zone not visited: the map dims with its line.
+	H.map = 48
+	H.Event("ZONE_CHANGED_NEW_AREA") -- while open: the new zone is picked (and visited, entering it)
+	check(state.zone == 48 and H.mapCanvas.mapID == 48 and FFF:IsZoneVisited(48), "changing zones while open picks the new one")
+	XpieFFF_DB.atlas.visited[48] = nil
+	FFF.RefreshAtlas()
+	check(view.dim.shown and view.dimText.text == "Visit Loch Modan to unlock its fishing areas", "not visited: dimmed")
+	H.map = 37
+
+	-- Opens to the Atlas, by setting; a fish click opens its Collection card.
+	FFF:HideJournal()
+	XpieFFF_DB.settings.journal.page = "atlas"
+	FFF:ShowJournal()
+	check(FFF:IsAtlasShown() and not FFF:IsJournalShown(), "Opens to: Atlas")
+	FFF:ShowJournal(6289)
+	check(FFF:IsJournalShown() and XpieFFF_FishCard and XpieFFF_FishCard:IsShown(), "a fish opens on the Collection's card")
+	FFF:HideJournal()
+	XpieFFF_DB.settings.journal.page = nil
 	H.map, H.subzone, H.mapPos, H.lootItem = 37, "Lakeshire", nil, 6303
 end
 

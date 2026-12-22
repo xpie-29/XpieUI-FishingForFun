@@ -19,7 +19,8 @@ local ACCOUNT_DEFAULTS = {
 		autoShowLog = true,     -- show the session log when a session starts
 		trophies = true,        -- the trophy, rank and title system, all or nothing (Settings > Fishing For Fun)
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
-		-- journal: page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
+		-- journal: page ("journal" | "collection" | "atlas": the page the Fishing window opens to, unset = journal);
+		-- atlasClosed ([continentMapID | "other"] = true: Atlas landmasses closed in its zone list);
 		-- reveal (uncollected items show their icon and name)
 		journal = {},
 		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).

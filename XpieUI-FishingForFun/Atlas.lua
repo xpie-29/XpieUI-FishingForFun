@@ -257,6 +257,26 @@ function FFF:GetZoneCatches(zone)
 	return counts, total
 end
 
+-- Fish caught in one of a zone's areas, account-wide (§5.3's pin tooltip): the saved spots whose subzone is the
+-- area's name. Spots keep no position, so an area of our own naming (no subzone) counts 0 here.
+function FFF:GetAreaCatches(zone, area)
+	local name, total = area.area and FFF.AreaName(area), 0
+	if not name then
+		return 0
+	end
+	for _, spot in pairs(self.db.spots) do
+		if spot.map == zone and spot.subzone == name then
+			for itemID, n in pairs(spot.fish) do
+				local fish = self.fish[itemID]
+				if fish and not fish.junk then
+					total = total + n
+				end
+			end
+		end
+	end
+	return total
+end
+
 -- §5.4's fish row: "unknown" (never caught anywhere: the question mark), "elsewhere" (caught, not here: greyed),
 -- "here" (caught in this zone: full color). counts: GetZoneCatches(zone), if you have it already.
 function FFF:GetAtlasFishState(itemID, zone, counts)

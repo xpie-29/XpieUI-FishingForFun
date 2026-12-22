@@ -19,7 +19,7 @@ local options = {
 	libs = {
 		Addon = 3, Locale = 1, Settings = 2, Notify = 4, Format = 1, ItemCache = 1, Keys = 1, Style = 2,
 		Window = 1, StatsList = 1, CollectionGrid = 1, RankBar = 1, ProfessionTab = 1,
-		Map = 2, Professions = 1, GuideCard = 1, StandingBar = 1, AchievementStyle = 3,
+		Map = 2, Professions = 1, GuideCard = 1, StandingBar = 1, AchievementStyle = 3, TreeList = 1, MapView = 1,
 	},
 	slash = "fff",
 }

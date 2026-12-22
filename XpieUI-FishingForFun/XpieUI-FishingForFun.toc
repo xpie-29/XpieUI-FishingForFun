@@ -29,6 +29,7 @@ Tooltip.lua
 Journal.lua
 Trophies.lua
 Collection.lua
+AtlasPage.lua
 Export.lua
 Slash.lua
 #@do-not-package@

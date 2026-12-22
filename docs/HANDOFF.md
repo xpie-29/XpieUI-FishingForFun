@@ -18,8 +18,11 @@ against current docs before you build on it. Don't guess.
      checklist `docs/Atlas-Classic-Review.md` (52 zones). Core PR #21 (`Map` 2, harness fakes) is **merged** (`2274022`; Orca
      worktree `C:\Users\xanec\orca\workspaces\XpieUI-Core\atlas-pieces`, branch `xpie-29/atlas-pieces`):
      the local core checkout must be pulled to it before testing in game or running the tests.
-  2. A second core PR: `TreeList`, `MapView`, and `ProfessionTab` for two tabs of ours.
-  3. The Atlas page, tests (§6), then screenshot rounds with Jeremy.
+  2. **Open for review:** core PR #22 (branch `xpie-29/atlas-views`, same worktree): `TreeList`, `MapView`,
+     two `ProfessionTab` tabs. It goes with the Fishing For Fun Atlas PR.
+  3. **Built, needs screenshot rounds:** the Atlas page (`AtlasPage.lua`, tests in test.lua section 41). Still to
+     check in game: atlas names and sizes (ring, check, lock, player mark), the map's fit and zoom steps, the
+     fish row's border art. Test steps: DEV.md "In-game test (Atlas page)".
 - **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
