@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `c6fff1b` (core PR #26 merged: TreeList bars in three pieces; adopted on `atlas-tab`)
+Last reviewed core commit: `eb87ea8` (core PR #27 merged: TreeList even gaps, level 3 highlight; nothing to adopt)
 
 ## How to catch up
 
@@ -46,3 +46,5 @@ Last reviewed core commit: `c6fff1b` (core PR #26 merged: TreeList bars in three
 - Core PR #26 (`c6fff1b`): TreeList draws its level 1 and 2 bars and their select and highlight art in three
   pieces, so only their middles stretch. No API change (still TreeList 2); it lets the Atlas list be 240 wide.
   The harness answers GetAtlasInfo from `H.atlasInfo`.
+- Core PR #27 (`eb87ea8`): TreeList bars stop at their row and each row draws the shadow of the bar above (even gaps,
+  as the Auction House's); level 3's highlight shows its whole fade. No API change; nothing to adopt.
