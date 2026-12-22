@@ -11,7 +11,12 @@ against current docs before you build on it. Don't guess.
   (`luajit tools/test/test.lua XpieUI-FishingForFun`).
 - **Phase 4 (Extras) is removed from scope** (Jeremy, 2026-12-22): no events reminder, no catch value or
   Auctionator. Nothing had been built for it.
-- **Next:** Phase 5 (more packs, §8) or Phase 6 (publish polish); ask Jeremy which.
+- **Now: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7), on branch
+  `atlas-tab`. Jeremy: it's the last Fishing For Fun feature before more packs (Phase 5). Order:
+  1. Fishing For Fun data: catch position (schema 6), visited zones and found areas with backfill, `Waters.lua`
+     format, AreaTable candidates, the `/fff atlas mark|export` dev helper (so Jeremy can place pins early).
+  2. Core PR (Orca worktree of XpieUI-Core): `TreeList`, `MapView`, and `ProfessionTab` for two tabs of ours.
+  3. The Atlas page, tests (§6), then screenshot rounds with Jeremy.
 - **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
