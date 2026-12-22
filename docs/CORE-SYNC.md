@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `1232f4e` (core PR #29 merged: #28 reverted; nothing to adopt)
+Last reviewed core commit: `e026a56` (core PR #30 merged: MapView coordinates; nothing to adopt)
 
 ## How to catch up
 
@@ -52,3 +52,6 @@ Last reviewed core commit: `1232f4e` (core PR #29 merged: #28 reverted; nothing 
   adopt.
 - Core PR #29 (`1232f4e`): reverts #28. Measured in game, unsnapped pieces made the gaps worse (14 of 25 with a faint
   line, against 4 of 28 snapped).
+- Core PR #30 (`e026a56`): MapView gets the world map's own coordinates panel (WorldMapCoordsPanelTemplate) at its
+  bottom left (68, 2), shown per the player's Interface options. Fishing For Fun: nothing to change; the Atlas map
+  has it. Nothing of ours sits in the map's lower left. Not yet seen in game (Jeremy's core was on main when tested).
