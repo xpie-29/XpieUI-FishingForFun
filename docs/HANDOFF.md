@@ -19,7 +19,7 @@ against current docs before you build on it. Don't guess.
   - **The other nine** (Xpie, 2026-12-22, during server maintenance): branch `more-packs`, stacked on
     `midnight-pack`. The Burning Crusade to The War Within, each named with the game's `EXPANSION_NAMEn`. Fish
     drafted from the client tables, zones from warcraft.wiki.gg item pages (sources and what was left out, and why,
-    in each `tools/packs/<pack>.lua`). Tests: section 43 (all twelve). In-game test: DEV.md "In-game test (expansion
+    in each `tools/packs/<pack>.lua`). Tests: section 43 (all eleven packs). In-game test: DEV.md "In-game test (expansion
     packs)".
 - **Done: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7). PR #16 merged
   (`e5008f5`, 2026-12-22) after every in-game check passed (DEV.md "In-game test (Atlas page)"), with the map

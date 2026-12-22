@@ -2246,7 +2246,7 @@ do
 	H.map = 37
 end
 
--- 43. Every pack (Phase 5): all twelve register in release order, each with fish, zones and a name; a zone
+-- 43. Every pack (Phase 5): all eleven register (Classic covers Cataclysm) in release order, each with fish, zones and a name; a zone
 -- belongs to the first pack that lists it, so the Collection and Atlas open on the right expansion.
 do
 	XpieFFF_DB, XpieFFF_CharDB = nil, nil
@@ -2255,7 +2255,7 @@ do
 	H.allPacks = nil
 	local order = table.concat(FFF.packOrder, ",")
 	check(order == "classic,burningcrusade,wrath,pandaria,draenor,legion,bfa,shadowlands,dragonflight,warwithin,midnight",
-		"twelve packs in release order: " .. order)
+		"eleven packs in release order: " .. order)
 	for _, packId in ipairs(FFF.packOrder) do
 		local count, zoned = 0, 0
 		for _, fish in pairs(FFF.fish) do

@@ -80,12 +80,12 @@ installed XpieUI addons and `/xui debug` turns debug output on for all of them. 
 
 ## Packaging
 
-`.pkgmeta` targets the BigWigs packager. It builds one zip with the main addon and the twelve packs at its root
+`.pkgmeta` targets the BigWigs packager. It builds one zip with the main addon and the eleven packs at its root
 (`move-folders`) and leaves out `docs`, `tools`, `references`, `CLAUDE.md` and the Atlas dev helpers
 (`AtlasDev.lua`, `AtlasDevNames.lua`; the TOC's `#@do-not-package@` block also drops them from the load list).
 
 **Dry-run 2026-12-22** (packager master, on a clean clone of main, `release.sh -d -z -t <clone> -r <out>`; Git Bash
-has no `zip`, so `-z`): "Packaging complete", all twelve folders moved to the root, game version 12.1.7, the TOC's
+has no `zip`, so `-z`): "Packaging complete", all twelve folders (the main addon and eleven packs) at the root, game version 12.1.7, the TOC's
 dev block stripped, files written with CRLF. With no tag, the version is the commit hash. Release notes are the
 hand-written `CHANGELOG.md` (`manual-changelog`): without it the packager writes one from the whole git history.
 Add a section to it for every release.
@@ -640,7 +640,7 @@ restart**. Each is built like Midnight: `luajit tools/build-pack.lua <pack>` and
 `luajit tools/atlas-candidates.lua <pack> waters`. Every pack's fish were drafted from the client tables and checked
 against warcraft.wiki.gg item pages; zones marked `-- zones unconfirmed` in `tools/packs/<pack>.lua` want a look.
 
-- The AddOns list shows all twelve packs; the Collection's pack dropdown lists them in release order, under the
+- The AddOns list shows all eleven packs (Classic covers Cataclysm too); the Collection's pack dropdown lists them in release order, under the
   game's own expansion names. Long ones ("Wrath of the Lich King", "Warlords of Draenor") must fit the dropdown.
 - In one zone of each expansion you can reach: the Collection and Atlas open on that expansion, the skill bar shows
   its Fishing skill, a catch lands in its pack and puts a pin on the Atlas.
