@@ -100,6 +100,7 @@ local function Metrics()
 end
 
 local FormatDuration = XpieUI:Lib("Format", 1).Duration
+local Format = XpieUI:Lib("Format", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
 
 local function ItemText(itemID)
@@ -366,6 +367,36 @@ local function UpdateRankBar()
 	frame.rankBar:SetText(FFF:GetRankBarText(progress))
 end
 
+-- "+N XP" over the middle of the rank bar after a catch (Jeremy): fades in, stays a moment, fades out. Another
+-- catch while it shows adds to it and starts it over. Not in chat.
+local XP_FADE_IN, XP_HOLD, XP_FADE_OUT = 0.25, 1.5, 0.75
+local function XPPopupOnUpdate(popup, elapsed)
+	popup.t = popup.t + elapsed
+	local t = popup.t
+	if t < XP_FADE_IN then
+		popup:SetAlpha(t / XP_FADE_IN)
+	elseif t < XP_FADE_IN + XP_HOLD then
+		popup:SetAlpha(1)
+	elseif t < XP_FADE_IN + XP_HOLD + XP_FADE_OUT then
+		popup:SetAlpha(1 - (t - XP_FADE_IN - XP_HOLD) / XP_FADE_OUT)
+	else
+		popup:Hide()
+	end
+end
+
+local function ShowXPGain(xp)
+	if not (frame and frame:IsShown() and frame.rankBar:IsShown()) then
+		return
+	end
+	local popup = frame.xpPopup
+	popup.amount = (popup:IsShown() and popup.amount or 0) + xp
+	popup.Text:SetText(L["+%s XP"]:format(Format.Number(popup.amount)))
+	popup.t = popup:IsShown() and math.min(popup.t, XP_FADE_IN) or 0
+	popup:SetAlpha(popup.t / XP_FADE_IN)
+	popup:Show()
+end
+FFF:On("XP_GAINED", function(_, xp) ShowXPGain(xp) end)
+
 -- Shows or hides your title and the rank bar, and gives the list back its room without them. With the
 -- trophy, rank and title system off, the log is the plain window it was (the template's own inset bottom).
 local function UpdateTitle()
@@ -502,6 +533,17 @@ local function Create()
 	frame.rankBar:SetPoint("BOTTOMLEFT", RANK_BAR_LEFT, RANK_BAR_BOTTOM)
 	frame.rankBar:SetPoint("BOTTOMRIGHT", -RANK_BAR_RIGHT, RANK_BAR_BOTTOM)
 	frame.rankBar:SetTooltip(function(tooltip) FFF:FillRankTooltip(tooltip) end)
+
+	-- "+N XP": over the bar and its text, its own frame so it fades on its own.
+	local popup = CreateFrame("Frame", nil, frame.rankBar)
+	popup:SetAllPoints()
+	popup:SetFrameLevel(frame.rankBar:GetFrameLevel() + 10)
+	popup.Text = popup:CreateFontString(nil, "OVERLAY", "GameFontGreenLarge")
+	popup.Text:SetPoint("CENTER", 0, 1)
+	popup.amount, popup.t = 0, 0
+	popup:SetScript("OnUpdate", XPPopupOnUpdate)
+	popup:Hide()
+	frame.xpPopup = popup
 
 	frame.titleDivider = frame:CreateTexture(nil, "ARTWORK")
 	frame.titleDivider:SetAtlas(TITLE_DIVIDER, true)

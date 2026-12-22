@@ -347,6 +347,9 @@ function FFF:AwardCatchXP(catch, isNew, previousTier)
 	if s then
 		s.xp = (s.xp or 0) + xp
 	end
+	if xp > 0 then
+		self:Fire("XP_GAINED", xp) -- the log's "+N XP" over its rank bar
+	end
 	self:UpdateAngler(true)
 	return xp
 end

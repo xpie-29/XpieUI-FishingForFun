@@ -687,6 +687,19 @@ do
 
 	-- Your title over the rank bar (Settings > Fishing Log > Title): the newest earned by default.
 	local log = H.FindFrame("XpieFFF_LogFrame")
+	-- "+N XP" over the rank bar after a catch: fades in, holds, fades out; a second catch adds to it.
+	local popup = log.xpPopup
+	local xpBefore = XpieFFF_DB.rank.xp
+	local sessionXP = FFF:GetSession() and FFF:GetSession().xp
+	FFF:AwardCatchXP({ tier = 2 }, false, 2)
+	check(popup.shown and popup.Text.text == "+4 XP", "a catch: +4 XP over the rank bar")
+	popup.scripts.OnUpdate(popup, 0.5)
+	FFF:AwardCatchXP({ tier = 1 }, false, 2)
+	check(popup.shown and popup.Text.text == "+5 XP", "another while it shows: added up")
+	for _ = 1, 40 do popup.scripts.OnUpdate(popup, 0.1) end
+	check(not popup.shown, "faded out after a couple of seconds")
+	XpieFFF_DB.rank.xp = xpBefore
+	if FFF:GetSession() then FFF:GetSession().xp = sessionXP end
 	XpieFFF_DB.angler.titles = { ["specialist:" .. ids[2]] = 100, unsinkable = 200, leviathan = 50 }
 	FFF:RefreshLog()
 	check(log.playerTitle.shown and log.playerTitle.text == "|cffffffffTester|r the Unsinkable", "newest: Name the Unsinkable")

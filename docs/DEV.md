@@ -541,4 +541,6 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    - A fish tooltip shows no Title line. Fish a while: no rank or title popups.
    - Tick it again: everything is back, with any rank or title earned meanwhile (quietly, no popup).
 11. A title earned while fishing pops up like a rank: "Title earned", the same popup and sound.
+    Each catch that earns XP: "+N XP" in green fades in over the middle of the log's rank bar and fades out
+    after about two seconds; a second catch while it shows adds to it. Nothing in chat.
 12. BugSack: no errors, no "blocked an action".
