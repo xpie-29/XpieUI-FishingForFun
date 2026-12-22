@@ -1938,9 +1938,22 @@ do
 	H.Cast(); H.Reel()
 	cx = FFF:GetAreaPlace(bare, FFF:GetZoneAreas(bare)[1])
 	check(cx == 0.6 and #found == 3, "kept from the first catch; found once")
-	H.subzone = "Redridge" -- the zone's own name: no area
+	-- In game the zone text is the map's name; the harness's is always "Redridge", so name the map that.
+	local bareMap = H.maps[bare]
+	H.maps[bare] = { mapType = 3, parentMapID = 0, name = "Redridge" }
+	local bareName = "Redridge"
+	H.subzone, H.mapPos = bareName, { 0.2, 0.3 } -- only the zone's own name: Open waters
 	H.Cast(); H.Reel()
-	check(#FFF:GetZoneAreas(bare) == 1, "the zone's own name is no area")
+	local open
+	for _, area in ipairs(FFF:GetZoneAreas(bare)) do if area.key == "o" then open = area end end
+	check(#FFF:GetZoneAreas(bare) == 2 and open and FFF.AreaName(open) == "Open waters"
+		and found[4] == bare .. ":o" and LastAlert() == "New fishing area found: Open waters",
+		"the zone's own name: its Open waters, found")
+	H.subzone, H.mapPos = nil, { 0.25, 0.3 } -- no subzone at all (a river away from towns)
+	H.Cast(); H.Reel()
+	check(#found == 4 and FFF:GetAreaPlace(bare, open) == 0.2, "no subzone: the same Open waters, its pin at the first catch")
+	check(FFF:GetAreaCatches(bare, open) == 2, "Open waters' catches: the spots with no subzone of their own")
+	H.maps[bare] = bareMap
 	H.map, H.subzone, H.mapPos = 37, "Goldshire", { 0.80, 0.60 }
 
 	-- The stats (§5.2): Longjaw Mud Snapper four times here.
@@ -1992,7 +2005,7 @@ do
 	} })
 	FFF:BackfillAtlas()
 	check(FFF:IsAreaFound(37, "a87") and not FFF:IsAreaFound(37, "n3"), "found again by subzone name (spots keep no position)")
-	check(FFF:IsAreaFound(bare, "sCanals"), "your own areas found again from the spots")
+	check(FFF:IsAreaFound(bare, "sCanals") and FFF:IsAreaFound(bare, "o"), "your own areas and Open waters found again from the spots")
 
 	-- The dev helper (§3.1, dev builds only): pins where you stand, exported in Waters.lua form.
 	H.map, H.subzone, H.mapPos = 37, "Crystal Lake", { 0.5412, 0.4791 }

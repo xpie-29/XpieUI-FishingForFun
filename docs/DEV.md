@@ -599,6 +599,8 @@ files in both addons, and the core's first XML file).
   to unlock its fishing areas", and the tiles show dashes. The fish row still shows.
 - A zone with no areas yet (none in the pack, none of your own): "No fishing areas found yet" under it; the areas tile
   is a dash.
+- Fish where the minimap shows only the zone's name (Eversong Woods' river at 43, 36): "New fishing area found: Open
+  waters", a pin there, and "Open waters" under the zone. Catches like that from before this build are found at login.
 - Fish in a subzone the pack doesn't list (Undercity's Canals): "New fishing area found: Canals" in the middle of the
   screen, the row with a check, and a pin where you caught it. Subzones you fished before this build are found at
   login, from your saved spots; their pin appears at your next catch there.
