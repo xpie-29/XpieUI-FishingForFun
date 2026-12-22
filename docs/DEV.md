@@ -230,7 +230,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
   Main: auto-lure. Fishing Log: lock, show when fishing starts, reset position and size, header / text /
   skill bar font sizes (8-20, default 12), line spacing (0-16, default 8; rows are text size + spacing).
   Spot title color (the game's ColorPickerFrame; cancel restores; reset to gold) and catches shown (1-20).
-  Fishing Journal: Opens to, Reveal all uncollected items. Other: placeholder. Session holds status, time, casts, fish, fish/hour, the lure (always:
+  Fishing Journal: Opens to, Reveal all uncollected items. Session holds status, time, casts, fish, fish/hour, the lure (always:
   None, or its name, bonus and timer) and the gear bonus (only when above 0).
 - **Lures** are temporary enchants on the pole (every lure item's spell is "Enchant Item Temporary"). Retail
   poles sit in the fishing tool slot, which `C_Item.GetWeaponEnchantInfo` doesn't cover, so the log reads
@@ -355,7 +355,7 @@ parts that moved:
 1. **Dependency.** In the AddOns list, disable **XpieUI: Core**: Fishing For Fun shows "Dependency missing"
    and doesn't load. Turn the core back on.
 2. **Settings.** Options > AddOns has one **XpieUI** entry. Under it: **Fishing For Fun**, and under that
-   **Fishing Log**, **Fishing Journal** and **Other**, with the same settings as before. Change a few
+   **Fishing Log** and **Fishing Journal**, with the same settings as before. Change a few
    (lock the log, Catches shown, Opens to) and `/reload`: they stick.
 3. **Slash commands.** `/xui` opens the XpieUI page. `/xui fff` opens the Fishing For Fun page;
    `/xui fffOptions log` the Fishing Log page; `/xui list` lists the XpieUI addons; `/fff` lists the commands.
