@@ -82,7 +82,8 @@ end
 -- Dev-only readout for checking API behavior in game, and this addon's own debug output (the
 -- XpieUI page's Debug switch, or /xui debug, turns it on for every XpieUI addon). Not localized on purpose.
 -- /fff debug odds: the specimen tuning numbers as they stand (docs/Specimen-Tier-Tuning.md section 8):
--- legendary fish per pack, the measured catch rate, per-catch chances and pity. Changes nothing.
+-- legendary fish per pack, the measured catch rate, per-catch chances and pity; then rank XP
+-- (docs/Rank-XP-Tuning.md). Changes nothing.
 local function PrintOdds()
 	local counts, total = FFF.GetLegendaryFishCounts(), FFF.GetLegendaryFishCount()
 	local rates = FFF.GetTierRates()
@@ -113,11 +114,33 @@ local function PrintOdds()
 		end
 		print(("  fish shares here (map %d): %s"):format(zone, #parts > 0 and table.concat(parts, ", ") or "none known"))
 	end
+	-- docs/Rank-XP-Tuning.md: rank, XP, this session's XP per hour, and what the next rank still needs.
+	local progress = FFF:GetRankProgress()
+	local perHour, sessionXP = FFF:GetSessionXPRate()
+	print(("  rank: %s, %d XP; this session %d XP, %.0f XP per hour"):format(FFF:GetRankName(progress.rank) or "none",
+		progress.xp, sessionXP, perHour))
+	if progress.next then
+		local gaps = { ("%d XP"):format(math.max(0, progress.xpNeed - progress.xp)) }
+		for _, gate in ipairs(progress.gates) do
+			if gate.have < gate.need then
+				gaps[#gaps + 1] = ("%d %s"):format(gate.need - gate.have, gate.name)
+			end
+		end
+		print(("  next: %s, still needs %s"):format(FFF:GetRankName(progress.next), table.concat(gaps, ", ")))
+	end
 end
 
 function commands.debug(arg)
 	if arg == "odds" then
 		PrintOdds()
+		return
+	end
+	if arg == "trophies" then
+		FFF.previewTrophies = not FFF.previewTrophies
+		FFF:Print("debug trophies " .. (FFF.previewTrophies and "on: made-up Legendary trophies on the Trophies page (not saved)" or "off"))
+		if FFF.RefreshJournal then
+			FFF.RefreshJournal()
+		end
 		return
 	end
 	FFF.debugMode = not FFF.debugMode

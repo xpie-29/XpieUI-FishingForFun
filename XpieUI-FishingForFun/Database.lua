@@ -17,6 +17,7 @@ local ACCOUNT_DEFAULTS = {
 		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
+		trophies = true,        -- the trophy, rank and title system, all or nothing (Settings > Fishing For Fun)
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
 		-- journal: page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
 		-- reveal (uncollected items show their icon and name)
@@ -61,6 +62,13 @@ local ACCOUNT_MIGRATIONS = {
 		end
 		db.specimens = nil
 	end,
+	-- 5: ranks move to XP (docs/Rank-XP-Tuning.md) and start fresh; titles already toasted stay toasted.
+	[5] = function(db)
+		if db.angler then
+			db.angler.rank = nil
+		end
+		db.rank = nil
+	end,
 }
 local CHAR_MIGRATIONS = {
 	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
@@ -82,7 +90,7 @@ local CHAR_MIGRATIONS = {
 ns.SAVED_DATA = {
 	savedVariables = "XpieFFF_DB",
 	defaults = ACCOUNT_DEFAULTS,
-	schema = 4,
+	schema = 5,
 	migrations = ACCOUNT_MIGRATIONS,
 	charVariables = "XpieFFF_CharDB",
 	charDefaults = CHAR_DEFAULTS,

@@ -358,7 +358,7 @@ check(FFF:GetRecord(6303).best.w == 0.84, "records persist")
 -- Saved data from before announcements were removed loses those settings
 XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
 FFF = Load()
-check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 4,
+check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 5,
 	"old announce settings cleared")
 check(FFF:GetRecord(6303).best.w == 0.84, "and nothing else touched")
 -- Schema 4: the by-weight playtest's tiers are cleared once (Jeremy); weights and bests stay.
@@ -389,6 +389,13 @@ do
 	XpieFFF_DB, XpieFFF_CharDB = nil, nil
 	FFF = Load()
 	H.toasts = {}
+	local function Loot()
+		local list = {}
+		for _, t in ipairs(H.toasts) do
+			if t.template == "LootWonAlertFrameTemplate" then list[#list + 1] = t end
+		end
+		return list
+	end
 	local T = FFF.TIER_TUNING
 
 	-- §8: legendary fish, counted from the installed packs (fish with native waters), each item once.
@@ -430,32 +437,32 @@ do
 	local legendaryLine = 0.1 + 2.4 * T.bands[5][1]
 	check(c.tier == 5 and c.weight >= legendaryLine - 0.01 and rec.specimens[5].w == c.weight and rec.legends[48] == 1,
 		"a Legendary in native waters, in the top band: " .. tostring(c.weight))
-	check(#H.toasts == 2 and H.toasts[1].label == "Added to your journal"
-		and H.toasts[2].label == "Legendary specimen: " .. FFF.FormatWeight(c.weight), "toasts: new to the journal, and the Legendary")
+	check(#Loot() == 2 and Loot()[1].label == "Added to your journal"
+		and Loot()[2].label == "Legendary specimen: " .. FFF.FormatWeight(c.weight), "toasts: new to the journal, and the Legendary")
 	local legendaryWeight = c.weight
 	H.map = 37
 	c = CatchWith(6291, 0.0001)
 	check(c.tier == 4 and c.weight < legendaryWeight and rec.legends[37] == nil, "the same roll elsewhere: Epic, and lighter")
-	check(rec.cites == 2 and rec.tier == 5 and rec.specimens[4] and #H.toasts == 3 and H.toasts[3].label:find("^Epic specimen: "),
+	check(rec.cites == 2 and rec.tier == 5 and rec.specimens[4] and #Loot() == 3 and Loot()[3].label:find("^Epic specimen: "),
 		"Epic, not a personal best: a citation and a toast all the same")
 	c = CatchWith(6291, 0.99)
-	check(c.tier == 1 and rec.cites == 2 and #H.toasts == 3, "a Common one: no citation, no toast")
+	check(c.tier == 1 and rec.cites == 2 and #Loot() == 3, "a Common one: no citation, no toast")
 	c = CatchWith(6291, 0.07)
-	check(c.tier == 3 and rec.cites == 3 and #H.toasts == 3, "a Rare one: a citation, no toast (not a personal best)")
+	check(c.tier == 3 and rec.cites == 3 and #Loot() == 3, "a Rare one: a citation, no toast (not a personal best)")
 	local rareWeight = rec.specimens[3].w
 	CatchWith(6291, 0.08)
 	check(rec.specimens[3].w == math.max(rareWeight, c.weight), "each tier keeps its heaviest specimen")
 
 	-- Toasts: a new personal best of any tier; none when lighter; an Epic new best is one toast.
 	c = CatchWith(6303, 0.99)
-	check(#H.toasts == 4 and H.toasts[4].label == "Added to your journal", "the first catch of a fish: added to your journal")
+	check(#Loot() == 4 and Loot()[4].label == "Added to your journal", "the first catch of a fish: added to your journal")
 	c = CatchWith(6303, 0.2)
-	check(c.tier == 2 and #H.toasts == 5 and H.toasts[5].label == "New personal best: " .. FFF.FormatWeight(c.weight),
+	check(c.tier == 2 and #Loot() == 5 and Loot()[5].label == "New personal best: " .. FFF.FormatWeight(c.weight),
 		"an Uncommon new personal best: toast")
 	CatchWith(6303, 0.99)
-	check(#H.toasts == 5, "lighter: no toast")
+	check(#Loot() == 5, "lighter: no toast")
 	c = CatchWith(6303, 0.0001)
-	check(c.tier == 4 and #H.toasts == 6 and H.toasts[6].label == "Epic specimen, new best: " .. FFF.FormatWeight(c.weight),
+	check(c.tier == 4 and #Loot() == 6 and Loot()[6].label == "Epic specimen, new best: " .. FFF.FormatWeight(c.weight),
 		"an Epic new best: one toast")
 	check(c.tier ~= 5, "no Legendary for a fish with no native waters")
 
@@ -552,6 +559,288 @@ do
 			check(collected >= 0.8 and rares >= 6 and epics >= 3 and legends >= 1,
 				("100 hours, %d fish at %d/h: goals met"):format(fishCount, cph))
 		end
+	end
+end
+
+-- 33c. Ranks and titles (phase 3b, docs/Rank-XP-Tuning.md): XP, gates, toasts, the log's rank bar
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	FFF = Load()
+	H.toasts, H.sounds = {}, {}
+	local function Achievements()
+		local list = {}
+		for _, t in ipairs(H.toasts) do
+			if t.template == "AchievementAlertFrameTemplate" then list[#list + 1] = t end
+		end
+		return list
+	end
+	check(FFF:GetRank() == 0 and FFF:GetRankBarText() == "No rank yet: 0 / 0 XP", "no rank before the first fish")
+
+	-- XP per fish (spec section 1).
+	check(FFF.CatchXP(1, false, 1) == 1 and FFF.CatchXP(2, false, 2) == 4 and FFF.CatchXP(3, false, 4) == 12
+		and FFF.CatchXP(4, false, 5) == 30 and FFF.CatchXP(5, false, 5) == 100, "tier XP: 1 / 4 / 12 / 30 / 100")
+	check(FFF.CatchXP(1, true, nil) == 21, "a first catch: +20")
+	check(FFF.CatchXP(4, false, 2) == 30 + 20, "Uncommon to Epic: two steps, +20")
+	check(FFF.CatchXP(3, true, nil) == 12 + 20 + 20, "a first catch at Rare: +20, and two steps up from Common")
+
+	-- A real catch: XP saved account-wide and in the session; Greenhorn quietly needs only the first fish.
+	H.map = 37
+	local c = CatchWith(6303, 0.99) -- Common, new
+	check(c.tier == 1 and XpieFFF_DB.rank.xp == 21 and FFF.session.xp == 21, "first fish: 21 XP, in the session too")
+	local a = Achievements()
+	check(#a == 1 and a[1].title == "Rank reached" and a[1].name == "Greenhorn", "Greenhorn reached: the achievement popup")
+	check(XpieFFF_DB.rank.key == "greenhorn" and FFF:GetRankBarText() == "Greenhorn: 21 / 200 XP", "toward Deckhand")
+
+	-- Ranks need XP and gates (spec section 2).
+	local ids = {}
+	for id in pairs(FFF.fish) do if FFF.CanBeLegendary(id) then ids[#ids + 1] = id end end
+	table.sort(ids)
+	local function Give(n, e, l, xp)
+		XpieFFF_DB.records, XpieFFF_DB.collection = {}, {}
+		for k = 1, math.max(n, 1) do
+			local id = ids[k]
+			XpieFFF_DB.collection[id] = { count = 1 }
+			if k <= n then
+				local rec = { zones = {}, best = { w = 1 }, cites = 1, tier = k <= e and 4 or 3, specimens = {} }
+				if k <= l then rec.tier, rec.specimens[5], rec.legends = 5, { w = 2 }, { [k] = 1 } end
+				XpieFFF_DB.records[id] = rec
+			end
+		end
+		XpieFFF_DB.rank = { xp = xp }
+	end
+	local function RankName() return FFF:GetRankName(FFF:GetRank()) end
+	Give(0, 0, 0, 5000)
+	check(RankName() == "Greenhorn", "5,000 XP but no citation: still a Greenhorn")
+	Give(10, 1, 0, 2999)
+	check(RankName() == "Angler", "10 cited, 1 Epic, 2,999 XP: Angler")
+	Give(10, 1, 0, 3000)
+	check(RankName() == "Seasoned Angler", "3,000 XP: Seasoned Angler")
+	Give(20, 10, 2, 60000)
+	check(RankName() == "Trophy Angler III", "60,000 XP, 2 Legendaries: Trophy Angler III (Grand needs 3)")
+	Give(20, 10, 3, 53000)
+	check(RankName() == "Grand Angler" and FFF:GetRankBarText() == "Grand Angler" and not FFF:GetRankProgress().next, "the top")
+	Give(12, 2, 0, 4100)
+	local progress = FFF:GetRankProgress()
+	check(RankName() == "Seasoned Angler" and progress.xpNeed == 8000 and #progress.gates == 2
+		and FFF:GetRankBarText() == "Seasoned Angler: 4,100 / 8,000 XP", "toward Trophy Angler I")
+	XpieFFF_DB.rank.key = "trophy1"
+	check(RankName() == "Trophy Angler I", "a rank reached is kept")
+
+	-- Toasts only from a catch; login catches up quietly. Each title once.
+	Give(15, 5, 1, 18000)
+	XpieFFF_DB.records[ids[2]].cites = 10
+	XpieFFF_DB.angler = nil
+	H.toasts = {}
+	FFF = Load()
+	check(#Achievements() == 0 and XpieFFF_DB.rank.key == "trophy2", "on load: caught up quietly, no popup")
+	Give(18, 8, 1, 18000)
+	XpieFFF_DB.rank.key = "trophy2"
+	XpieFFF_DB.records[ids[2]].cites = 10
+	XpieFFF_DB.angler = nil
+	local ranks = {}
+	FFF:On("RANK_UP", function(_, rank, key) ranks[#ranks + 1] = key end)
+	XpieFFF_DB.rank.xp = 33999
+	FFF:UpdateAngler(true)
+	local names = {}
+	for _, t in ipairs(Achievements()) do names[#names + 1] = t.title .. ": " .. t.name end
+	local text = table.concat(names, " | ")
+	check(#ranks == 0 and text:find("Title earned: Leviathan Hunter", 1, true)
+		and text:find("Title earned: Fish" .. ids[2] .. " Specialist", 1, true), "titles: " .. text)
+	XpieFFF_DB.rank.xp = 34000
+	FFF:UpdateAngler(true)
+	check(ranks[1] == "trophy3" and Achievements()[#Achievements()].name == "Trophy Angler III", "RANK_UP and its popup")
+	local before = #Achievements()
+	FFF:UpdateAngler(true)
+	check(#Achievements() == before, "each only once")
+
+	-- Titles: Specialist names drop "Raw "; the Legendary capstones.
+	local getName = C_Item.GetItemNameByID
+	C_Item.GetItemNameByID = function() return "Raw Sagefish" end
+	local specialist = FFF:GetSpecialistName(99999)
+	C_Item.GetItemNameByID = getName
+	check(specialist == "Sagefish Specialist", "Specialist drops a leading 'Raw ': " .. tostring(specialist))
+	local function HasTitle(key)
+		for _, t in ipairs(FFF:GetTitles()) do if t.key == key then return true end end
+	end
+	Give(42, 42, 4, 0)
+	check(HasTitle("leviathan") and not HasTitle("talltales") and not HasTitle("unsinkable"), "4 Legendaries in 4 waters")
+	Give(42, 42, 5, 0)
+	check(HasTitle("talltales"), "Teller of Tall Tales: Legendaries in 5 different waters")
+	Give(42, 42, 42, 0)
+	check(HasTitle("unsinkable"), "the Unsinkable: every Legendary of the Classic pack")
+
+	-- Fish tooltip: the Specialist title.
+	Give(15, 3, 1, 9000)
+	XpieFFF_DB.records[ids[2]].cites = 10
+	check(Tooltip(ids[2]):find("Title: Fish" .. ids[2] .. " Specialist", 1, true), "tooltip: Specialist title")
+
+	-- The log's rank bar: fixed at the bottom, filled with XP toward the next rank; hover for the rank, XP, gates.
+	FFF:ShowLog()
+	local bar = H.FindFrame("XpieFFF_LogFrame").rankBar
+	check(bar and bar.value == 9000 and bar.max == 18000 and bar.color == "green", "rank bar: 9,000 / 18,000 XP")
+	bar.scripts.OnEnter(bar)
+	local tip = table.concat(H.tooltip, "\n")
+	check(bar.Text.shown and bar.Text.text == "Trophy Angler I: 9,000 / 18,000 XP" and tip:find("Next rank: Trophy Angler II", 1, true)
+		and tip:find("Experience: 9,000 / 18,000", 1, true) and tip:find("Species cited: 15 / 15", 1, true)
+		and tip:find("Species at Epic: 3 / 5", 1, true), "hover: " .. tip)
+	bar.scripts.OnLeave(bar)
+
+	-- Your title over the rank bar (Settings > Fishing Log > Title): the newest earned by default.
+	local log = H.FindFrame("XpieFFF_LogFrame")
+	-- "+N XP" over the rank bar after a catch: fades in, holds, fades out; a second catch adds to it.
+	local popup = log.xpPopup
+	local xpBefore = XpieFFF_DB.rank.xp
+	local sessionXP = FFF:GetSession() and FFF:GetSession().xp
+	FFF:AwardCatchXP({ tier = 2 }, false, 2)
+	check(popup.shown and popup.Text.text == "+4 XP", "a catch: +4 XP over the rank bar")
+	popup.scripts.OnUpdate(popup, 0.5)
+	FFF:AwardCatchXP({ tier = 1 }, false, 2)
+	check(popup.shown and popup.Text.text == "+5 XP", "another while it shows: added up")
+	for _ = 1, 40 do popup.scripts.OnUpdate(popup, 0.1) end
+	check(not popup.shown, "faded out after a couple of seconds")
+	XpieFFF_DB.rank.xp = xpBefore
+	if FFF:GetSession() then FFF:GetSession().xp = sessionXP end
+	XpieFFF_DB.angler.titles = { ["specialist:" .. ids[2]] = 100, unsinkable = 200, leviathan = 50 }
+	FFF:RefreshLog()
+	check(log.playerTitle.shown and log.playerTitle.text == "|cffffffffTester|r the Unsinkable", "newest: Name the Unsinkable")
+	local choices = {}
+	for _, c in ipairs(H.settingsChoices.XPIEUI_FFF_LOG_TITLE()) do choices[#choices + 1] = c.value end
+	check(table.concat(choices, ",") == "newest,none,unsinkable,specialist:" .. ids[2] .. ",leviathan",
+		"the setting lists the earned titles, newest first: " .. table.concat(choices, ","))
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("specialist:" .. ids[2])
+	check(log.playerTitle.text == "Fish" .. ids[2] .. " Specialist", "a Specialist title stands alone")
+	-- Too wide for the log: two lines, the fish over "Specialist" (or the name over the title), centered.
+	log.playerTitle.GetUnboundedStringWidth = function() return 500 end
+	FFF:RefreshLog()
+	check(log.playerTitle.text == "Fish" .. ids[2] .. "\nSpecialist", "narrow log: the fish, then Specialist")
+	log.playerTitle.GetUnboundedStringWidth = nil
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("leviathan")
+	check(log.playerTitle.text == "|cffffffffTester|r, Leviathan Hunter", "Name, Leviathan Hunter")
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("none")
+	check(not log.playerTitle.shown, "None: no title line")
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("newest")
+	check(XpieFFF_DB.settings.log.title == nil and log.playerTitle.shown, "back to the newest")
+
+	-- Settings > Fishing For Fun > Trophies, ranks and titles: all or nothing.
+	check(H.settings.XPIEUI_FFF_TROPHIES.get() == true and H.settings.XPIEUI_FFF_LOG_TITLE.enabled(), "on by default")
+	H.settings.XPIEUI_FFF_TROPHIES.set(false)
+	check(not log.rankBar.shown and not log.playerTitle.shown, "off: the log has no rank bar and no title")
+	check(not H.settings.XPIEUI_FFF_LOG_TITLE.enabled(), "off: the title setting greyed out")
+	check(not Tooltip(ids[2]):find("Title:", 1, true), "off: no title in fish tooltips")
+	H.toasts = {}
+	FFF:UpdateAngler(true)
+	XpieFFF_DB.angler.titles["specialist:" .. ids[2]] = nil
+	FFF:UpdateAngler(true)
+	check(#H.toasts == 0 and XpieFFF_DB.angler.titles["specialist:" .. ids[2]], "off: titles still earned, quietly")
+	local opensTo = XpieFFF_DB.settings.journal.page
+	XpieFFF_DB.settings.journal.page = "collection"
+	FFF:ShowJournal()
+	local recipes, recipesPoint
+	for _, frame in ipairs(H.frames) do
+		if rawget(frame, "categoryID") == "recipes" then recipes = frame end
+	end
+	recipes.SetPoint = function(_, point) recipesPoint = point end
+	FFF:SetCollectionCategory("trophies")
+	local trophyButton
+	for _, frame in ipairs(H.frames) do
+		if rawget(frame, "categoryID") == "trophies" then trophyButton = frame end
+	end
+	check(trophyButton and not trophyButton.shown and not H.FindFrame("XpieFFF_TrophiesView").shown,
+		"off: no Trophies button; the journal stays on Fish")
+	check(recipesPoint == "TOPRIGHT", "off: Recipes back in the right-hand spot")
+	recipes.SetPoint = nil
+	H.settings.XPIEUI_FFF_TROPHIES.set(true)
+	FFF.RefreshJournal()
+	check(trophyButton.shown and log.rankBar.shown and log.playerTitle.shown and H.settings.XPIEUI_FFF_LOG_TITLE.enabled(),
+		"on again: all back")
+	FFF:HideJournal()
+	XpieFFF_DB.settings.journal.page = opensTo
+	FFF:HideLog()
+
+	-- /fff debug odds: rank, XP, session XP per hour, the next rank's gaps.
+	local realPrint, printed = print, {}
+	print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end
+	pcall(H.Slash, "debug odds")
+	print = realPrint
+	local out = table.concat(printed, "\n")
+	check(out:find("rank: Trophy Angler I, 9000 XP", 1, true) and out:find("next: Trophy Angler II, still needs 9000 XP, 2 Species at Epic", 1, true),
+		"debug odds: rank and gaps")
+
+	-- Spec section 6.6: 100 hours with the Classic pack, the angler in the zone with the most species not yet at
+	-- Epic among the 15 zones with the most fish. Grand Angler by hour 100 in at least 95% of seeds; Trophy Angler I
+	-- never before hour 8.
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	FFF = Load()
+	local zoneFish = {}
+	for _, fish in pairs(FFF.fish) do
+		if not fish.junk then
+			for map in pairs(fish.zones or {}) do zoneFish[map] = (zoneFish[map] or 0) + 1 end
+		end
+	end
+	local zoneList = {}
+	for map in pairs(zoneFish) do zoneList[#zoneList + 1] = map end
+	table.sort(zoneList, function(x, y) return zoneFish[x] > zoneFish[y] or (zoneFish[x] == zoneFish[y] and x < y) end)
+	local zones = {}
+	for k = 1, math.min(15, #zoneList) do
+		local z = FFF:GetZoneShares(zoneList[k])
+		local native = false
+		for _, e in ipairs(z) do native = native or e.native end
+		zones[k] = { list = z, native = native }
+	end
+	local rates = FFF.GetTierRates()
+	local function Run(cph)
+		local best, cites, owned, pity = {}, {}, {}, {}
+		local stats = { caught = 0, cited = 0, epic = 0, legendary = 0 }
+		local xp, rank, reached, here, dirty = 0, 0, {}, nil, true
+		for n = 1, 100 * cph do
+			if dirty then
+				local most = -1
+				for _, z in ipairs(zones) do
+					local m = 0
+					for _, e in ipairs(z.list) do if (best[e.item] or 0) < 4 then m = m + 1 end end
+					if m > most then here, most = z, m end
+				end
+				dirty = false
+			end
+			local r, acc, item = math.random(), 0, nil
+			for _, e in ipairs(here.list) do
+				acc = acc + e.share
+				if r < acc then item = e.item break end
+			end
+			item = item or here.list[#here.list].item
+			FFF.CountPityCatch(pity, here.native)
+			local tier = FFF.RollTier({ item = item, zone = here.list, owned = owned, cph = cph, pity = pity, rates = rates })
+			FFF.ResetPity(pity, tier)
+			local previous = best[item]
+			xp = xp + FFF.CatchXP(tier, previous == nil, previous)
+			stats.caught = stats.caught + 1
+			if tier >= 3 and not cites[item] then cites[item] = true; stats.cited = stats.cited + 1 end
+			if tier >= 4 and (previous or 0) < 4 then stats.epic = stats.epic + 1; dirty = true end
+			if tier == 5 and not owned[item] then owned[item] = true; stats.legendary = stats.legendary + 1 end
+			best[item] = math.max(previous or 0, tier)
+			local now = FFF.RankFor(stats, xp)
+			while rank < now do rank = rank + 1; reached[rank] = n / cph end
+		end
+		return reached, xp
+	end
+	local function Median(list)
+		table.sort(list)
+		return list[math.ceil(#list / 2)]
+	end
+	for _, cph in ipairs({ 170, 200 }) do
+		math.randomseed(cph)
+		local seeds, grand, trophy1Early, times, xps = 20, 0, 0, { [5] = {}, [6] = {}, [7] = {}, [8] = {} }, {}
+		for _ = 1, seeds do
+			local reached, xp = Run(cph)
+			if reached[8] then grand = grand + 1 end
+			if reached[5] and reached[5] < 8 then trophy1Early = trophy1Early + 1 end
+			for k = 5, 8 do times[k][#times[k] + 1] = reached[k] or 999 end
+			xps[#xps + 1] = xp / 100
+		end
+		io.write(("  rank sim, %d catches/h, %d seeds: %.0f XP/h; median hours Trophy I %.1f, II %.1f, III %.1f, Grand %.1f (worst %.1f); Grand by 100 h in %d"):format(
+			cph, seeds, Median(xps), Median(times[5]), Median(times[6]), Median(times[7]), Median(times[8]), times[8][#times[8]], grand) .. "\n")
+		check(grand >= seeds * 0.95 and trophy1Early == 0, ("100 hours at %d catches/h: Grand Angler in %d of %d, Trophy Angler I early in %d")
+			:format(cph, grand, seeds, trophy1Early))
 	end
 end
 
@@ -1049,7 +1338,7 @@ XpieFFF_DB.settings.journal.standalone, XpieFFF_DB.settings.journal.point, XpieF
 XpieFFF_DB.settings.journal.page = "journal"
 FFF = Load()
 local journalSettings = XpieFFF_DB.settings.journal
-check(XpieFFF_DB.schemaVersion == 4 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
+check(XpieFFF_DB.schemaVersion == 5 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
 	and journalSettings.page == "journal", "own-window setting and place cleared; Opens to kept")
 FFF:ShowJournal()
 check(XpieFFF_JournalFrame == nil and ProfessionsFrame:IsShown(), "the journal key opens the Fishing window")
@@ -1194,6 +1483,24 @@ check(not MissingNamed(), "uncollected tackle: a question mark, no name")
 H.settings.XPIEUI_FFF_JOURNAL_REVEAL.set(true)
 check(MissingNamed(), "Reveal all uncollected items: names show (the page refreshes)")
 H.settings.XPIEUI_FFF_JOURNAL_REVEAL.set(false)
+-- Toasts (Settings > Fishing Journal): previews, and moving where they show.
+H.toasts = {}
+H.settingsButtons["Catch toasts"]()
+check(#H.toasts == 3 and H.toasts[1].label == "Added to your journal" and H.toasts[3].label:find("^Epic specimen, new best") ~= nil,
+	"Preview catch toasts: new fish, personal best, Epic")
+H.settingsButtons["Rank toast"]()
+check(H.toasts[4] and H.toasts[4].template == "AchievementAlertFrameTemplate" and H.toasts[4].title == "Rank reached", "Preview rank toast")
+check(H.settings.XPIEUI_FFF_TOASTS_LOCKED.get() == true, "toast positions locked by default")
+H.settings.XPIEUI_FFF_TOASTS_LOCKED.set(false)
+local samples = 0
+for _, frame in ipairs(H.frames) do
+	if rawget(frame, "kind") and frame.shown then samples = samples + 1 end
+end
+check(H.settings.XPIEUI_FFF_TOASTS_LOCKED.get() == false and samples == 2, "unlocked: a sample of each toast to drag")
+H.settings.XPIEUI_FFF_TOASTS_LOCKED.set(true)
+XpieUI_CoreDB.toasts = { item = { x = 5, y = 300 } }
+H.settingsButtons["Toast positions"]()
+check(XpieUI_CoreDB.toasts.item == nil and H.settings.XPIEUI_FFF_TOASTS_LOCKED.get(), "Reset: back with the game's toasts")
 check(not MissingNamed(), "and hide again")
 -- The page the Fishing window opens to
 local pageChoices = H.settingsOptions.XPIEUI_FFF_JOURNAL_PAGE
@@ -1274,6 +1581,96 @@ check(#H.gridCells == recipeGroups[1].total, "Recipes: the pack's fish recipes")
 H.spellsKnown, H.recipesLearned = {}, {}
 FFF:SetCollectionCategory("fish")
 check(#H.gridCells == 44, "back to fish")
+
+-- 38b. The Trophies page (docs/Trophies-Page-Handoff.md): rank within this rank, titles, Legendary trophies
+do
+	local records = XpieFFF_DB.records
+	local saved = { records = records, rank = XpieFFF_DB.rank, angler = XpieFFF_DB.angler }
+	-- Rank label: total XP toward the next rank, as everywhere else (Trophy Angler II: 21,450 of 34,000).
+	local stats = { caught = 100, cited = 16, epic = 6, legendary = 0, waters = 0 }
+	XpieFFF_DB.rank = { xp = 21450, key = "trophy2" }
+	local info = FFF:GetRankPageInfo(FFF:GetRankProgress(stats, 21450))
+	check(info.name == "Trophy Angler II" and info.value == 21450 and info.max == 34000 and info.text == "21,450 / 34,000 XP",
+		"rank bar: total XP toward the next rank: " .. info.text)
+	check(info.line == "Next: Trophy Angler III · 18 species cited (16) · 8 at Epic (6) · 1 Legendary (0)", "next line: " .. info.line)
+	XpieFFF_DB.rank = { xp = 60000, key = "grand" }
+	info = FFF:GetRankPageInfo(FFF:GetRankProgress({ caught = 1, cited = 20, epic = 10, legendary = 3, waters = 3 }, 60000))
+	check(info.top and info.value == info.max and info.text == "60,000 XP" and info.line == "Highest rank reached", "top rank: full bar, total XP")
+
+	-- Trophies: each species' best Legendary, newest first; zone names; "Best of N".
+	XpieFFF_DB.records = {
+		[6291] = { zones = {}, cites = 12, tier = 5, legends = { [48] = 2 },
+			specimens = { [5] = { w = 2.4, t = 300, map = 48, zone = "Loch Modan", sub = "The Loch" } } },
+		[6303] = { zones = {}, cites = 3, tier = 5, legends = { [37] = 1 }, specimens = { [5] = { w = 1.1, t = 500, map = 37 } } },
+		[6289] = { zones = {}, cites = 7, tier = 4, specimens = { [4] = { w = 0.9, t = 400 } } },
+	}
+	-- A trophy's weight in its shield: at most 4 characters (Jeremy's row v2).
+	local W = FFF.FormatTrophyWeight
+	check(W(2.494) == "2.49" and W(9.92) == "9.92" and W(9.996) == "10.0" and W(34.71) == "34.7" and W(99.96) == "100"
+		and W(118.2) == "118", "trophy weights: 2.49, 9.92, 10.0, 34.7, 100, 118")
+	local trophies = FFF:GetTrophies()
+	check(#trophies == 2 and trophies[1].item == 6303 and trophies[2].item == 6291, "trophies: Legendaries only, newest first")
+	check(trophies[2].zone == "Loch Modan" and trophies[2].subzone == "The Loch" and trophies[2].count == 2
+		and trophies[1].count == 1 and trophies[1].zone ~= "Unknown", "zone names kept (or from the map); Best of 2")
+
+	-- Each expansion has its own trophies and titles: another pack's page shows none of Classic's.
+	FFF.RegisterPack({ id = "test-extra", name = "Test" })
+	FFF.RegisterFish("test-extra", { [99001] = { sizeClass = "small", native = { [1] = true } } })
+	local other = FFF:GetTitleRows("test-extra")
+	local keys = {}
+	for _, row in ipairs(other) do keys[#keys + 1] = row.key end
+	table.sort(keys)
+	check(#FFF:GetTrophies("test-extra") == 0 and #FFF:GetTrophies("classic") == 2, "trophies by expansion")
+	check(table.concat(keys, ",") == "leviathan,specialist:99001,talltales,unsinkable", "titles by expansion (plus the account-wide two)")
+	FFF.fish[99001], FFF.packs["test-extra"] = nil, nil
+	table.remove(FFF.packOrder, #FFF.packOrder)
+	FFF.ResetLegendaryFishCount()
+
+	-- Titles: earned first (newest first), then by percent complete, then by name.
+	XpieFFF_DB.angler = { titles = { leviathan = 100, ["specialist:6291"] = 200 } }
+	local rows = FFF:GetTitleRows()
+	check(rows[1].key == "specialist:6291" and rows[1].earned and rows[2].key == "leviathan", "earned first, newest first")
+	check(rows[3].key == "specialist:6289" and rows[3].have == 7 and rows[3].need == 10, "then the closest: 7 / 10 citations")
+	local sorted = true
+	for k = 4, #rows - 1 do
+		local a, b = rows[k], rows[k + 1]
+		sorted = sorted and not a.earned and (a.pct > b.pct or (a.pct == b.pct and a.name <= b.name))
+	end
+	check(sorted and #rows == 3 + 44, "the rest by percent, then name: 3 capstones and a Specialist per fish")
+	local unsinkable
+	for _, row in ipairs(rows) do if row.key == "unsinkable" then unsinkable = row end end
+	check(unsinkable and unsinkable.need == 42 and unsinkable.have == 1,
+		"the Unsinkable: 1 / 42 (6303 has no native waters, so it never counts)")
+
+	-- The page: Trophies hides the fish pieces and shows its own panels.
+	local opensTo = XpieFFF_DB.settings.journal.page
+	XpieFFF_DB.settings.journal.page = "collection"
+	FFF:ShowJournal()
+	FFF:SetCollectionCategory("trophies")
+	local view = H.FindFrame("XpieFFF_TrophiesView")
+	check(view and view.shown and not view.empty.shown and view.titlesCount.text == "2 / 47 earned",
+		"Trophies: its panels shown, the earned count")
+	local dropdown
+	for _, frame in ipairs(H.frames) do
+		if frame.template == "WowStyle1DropdownTemplate" and frame.parent == view:GetParent() then dropdown = frame end
+	end
+	check(dropdown and dropdown.shown, "Trophies keeps the expansion dropdown")
+	check(view.rankName.text == "Grand Angler" and view.rankBar.value == 1, "the rank bar")
+	XpieFFF_DB.records = {}
+	FFF.RefreshJournal()
+	check(view.empty.shown, "no Legendaries yet: the empty state")
+	H.Slash("debug trophies")
+	local preview = FFF:GetPreviewTrophies("classic")
+	check(FFF.previewTrophies and not view.empty.shown and #preview == 4 and preview[1].weight > 0 and preview[1].zone ~= "",
+		"/fff debug trophies: made-up Legendaries shown")
+	check(next(XpieFFF_DB.records) == nil, "the preview saves nothing")
+	H.Slash("debug trophies")
+	check(not FFF.previewTrophies and view.empty.shown, "and off again")
+	FFF:SetCollectionCategory("fish")
+	check(not view.shown and #H.gridCells == 44, "back to fish")
+	XpieFFF_DB.records, XpieFFF_DB.rank, XpieFFF_DB.angler = saved.records, saved.rank, saved.angler
+	XpieFFF_DB.settings.journal.page = opensTo
+end
 H.bags, H.equipped, H.skills = {}, {}, {}
 
 -- 39. Settings pages: under XpieUI: Core's XpieUI page in Options > AddOns, values reach the log
@@ -1293,7 +1690,7 @@ do
 		if init.binding then rows[#rows + 1] = init.binding end
 		if init.header then headers[#headers + 1] = init.header end
 	end
-	check(table.concat(headers, ",") == "Fishing,Keys", "main page: Fishing, then Keys: " .. table.concat(headers, ","))
+	check(table.concat(headers, ",") == "Fishing,Trophies,Keys", "main page: Fishing, Trophies, then Keys: " .. table.concat(headers, ","))
 	check(table.concat(rows, ",") == "XPIEFFF_TOGGLE_MODE,XPIEFFF_TOGGLE_LOG,XPIEFFF_TOGGLE_JOURNAL",
 		"binding rows for fishing mode, the log and the journal (unbound until the player sets them)")
 	XpieFFF_DB.settings.oneKey = "SPACE"

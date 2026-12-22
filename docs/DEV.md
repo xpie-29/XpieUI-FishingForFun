@@ -485,3 +485,69 @@ The first load clears the tiers from the by-weight playtest (schema 4); weights 
 6. `/fff debug odds` again after 10+ minutes: the catch rate says "measured" with your own number (fish per hour
    of active fishing), and the per-catch chances have shrunk if you fish fast.
 7. BugSack: no errors, no "blocked an action".
+
+## In-game test (ranks and titles, Phase 3b)
+
+Needs XpieUI: Core with `Notify` v3, `StandingBar` (core PR #13, merged), `AchievementStyle` (core PR #15, merged) and `Notify` v4 (core PR #16, movable toasts). **Full restart** (new files).
+Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
+
+1. The fishing log: a reputation-style bar fixed at the bottom, under the list, no header. It fills with your XP
+   toward the next rank. Hover it: the bar shows "<rank>: <XP> / <XP needed> XP", and the tooltip your rank,
+   "Next rank: <name>", Experience and the next rank's gates (Species cited, Species at Epic, Legendary species).
+   Resizing the log keeps it at the bottom, clear of the grip.
+2. Your first fish: "Rank reached: Greenhorn", the game's achievement popup with the profession fanfare. No points
+   shield; clicking it opens nothing. Deckhand comes at 200 XP and one species cited (about 15 minutes).
+3. A title (your first Legendary: "Leviathan Hunter", with the Legendary sound; 10 citations of one fish: "<Fish>
+   Specialist", no "Raw"): the same popup, "Title earned". A fish you're a Specialist of shows "Title" in its tooltip.
+4. `/fff debug odds`: the last lines show your rank, XP, this session's XP per hour (about 550-600 at 170-200
+   catches an hour) and what the next rank still needs.
+5. `/reload`: no popups for anything already earned; XP and the session's XP are kept.
+6. The Collection page: a fourth button, Trophies (a trophy icon), after Recipes. The page keeps its shape:
+   the expansion dropdown and skill bar stay, and the waters list and grid give way to two panels in the same
+   frames and backgrounds. Only the rows look like achievements.
+   - Change the expansion: the trophies and titles are that expansion's (Leviathan Hunter and Teller of Tall
+     Tales show on every one).
+   - Right: "Fishing Rank", your rank and total XP toward the next rank (the same numbers as the log's bar and its tooltip) above a rank bar like the log's (hover: the tooltip),
+     and the line under it ("Next: ... · 1 species cited (0)"). Then "Titles" with "n / 47 earned" and a scrolling list (mouse wheel):
+     earned rows in full color with their date and shield, the rest greyed with a small progress bar. Hover a row:
+     the title and requirement; a Specialist also shows its citations and best tier.
+   - Left: "Legendary Trophies": one row per species with a Legendary, newest first, the weight in orange on the
+     shield badge and the date under it; long names end in "...". None yet: "No Legendary trophies yet". Hover: name, weight, zone and subzone, date, "Best of N".
+   - Back to Fish: the usual page. A catch while it's open updates it.
+   - `/fff debug trophies`: a few made-up Legendary trophies (that expansion's first fish, top weight) to see the
+     list without catching one. Nothing is saved; run it again to turn it off.
+   - Please take screenshots of both states (some progress, and a fresh account) for the PR.
+7. Options > AddOns > XpieUI > Fishing For Fun > Fishing Journal > Toasts:
+   - Catch toasts > Preview: three toasts (Added to your journal, New personal best, Epic specimen, new best).
+   - Rank toast > Preview: the achievement popup, "Rank reached" and your rank, with its sound.
+   - Untick Lock toast positions: a sample of each toast appears with a gold outline where it shows (both
+     with the game's toasts at first). Drag each somewhere else, then tick Lock: the samples go.
+   - Preview again: each kind now shows at its new spot, and still stacks when several come at once; the
+     game's own toasts (loot, achievements) stay where they were. `/reload`: the spots are kept.
+   - Toast positions > Reset: both back with the game's toasts.
+   - Untick Lock again and close Options: the pictures go (closing Options locks them).
+8. Title rows look like the achievement window's: as tall, the icon top left, the shield top right at the
+   window's size with the date under it. Hovering one lights its edge yellow.
+   Legendary trophies (`/fff debug trophies`) follow Jeremy's row v2 (docs/Legendary trophy row v2 – draft.png):
+   62 tall, 7 in view; the icon ring left; the name without "Raw" (two lines at most, then "...") and the zone
+   and the date centered together, the date on its own line under the zone; the shield on the right, as tall as the
+   row allows, with the weight (never more than 4 characters: 2.49, 34.7, 118) and "lb" under it, both inside its
+   dark middle and clear of the gold rim. The tooltip keeps the full weight.
+9. Your title in the fishing log (once you have one; `/fff debug trophies` doesn't give titles):
+   - It sits over the rank bar in gold (14 point), centered, with a thin plain line under it (the one under an
+     Options page's title); the list is a little shorter to make room. A capstone wears your name in white
+     ("Name the Unsinkable", "Name, Leviathan Hunter"); a Specialist title stands alone.
+   - Narrow the log: when it no longer fits on one line it goes to two, centered: the fish over "Specialist"
+     (or your name over the title). Widen it again: back to one line.
+   - Options > AddOns > XpieUI > Fishing For Fun > Fishing Log > Title shown: Newest earned (default), None
+     (the line goes and the list gets its room back), or any title you've earned.
+10. Options > AddOns > XpieUI > Fishing For Fun > Trophies, ranks and titles: untick it.
+   - Journal > Collection: no Trophies button; Fish, Equipment and Recipes move back to the right.
+   - Fishing log: no title and no rank bar; the list runs to the window's usual bottom edge.
+   - Fishing Log settings > Title shown: greyed out; hovering it says it's turned off with Trophies, ranks and titles.
+   - A fish tooltip shows no Title line. Fish a while: no rank or title popups.
+   - Tick it again: everything is back, with any rank or title earned meanwhile (quietly, no popup).
+11. A title earned while fishing pops up like a rank: "Title earned", the same popup and sound.
+    Each catch that earns XP: "+N XP" in green fades in over the middle of the log's rank bar and fades out
+    after about two seconds; a second catch while it shows adds to it. Nothing in chat.
+12. BugSack: no errors, no "blocked an action".

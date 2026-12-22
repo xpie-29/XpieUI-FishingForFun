@@ -41,6 +41,20 @@ local GRAY = "|cff999999"
 
 local Window = XpieUI:Lib("Window", 1)
 local StatsList = XpieUI:Lib("StatsList", 1)
+local StandingBar = XpieUI:Lib("StandingBar", 1)
+-- The rank bar (Jeremy): fixed at the bottom of the log, under the list, no header. The game's reputation
+-- bar look; it fills with your XP toward the next rank's total, and hovering shows that rank, the XP and its
+-- gates (Ranks.lua).
+local RANK_BAR_LEFT, RANK_BAR_RIGHT, RANK_BAR_BOTTOM = 10, 22, 6 -- right: clear of the resize grip
+local RANK_BAR_SPACE = RANK_BAR_BOTTOM + 17 + 4                     -- the list's inset ends this far up
+-- Your title (Jeremy): over the rank bar, with room to breathe, a gold flourish under it (the Mythic+ rank
+-- line's divider). Only there once you have one; the list gives up the room.
+-- Jeremy (in game): a smaller font, two lines when it doesn't fit the log's width, and a plain line under it,
+-- the one the game draws under an Options page's title.
+local TITLE_LINE = 15        -- GameFontNormalMed2 is 14
+local TITLE_SPACE = 10 + 1 + 5 + 8 -- rank bar gap, divider, gap to the text, room above it (plus the lines)
+local TITLE_DIVIDER = "Options_HorizontalDivider" -- 630 x 1, stretched to the log's width
+local TITLE_DIVIDER_INSET = 24
 local frame, list, skillBar, ticker
 
 local function LogSettings()
@@ -90,6 +104,7 @@ local function Metrics()
 end
 
 local FormatDuration = XpieUI:Lib("Format", 1).Duration
+local Format = XpieUI:Lib("Format", 1)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
 
 local function ItemText(itemID)
@@ -346,11 +361,83 @@ end
 -- Window
 ---------------------------------------------------------------------------
 
+local function UpdateRankBar()
+	local progress = FFF:GetRankProgress()
+	if progress.next then
+		frame.rankBar:SetProgress(progress.xp, progress.xpNeed, "green")
+	else
+		frame.rankBar:SetProgress(1, 1, "yellow")
+	end
+	frame.rankBar:SetText(FFF:GetRankBarText(progress))
+end
+
+-- "+N XP" over the middle of the rank bar after a catch (Jeremy): fades in, stays a moment, fades out. Another
+-- catch while it shows adds to it and starts it over. Not in chat.
+local XP_FADE_IN, XP_HOLD, XP_FADE_OUT = 0.25, 1.5, 0.75
+local function XPPopupOnUpdate(popup, elapsed)
+	popup.t = popup.t + elapsed
+	local t = popup.t
+	if t < XP_FADE_IN then
+		popup:SetAlpha(t / XP_FADE_IN)
+	elseif t < XP_FADE_IN + XP_HOLD then
+		popup:SetAlpha(1)
+	elseif t < XP_FADE_IN + XP_HOLD + XP_FADE_OUT then
+		popup:SetAlpha(1 - (t - XP_FADE_IN - XP_HOLD) / XP_FADE_OUT)
+	else
+		popup:Hide()
+	end
+end
+
+local function ShowXPGain(xp)
+	if not (frame and frame:IsShown() and frame.rankBar:IsShown()) then
+		return
+	end
+	local popup = frame.xpPopup
+	popup.amount = (popup:IsShown() and popup.amount or 0) + xp
+	popup.Text:SetText(L["+%s XP"]:format(Format.Number(popup.amount)))
+	popup.t = popup:IsShown() and math.min(popup.t, XP_FADE_IN) or 0
+	popup:SetAlpha(popup.t / XP_FADE_IN)
+	popup:Show()
+end
+FFF:On("XP_GAINED", function(_, xp) ShowXPGain(xp) end)
+
+-- Shows or hides your title and the rank bar, and gives the list back its room without them. With the
+-- trophy, rank and title system off, the log is the plain window it was (the template's own inset bottom).
+local function UpdateTitle()
+	local on = FFF:TrophiesEnabled()
+	local text, _, twoLines
+	if on then
+		text, _, twoLines = FFF:GetShownTitle()
+	end
+	frame.rankBar:SetShown(on)
+	-- One line if it fits between the log's sides, otherwise its two-line form.
+	local lines = 1
+	frame.playerTitle:SetText(text or "")
+	local room = (frame:GetWidth() or 0) - 2 * RANK_BAR_LEFT
+	local width = frame.playerTitle.GetUnboundedStringWidth and frame.playerTitle:GetUnboundedStringWidth() or 0
+	if text and twoLines and room > 0 and width > room then
+		frame.playerTitle:SetText(twoLines)
+		lines = 2
+	end
+	frame.playerTitle:SetShown(text ~= nil)
+	frame.titleDivider:SetShown(text ~= nil)
+	if not frame.Inset then
+		return
+	end
+	if on then
+		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE + (text and TITLE_SPACE + lines * TITLE_LINE or 0))
+	elseif ButtonFrameTemplate_HideButtonBar then
+		ButtonFrameTemplate_HideButtonBar(frame)
+	end
+end
+
 local function Refresh()
 	if not (frame and frame:IsShown()) then
 		return
 	end
 	UpdateSkillBar()
+	UpdateRankBar()
+	UpdateTitle()
 	frame.spotTitle:SetText(FFF:GetLogTitle())
 	list:SetSections(FFF:GetLogSections())
 end
@@ -382,6 +469,7 @@ local function LayOut()
 	-- The list starts below the bar; at default sizes that's where ButtonFrameTemplate puts its inset.
 	if frame.Inset then
 		frame.Inset:SetPoint("TOPLEFT", 4, -(m.titleTop + m.title + 4))
+		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE)
 	end
 	frame:ApplyLock()
 	Refresh()
@@ -456,6 +544,43 @@ local function Create()
 	frame.spotTitle:SetJustifyH("CENTER")
 	frame.spotTitle:SetWordWrap(false)
 
+	frame.rankBar = StandingBar:Create(frame)
+	frame.rankBar:SetPoint("BOTTOMLEFT", RANK_BAR_LEFT, RANK_BAR_BOTTOM)
+	frame.rankBar:SetPoint("BOTTOMRIGHT", -RANK_BAR_RIGHT, RANK_BAR_BOTTOM)
+	frame.rankBar:SetTooltip(function(tooltip) FFF:FillRankTooltip(tooltip) end)
+
+	-- "+N XP": over the bar and its text, its own frame so it fades on its own.
+	local popup = CreateFrame("Frame", nil, frame.rankBar)
+	popup:SetAllPoints()
+	popup:SetFrameLevel(frame.rankBar:GetFrameLevel() + 10)
+	popup.Text = popup:CreateFontString(nil, "OVERLAY", "GameFontGreenLarge")
+	popup.Text:SetPoint("CENTER", 0, 1)
+	popup.amount, popup.t = 0, 0
+	popup:SetScript("OnUpdate", XPPopupOnUpdate)
+	popup:Hide()
+	frame.xpPopup = popup
+
+	frame.titleDivider = frame:CreateTexture(nil, "ARTWORK")
+	frame.titleDivider:SetAtlas(TITLE_DIVIDER)
+	frame.titleDivider:SetHeight(1)
+	frame.titleDivider:SetPoint("BOTTOMLEFT", frame.rankBar, "TOPLEFT", TITLE_DIVIDER_INSET, 10)
+	frame.titleDivider:SetPoint("BOTTOMRIGHT", frame.rankBar, "TOPRIGHT", -TITLE_DIVIDER_INSET, 10)
+	frame.playerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalMed2")
+	frame.playerTitle:SetPoint("BOTTOM", frame.titleDivider, "TOP", 0, 5)
+	frame.playerTitle:SetPoint("LEFT", RANK_BAR_LEFT, 0)
+	frame.playerTitle:SetPoint("RIGHT", -RANK_BAR_LEFT, 0)
+	frame.playerTitle:SetJustifyH("CENTER")
+	frame.playerTitle:SetWordWrap(true)
+	frame.playerTitle:SetMaxLines(2)
+	-- Resizing the log can change one line to two and back.
+	frame:HookScript("OnSizeChanged", function()
+		if frame:IsShown() then
+			UpdateTitle()
+		end
+	end)
+	frame.playerTitle:Hide()
+	frame.titleDivider:Hide()
+
 	list = StatsList:Create(frame.Inset or frame, {
 		fonts = fonts, -- header and text (bar is ours)
 		spacing = LineSpacing,
@@ -510,3 +635,5 @@ end)
 
 FFF:On("core.ITEMS_LOADED", Refresh)
 FFF:On("STATUS_CHANGED", Refresh)
+FFF:On("ANGLER_UPDATED", Refresh)
+FFF:On("TROPHIES_TOGGLED", Refresh)

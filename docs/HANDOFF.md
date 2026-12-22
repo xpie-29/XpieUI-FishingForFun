@@ -4,6 +4,27 @@ Planning handoff for Claude Code. Written 2026-12-20 from a planning session wit
 Read this whole file before writing code. Anything marked **VERIFY** must be checked in-game or
 against current docs before you build on it. Don't guess.
 
+## Where we are (2026-12-22, read this first in a new session)
+
+- **Branch:** `phase-3b-ranks`, which is **PR #14** (draft). It holds Phase 3b: ranks, titles, the Trophies page,
+  the log's title and "+N XP" popup, the toast movers, and the "Trophies, ranks and titles" switch in Options.
+  Everything is committed and pushed; 501 checks pass (`luajit tools/test/test.lua XpieUI-FishingForFun`).
+- **Waiting on:** Jeremy's in-game screenshot of round 3 of the Legendary trophy row (after `4a9365e`; the name,
+  weight size, gold date color and XP were approved there):
+  - the row 69 tall, for a two-line name, with 10 padding above and below; icon, text and shield centered;
+  - the zone a size up (11, `GameFontHighlightSmall2`; the old "outline" font was really the plain small one),
+    the date its own line a size down (9, `GameFontNormalTiny`, gold), 3 under the zone;
+  - the weight and "lb" 4 lower, into the middle of the shield's dark part.
+- **Then:** if it looks right, ask Jeremy to merge PR #14 (`gh pr ready 14`, then `gh pr merge 14 --merge`), and
+  start the next phase on a new branch (Phase 4 in §8, unless Jeremy says otherwise).
+- **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
+- **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
+  revisions: `docs/Trophies-Page-Handoff.md`.
+- **Lesson from this phase:** for an in-game layout change, measure the game's own template geometry before
+  changing anything, make one measured change per round, and never enlarge text Jeremy asked to fit.
+
+Update or remove this section when the state changes.
+
 ---
 
 ## 1. What we're building
@@ -233,6 +254,17 @@ Track citations per species, plus the best tier per species.
   12.1.7's CharTitles or Achievement tables.
 - Junk items never count.
 - The journal shows progress toward the next rank ("12 / 15 species, 2 / 3 Epic").
+- **Built (phase 3b, `Ranks.lua`):**
+  - **Thresholds: `docs/Rank-XP-Tuning.md`** (Jeremy) replaces the ladder above: XP from every fish plus light
+    gates, paced for Grand Angler at about 100 hours at 170-200 catches an hour. One table, `FFF.RANK_TUNING`.
+  - Where they show (Jeremy): a reputation-style rank bar fixed at the bottom of the fishing log, filled with XP
+    toward the next rank (hover: the next rank, the XP and its gates); "Title: <Fish> Specialist" in that fish's
+    tooltip; the Trophies page (`docs/Trophies-Page-Handoff.md`), the Collection page's fourth category, drawn like the game's
+    achievement window: rank, titles and Legendary trophies.
+  - Reaching a rank (event `RANK_UP`) or title: the game's achievement popup (Jeremy), through XpieUI: Core
+    `Notify.AchievementToast`, with no points and nothing to click through to. Sounds: the profession fanfare; the
+    Legendary loot sound for the Legendary capstones. Only from a catch: login catches up quietly.
+  - Specialist titles drop a leading "Raw " in English (Jeremy): "Sagefish Specialist".
 
 ### Titles
 **Depth: "[Fish] Specialist"**: 10 citations of the same species. One title per species.

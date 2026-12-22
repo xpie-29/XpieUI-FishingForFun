@@ -31,7 +31,7 @@ local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
-local Notify = XpieUI:Lib("Notify", 2) -- messages shown like the game's own
+local Notify = XpieUI:Lib("Notify", 4) -- messages shown like the game's own
 local L = ns.L
 
 local function Increment(t, key)
@@ -123,7 +123,8 @@ local function Record(catch)
 		rec.specimens = rec.specimens or {}
 		local held = rec.specimens[tier]
 		if not held or catch.weight > held.w then
-			rec.specimens[tier] = { w = catch.weight, t = catch.t, map = zone }
+			-- zone and sub: the names where it was caught (the Trophies page shows them).
+			rec.specimens[tier] = { w = catch.weight, t = catch.t, map = zone, zone = catch.zone, sub = catch.subzone }
 		end
 		if tier >= FFF.CITATION_TIER then
 			rec.cites = (rec.cites or 0) + 1
@@ -156,6 +157,8 @@ FFF:On("CATCH", function(self, catch)
 	if not self.IsFish(catch.item) then
 		return
 	end
+	local held = self.db.records[catch.item]
+	local previousTier = held and held.tier
 	local previous = Record(catch)
 	if isNew then
 		self:Fire("NEW_FISH", catch)
@@ -174,6 +177,7 @@ FFF:On("CATCH", function(self, catch)
 	elseif newBest then
 		Notify.ItemToast(catch.item, L["New personal best: %s"]:format(weight))
 	end
+	self:AwardCatchXP(catch, isNew, previousTier) -- Ranks.lua: XP, a rank or title reached
 end)
 
 function FFF:GetRecord(itemID)

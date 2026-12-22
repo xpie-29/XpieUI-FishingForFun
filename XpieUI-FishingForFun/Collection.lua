@@ -69,6 +69,8 @@ local CATEGORIES = {
 	{ id = "fish", name = L["Fish"], iconItem = 6291 }, -- Raw Brilliant Smallfish
 	{ id = "tackle", name = L["Equipment"], icon = "Interface\\Icons\\INV_Fishingpole_02" },
 	{ id = "recipes", name = L["Recipes"], icon = "Interface\\Icons\\INV_Misc_Food_15" },
+	-- Ranks, titles and Legendary trophies (Trophies.lua, docs/Trophies-Page-Handoff.md).
+	{ id = "trophies", name = L["Trophies"], icon = 311945 },
 }
 local TACKLE_KINDS = {
 	{ id = "all", name = L["All equipment"] },
@@ -483,7 +485,7 @@ end
 -- Page
 ---------------------------------------------------------------------------
 
-local page, card, groupList, grid, rankBar, expansionDropdown
+local page, card, groupList, grid, rankBar, expansionDropdown, trophiesView
 local categoryButtons = {}
 -- Where the page lives: a tab on the Fishing window (XpieUI: Core's ProfessionTab).
 local journalTab
@@ -523,20 +525,54 @@ local function SlotData(data)
 	return data
 end
 
+-- Right to left from the tool slot's spot: the last shown category takes it exactly.
+local function LayOutCategoryButtons()
+	local right
+	for i = #categoryButtons, 1, -1 do
+		local button = categoryButtons[i]
+		local shown = button.categoryID ~= "trophies" or FFF:TrophiesEnabled()
+		button:SetShown(shown)
+		if shown then
+			button:ClearAllPoints()
+			if right then
+				button:SetPoint("RIGHT", right, "LEFT", -CATEGORY_GAP, 0)
+			else
+				button:SetPoint("TOPRIGHT", CATEGORY_RIGHT, CATEGORY_TOP)
+			end
+			right = button
+		end
+	end
+end
+
 local function Refresh()
 	if not (page and page:IsShown()) then
 		return
+	end
+	-- Trophies keeps the dropdown and skill bar (each expansion has its own trophies); its two insets take
+	-- the waters list's and the grid's places.
+	-- The system off: no Trophies button, the others back where they were.
+	if state.category == "trophies" and not FFF:TrophiesEnabled() then
+		state.category = "fish"
+	end
+	LayOutCategoryButtons()
+	local trophies = state.category == "trophies"
+	groupList.frame:SetShown(not trophies)
+	grid.frame:SetShown(not trophies)
+	trophiesView:SetShown(trophies)
+	for _, button in ipairs(categoryButtons) do
+		local selected = button.categoryID == state.category
+		button:SetChecked(selected)
+		button.Icon:SetDesaturated(not selected)
+		button.Icon:SetAlpha(selected and 1 or 0.6)
 	end
 	local packId = CurrentPack()
 	UpdateRankBar()
 	if expansionDropdown.GenerateMenu then
 		expansionDropdown:GenerateMenu()
 	end
-	for _, button in ipairs(categoryButtons) do
-		local selected = button.categoryID == state.category
-		button:SetChecked(selected)
-		button.Icon:SetDesaturated(not selected)
-		button.Icon:SetAlpha(selected and 1 or 0.6)
+	if trophies then
+		trophiesView:Refresh(packId)
+		return
 	end
 
 	local groups, items = {}, {}
@@ -694,16 +730,10 @@ local function CreatePage(parent)
 	expansionDropdown:SetWidth(FFF.ExpansionDropdownWidth(expansionDropdown))
 	SetupExpansionDropdown(expansionDropdown)
 
-	-- Right to left from the tool slot's spot: the last category takes it exactly.
-	for i = #CATEGORIES, 1, -1 do
-		local button = CreateCategoryButton(page, CATEGORIES[i])
-		if i == #CATEGORIES then
-			button:SetPoint("TOPRIGHT", CATEGORY_RIGHT, CATEGORY_TOP)
-		else
-			button:SetPoint("RIGHT", categoryButtons[i + 1], "LEFT", -CATEGORY_GAP, 0)
-		end
-		categoryButtons[i] = button
+	for i = 1, #CATEGORIES do
+		categoryButtons[i] = CreateCategoryButton(page, CATEGORIES[i])
 	end
+	LayOutCategoryButtons()
 
 	-- Left column, as the native recipe list.
 	groupList = CollectionGrid:CreateList(page, {
@@ -737,6 +767,8 @@ local function CreatePage(parent)
 	})
 	grid.frame:SetPoint("TOPLEFT", groupList.frame, "TOPRIGHT", 2, 0)
 	grid.frame:SetPoint("BOTTOMRIGHT", -5, 5)
+
+	trophiesView = FFF.CreateTrophiesView(page)
 
 	-- The first time the page shows, the window gets its size only after OnShow. The list and grid lay
 	-- themselves out again once they have one; the page also refreshes once more next frame.
@@ -858,6 +890,8 @@ end
 FFF:On("CATCH", QueueRefresh)
 FFF:On("core.ITEMS_LOADED", QueueRefresh) -- XpieUI: Core's ItemCache, batched
 FFF:On("TACKLE_CHANGED", QueueRefresh)
+FFF:On("ANGLER_UPDATED", QueueRefresh) -- Ranks.lua: after every fish (XP, a rank, a title, a trophy)
+FFF:On("TROPHIES_TOGGLED", QueueRefresh) -- Settings: the Trophies button comes and goes
 
 -- Tackle you have: scanned when bags or worn gear change, at login, and when the bank opens.
 local function ScanTackle()
