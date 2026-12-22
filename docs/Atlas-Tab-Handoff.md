@@ -75,7 +75,7 @@ XpieFFF_DB.atlas = {
   - the catch's subzone text equals the area's `C_Map.GetAreaInfo(area)` name, or
   - the catch's `x, y` is within `r` of the area's position.
 - **Backfill** from the saved spots, by subzone name.
-- Fires `ATLAS_FOUND(zoneMapID, areaKey)`. The Fishing Log can toast "New fishing area found: Crystal Lake".
+- Fires `ATLAS_FOUND(zoneMapID, areaKey)`. **Decided (Jeremy, 2026-12-22):** an Alert in the middle of the screen (`Notify.Alert`): "New fishing area found: Crystal Lake".
 
 ### 3.4 Legendary possible (Jeremy: per zone)
 
@@ -90,7 +90,7 @@ XpieFFF_DB.atlas = {
 - **Fishing-area rows:** the recipe list's recipe row template (or its text and highlight textures, if the template pulls in recipe-only code).
 - The search box at the top, as the recipe list has, filtering zones and found areas by name.
 - **VERIFY** the template names and the tree view calls in the 12.1.7 source (Blizzard_Professions `ProfessionsRecipeList*`). If the templates can't be used outside the crafting page, copy their textures and fonts exactly instead.
-- Put the finished piece in XpieUI: Core as `TreeList` next to `CollectionGrid`, since other family addons will want it (Core design: shared pieces live in Core).
+- Put the finished piece in XpieUI: Core as `TreeList` next to `CollectionGrid`, since other family addons will want it (Core design: shared pieces live in Core). **Decided (Jeremy, 2026-12-22):** the embedded map goes in the core too, as `MapView` (§5.3), in the same core PR.
 
 The rest of this section says **what** the rows show. The look is the recipe list's.
 
@@ -160,7 +160,7 @@ A label, **"Fish here"**, then one icon for every species the pack lists for thi
 - **Tooltip: the very same one as the Collection's fish cells.** Call the Collection's function, don't copy it: the item tooltip when caught, `FFF:GetMysteryTooltip` lines when not. Add one line: "Caught in this zone: N" or "Not caught in this zone yet".
 - **Click:** opens the Collection tab on that fish.
 - **Many fish:** icons 30 px with 6 gaps, so about 17 fit across. Past that, the row scrolls sideways with small arrows; no second row.
-- My reading of Jeremy's ask, to confirm: on a new character, every icon starts as a question mark. "Greyed" is the middle state for fish caught elsewhere.
+- **Confirmed (Jeremy, 2026-12-22):** on a new character, every icon starts as a question mark. "Greyed" is the middle state for fish caught elsewhere.
 
 ### 5.5 Other states
 - **A zone not visited:** the map is desaturated and darkened, with a centered line: "Visit [zone] to unlock its fishing areas". The stats show dashes. The fish row still shows, using the §5.4 states (a fish caught elsewhere is greyed, one never caught is a question mark), so the player can see what the zone holds before going.
@@ -182,3 +182,47 @@ A label, **"Fish here"**, then one icon for every species the pack lists for thi
   - the Legendary-zone rule
   - the position recorded on catches
   - the three fish-row states (question mark, greyed, full color)
+
+## 7. Verified against the 12.1.7 UI source (2026-12-22, Gethe/wow-ui-source `live` = 12.1.7 (71586))
+
+**Zone list (TreeList, core):**
+- The recipe list is in `Blizzard_ProfessionsTemplates` (load on demand), not Blizzard_Professions. Its list and recipe-row
+  mixins call `C_TradeSkillUI` and fire Professions `EventRegistry` events: **don't inherit them**. Copy the look.
+- Header rows (landmass, zone): inherit **`ListHeaderVisualTemplate`** + `ListHeaderMixin` (Blizzard_SharedXML, always
+  loaded): atlas `common-button-list-collapseExpand` (highlight ADD 0.4), `common-button-list-plus` / `-minus` on the
+  right (CollapseButtonTemplate, 20 x 20, RIGHT -6), `Game15Font_Shadow`, gold, white on hover. Row 25 (20 + 5 padding).
+- Leaf rows (areas): own Button, 20 tall; label `GameFontHighlight_NoShadow` ~21 in; `Professions_Recipe_Hover`
+  (HIGHLIGHT, alpha 0.5, CENTER 0,-1, atlas size) and `Professions_Recipe_Active` (OVERLAY 2) for selected. Text color
+  `PROFESSION_RECIPE_COLOR` (a C_UIColor database color; read its RGB in game). Click sound
+  `SOUNDKIT.UI_90_BLACKSMITHING_TREEITEMCLICK`.
+- Container: `Professions-background-summarylist`, NineSlice `InsetFrameTemplate`, `SearchBoxTemplate` (20 tall,
+  TOPLEFT 13,-8), `WowScrollBoxList` 8,-35 to -20,5, `MinimalScrollBar`.
+- View: `CreateScrollBoxListTreeListView(10, 5, 5, 0, 5, 1)`; `CreateTreeDataProvider()` (there is no
+  CreateTreeListDataProvider); `node:Insert`, `node:ToggleCollapsed()`, `SetCollapsed`; template per node via
+  `view:SetElementFactory`. Blizzard's search is server-side: ours filters in Lua and rebuilds the provider.
+- Check in game: the atlas sizes (`C_Texture.GetAtlasInfo`) and that the hover/active atlases fit our row width.
+
+**Map (MapView, core):**
+- `MapCanvasFrameTemplate` (mixin `MapCanvasMixin`) with a child `MapCanvasFrameScrollContainerTemplate` (parentKey
+  ScrollContainer), as `BattlefieldMapFrame` does. Blizzard_MapCanvas is load on demand but loads with the world map;
+  load it (`C_AddOns.LoadAddOn`) before creating the frame. Use our own frame only: never touch `WorldMapFrame`.
+- OnLoad as BattlefieldMap: `SetShouldZoomInOnClick(false)`, `SetShouldPanOnClick(false)`,
+  `SetShouldNavigateOnClick(false)`, `SetShouldZoomInstantly(true)` (instant zoom keeps the point under the cursor).
+- Zoom levels come from `ScrollContainer:CreateZoomLevels()`; `baseScale` there is the fit scale. Override it on our
+  instance: levels from `baseScale` up by ~1.25x to 1.0 (native size), strictly increasing; one level if fit >= 1.
+  Wheel steps with the default FULL mode. Panning needs scale > baseScale; clamping to the edges is built in.
+  Size the frame before `SetMapID`; call `OnFrameSizeChanged()` on resize.
+- Pins: an XML virtual template whose mixin includes `MapCanvasPinMixin` (AcquirePin needs a template; no
+  OnEnter/OnLeave scripts: use OnMouseEnter/OnMouseLeave/OnClick). `SetScalingLimits(1, 1, 1)` keeps screen size.
+  Register a frame level with `GetPinFrameLevelsManager():AddFrameLevel(...)`.
+- Player arrow: `GroupMembersDataProviderMixin` (a native UnitPositionFrame; addon-safe), party and raid sizes 0,
+  frame level `PIN_FRAME_LEVEL_GROUP_MEMBER`.
+- Atlas candidates (exist in 12.1.7; pick by eye in game): ring `UI-QuestPoi-QuestNumber` (standard) and
+  `UI-QuestPoiLegendary-QuestNumber` (orange), 32; check `common-icon-checkmark`, `UI-QuestTracker-Tracker-Check`,
+  `checkmark-minimal`; lock `QuestSharing-Padlock`, `LFG-lock`; "you are here" `Waypoint-MapPin-Tracked`.
+
+**Catch position:** `C_Map.GetPlayerMapPosition(uiMapID, "player")` has no SecretReturns or restriction flag in 12.1.7
+(MapDocumentation.lua); it returns nil (Nilable), expected inside instances. Store nil then. Confirm in game.
+
+**Two tabs of ours:** the core's `ProfessionTab` "opens to" logic assumes one tab of ours; Atlas as a second tab
+needs that fixed in the same core PR.
