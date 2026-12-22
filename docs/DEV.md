@@ -588,7 +588,7 @@ Needs the core at `c9b51a1` or later (PRs #22 to #25; pull the core folder), and
 files in both addons, and the core's first XML file).
 
 - Open Fishing: the tabs are Journal, Collection, Atlas. Atlas opens on the zone you're in, open in the list, gold,
-  with the player mark and "You are here" after the title.
+  with the player mark and "Current zone" at the right end of the title's line.
 - The map is the zone's own map, fitted. The wheel zooms toward the cursor in about four steps, and stops at the
   art's own size (never blurry). It never zooms out past the fit. Drag pans while zoomed, never past the edges.
   Another zone resets to fit. Your arrow shows only on your own zone.

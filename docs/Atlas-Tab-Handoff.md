@@ -123,7 +123,7 @@ The rest of this section says **what** the rows show. The look is the recipe lis
 ## 5. Content area
 
 ### 5.1 Title line
-The zone name (large, gold). After it, "You are here" when it's the player's zone. Nothing else: **no "Legendaries possible" text** (Jeremy). The orange rings on the map say it.
+The zone name (large, gold). "Current zone" at the right end of the same line when it's the player's zone (Jeremy, 2026-12-22; was "You are here" after the name). Nothing else: **no "Legendaries possible" text** (Jeremy). The orange rings on the map say it.
 
 ### 5.2 Stats: 4 evenly spaced tiles, light and not nerdy
 

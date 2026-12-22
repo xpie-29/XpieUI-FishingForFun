@@ -461,8 +461,10 @@ local function CreatePage(parent)
 	title = content:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
 	title:SetPoint("TOPLEFT", PAD + 4, TITLE_Y)
 	hereText = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	hereText:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
-	hereText:SetText(L["You are here"])
+	-- On the title's line, right-aligned 4 in from the map's right edge, as the title is 4 in from its left
+	-- (Jeremy: "You are here" beside the name read oddly).
+	hereText:SetPoint("BOTTOMRIGHT", title, "BOTTOMLEFT", MAP_WIDTH - 8, 1)
+	hereText:SetText(L["Current zone"])
 
 	tiles = CreateTiles(content)
 
