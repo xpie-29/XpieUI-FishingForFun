@@ -258,6 +258,16 @@ local function InitTrophy(frame, data)
 		-- The badge: the points shield with the weight in it; the date under it.
 		row.trophy = true
 		row:SetShieldAtlas("ui-achievement-shield-1", TROPHY_SHIELD_W, TROPHY_SHIELD_H)
+		-- Jeremy (in game): the weight and "lb" inside the shield's dark middle, the date a size down.
+		row.ShieldText:SetFontObject("GameFontNormalSmall")     -- 10
+		row.ShieldText:ClearAllPoints()
+		row.ShieldText:SetPoint("CENTER", row.Shield, "CENTER", 0, 4)
+		row.ShieldSubText:SetFontObject("GameFontNormalTiny2")  -- 8
+		row.ShieldSubText:ClearAllPoints()
+		row.ShieldSubText:SetPoint("TOP", row.ShieldText, "BOTTOM", 0, 1)
+		row.Date:SetFontObject("GameFontNormalTiny")            -- 9, from 10
+		row.Date:ClearAllPoints()
+		row.Date:SetPoint("BOTTOM", 0, 5)
 		local orange = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[FFF.LEGENDARY]
 		if orange and orange.r then
 			row.ShieldText:SetTextColor(orange.r, orange.g, orange.b)
