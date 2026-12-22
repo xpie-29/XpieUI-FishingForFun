@@ -530,8 +530,9 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    window's size with the date under it. Hovering one lights its edge yellow.
    Legendary trophies (`/fff debug trophies`) follow Jeremy's row v2 (docs/Legendary trophy row v2 – draft.png):
    62 tall, 7 in view; the icon ring left; the name without "Raw" (two lines at most, then "...") and the zone
-   centered together; the shield on the right with the weight in it (never more than 4 characters: 2.49, 34.7,
-   118) and the date under it. The tooltip keeps the full weight.
+   and the date centered together, the date on its own line under the zone; the shield on the right, as tall as the
+   row allows, with the weight (never more than 4 characters: 2.49, 34.7, 118) and "lb" under it, both inside its
+   dark middle and clear of the gold rim. The tooltip keeps the full weight.
 9. Your title in the fishing log (once you have one; `/fff debug trophies` doesn't give titles):
    - It sits over the rank bar in gold (14 point), centered, with a thin plain line under it (the one under an
      Options page's title); the list is a little shorter to make room. A capstone wears your name in white

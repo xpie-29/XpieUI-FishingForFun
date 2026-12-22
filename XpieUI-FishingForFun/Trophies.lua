@@ -25,7 +25,13 @@ local LIST_WIDTH = 274
 local ROW_HEIGHT, ROW_GAP = 84, 4 -- the achievement window's row height (Jeremy: its layout over ours)
 -- Legendary trophy rows (docs/Legendary trophy row v2 – draft.png): the core's compact badge row, 62 tall, so 7
 -- show in the sidebar. The shield 48 wide (its 63 x 56 shape) on top of the 56 badge, the date under it.
-local TROPHY_HEIGHT, TROPHY_SHIELD_W, TROPHY_SHIELD_H = 62, 48, 43
+-- Jeremy (in game): the shield as big as the row allows (its 63 x 56 shape at 56 wide), the weight and "lb" in its
+-- dark middle, the date under the zone. The game puts a shield's points in a box centered 0.485 across and 0.44 down
+-- its art (AchievementTemplate's Shield.Points); the weight and "lb" are centered there together.
+local TROPHY_HEIGHT, TROPHY_SHIELD_W, TROPHY_SHIELD_H = 62, 56, 50
+local TROPHY_POINTS_X = math.floor((0.485 - 0.5) * TROPHY_SHIELD_W + 0.5)   -- -1
+local TROPHY_POINTS_Y = math.floor((0.5 - 0.44) * TROPHY_SHIELD_H + 0.5)    -- 3
+local TROPHY_WEIGHT_H, TROPHY_UNIT_H = 12, 8                                 -- GameFontNormal, GameFontNormalTiny2
 
 -- A trophy's weight in its shield: never more than 4 characters (2.49, 9.92, 34.7, 118); the tooltip has it all.
 function FFF.FormatTrophyWeight(lb)
@@ -258,16 +264,21 @@ local function InitTrophy(frame, data)
 		-- The badge: the points shield with the weight in it; the date under it.
 		row.trophy = true
 		row:SetShieldAtlas("ui-achievement-shield-1", TROPHY_SHIELD_W, TROPHY_SHIELD_H)
-		-- Jeremy (in game): the weight and "lb" inside the shield's dark middle, the date a size down.
-		row.ShieldText:SetFontObject("GameFontNormalSmall")     -- 10
+		row.Shield:ClearAllPoints()
+		row.Shield:SetPoint("CENTER", row.ShieldHolder, "CENTER", 0, 0)
+		-- The weight over "lb", the pair centered on the shield's points box.
+		local block = TROPHY_WEIGHT_H + TROPHY_UNIT_H - 1
+		row.ShieldText:SetFontObject("GameFontNormal")
 		row.ShieldText:ClearAllPoints()
-		row.ShieldText:SetPoint("CENTER", row.Shield, "CENTER", 0, 4)
-		row.ShieldSubText:SetFontObject("GameFontNormalTiny2")  -- 8
+		row.ShieldText:SetPoint("CENTER", row.Shield, "CENTER", TROPHY_POINTS_X,
+			TROPHY_POINTS_Y + block / 2 - TROPHY_WEIGHT_H / 2)
+		row.ShieldSubText:SetFontObject("GameFontNormalTiny2")
 		row.ShieldSubText:ClearAllPoints()
 		row.ShieldSubText:SetPoint("TOP", row.ShieldText, "BOTTOM", 0, 1)
-		row.Date:SetFontObject("GameFontNormalTiny")            -- 9, from 10
-		row.Date:ClearAllPoints()
-		row.Date:SetPoint("BOTTOM", 0, 5)
+		-- The date goes under the zone, in its font.
+		row.Date:Hide()
+		row.Description:SetWordWrap(true)
+		row.Description:SetMaxLines(2)
 		local orange = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[FFF.LEGENDARY]
 		if orange and orange.r then
 			row.ShieldText:SetTextColor(orange.r, orange.g, orange.b)
@@ -277,11 +288,11 @@ local function InitTrophy(frame, data)
 	row.data = data
 	row.Icon:SetTexture(C_Item.GetItemIconByID(data.item))
 	row.Name:SetText(TrophyName(data.item))
-	row.Description:SetText(data.zone)
+	row.Description:SetText(data.t and (data.zone .. "\n" .. Format.Date(data.t)) or data.zone)
 	row:CenterText()
 	row.ShieldText:SetText(FFF.FormatTrophyWeight(data.weight))
 	row.ShieldSubText:SetText(L["lb"])
-	row.Date:SetText(data.t and Format.Date(data.t) or "")
+	row.Date:SetText("")
 	row:SetProgress(nil)
 	row:SetEarned(true)
 	row.onEnter = TrophyOnEnter
