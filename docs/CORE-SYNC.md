@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `64729ed` (core PR #24 merged: TreeList ScrollToID passes an offset; nothing to adopt)
+Last reviewed core commit: `c9b51a1` (core PR #25 merged: TreeList 2, the Auction House look; adopted on `atlas-tab`)
 
 ## How to catch up
 
@@ -41,3 +41,5 @@ Last reviewed core commit: `64729ed` (core PR #24 merged: TreeList ScrollToID pa
   opening the Fishing window without it); the harness requires it too. No change here.
 - Core PR #24 (`64729ed`): TreeList's `ScrollToID` passed the no-animation flag as the scroll offset (the Atlas
   errored on opening); the harness now has the game's `ScrollBoxConstants` and checks the offset. No change here.
+- Core PR #25 (`c9b51a1`): TreeList 2, in the Auction House's category list look (Jeremy); `mark` removed. The
+  Atlas asks for TreeList 2 (Core.lua, AtlasPage.lua). The harness now records texture atlases and shown states.

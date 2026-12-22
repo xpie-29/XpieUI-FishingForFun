@@ -582,7 +582,7 @@ The Atlas tab's fishing areas (`docs/Atlas-Tab-Handoff.md` §3.1) are placed by 
 
 ## In-game test (Atlas page)
 
-Needs the core at `64729ed` or later (PRs #22 to #24; pull the core folder), and a **full restart** (new
+Needs the core at `c9b51a1` or later (PRs #22 to #25; pull the core folder), and a **full restart** (new
 files in both addons, and the core's first XML file).
 
 - Open Fishing: the tabs are Journal, Collection, Atlas. Atlas opens on the zone you're in, open in the list, gold,
