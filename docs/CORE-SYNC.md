@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `eb87ea8` (core PR #27 merged: TreeList even gaps, level 3 highlight; nothing to adopt)
+Last reviewed core commit: `c2e3e1d` (core PR #28 merged: TreeList pieces unsnapped; nothing to adopt)
 
 ## How to catch up
 
@@ -48,3 +48,5 @@ Last reviewed core commit: `eb87ea8` (core PR #27 merged: TreeList even gaps, le
   The harness answers GetAtlasInfo from `H.atlasInfo`.
 - Core PR #27 (`eb87ea8`): TreeList bars stop at their row and each row draws the shadow of the bar above (even gaps,
   as the Auction House's); level 3's highlight shows its whole fade. No API change; nothing to adopt.
+- Core PR #28 (`c2e3e1d`): TreeList bar pieces aren't snapped to the pixel grid (the last uneven gaps). Nothing to
+  adopt.
