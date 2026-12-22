@@ -1,6 +1,5 @@
-# BigWigs packager config. One zip, several addon folders at its root.
+# BigWigs packager config. One zip with one addon folder; the expansion packs are inside it (Packs/).
 # Source paths in move-folders are prefixed with the package-as name (packager wiki).
-# Not yet dry-run; see docs/DEV.md "Packaging".
 package-as: XpieUI-FishingForFun
 
 # Release notes written by hand for players, not the packager's changelog from the git history.
@@ -10,17 +9,6 @@ manual-changelog:
 
 move-folders:
   XpieUI-FishingForFun/XpieUI-FishingForFun: XpieUI-FishingForFun
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Classic: XpieUI-FishingForFun-Classic
-  XpieUI-FishingForFun/XpieUI-FishingForFun-BurningCrusade: XpieUI-FishingForFun-BurningCrusade
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Wrath: XpieUI-FishingForFun-Wrath
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Pandaria: XpieUI-FishingForFun-Pandaria
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Draenor: XpieUI-FishingForFun-Draenor
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Legion: XpieUI-FishingForFun-Legion
-  XpieUI-FishingForFun/XpieUI-FishingForFun-BattleForAzeroth: XpieUI-FishingForFun-BattleForAzeroth
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Shadowlands: XpieUI-FishingForFun-Shadowlands
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Dragonflight: XpieUI-FishingForFun-Dragonflight
-  XpieUI-FishingForFun/XpieUI-FishingForFun-WarWithin: XpieUI-FishingForFun-WarWithin
-  XpieUI-FishingForFun/XpieUI-FishingForFun-Midnight: XpieUI-FishingForFun-Midnight
 
 # Paths are working-copy paths from the repo root. Dotfiles are always excluded.
 ignore:

@@ -18,7 +18,7 @@
 --   trade goods (not in the expansion list); the coins aren't fish.
 return {
 	id = "wrath",
-	folder = "XpieUI-FishingForFun-Wrath",
+	folder = "XpieUI-FishingForFun/Packs/Wrath",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 113 Northrend
 	mapParents = { 113 },

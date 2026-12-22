@@ -19,7 +19,7 @@
 -- Not included on purpose: nothing. Reef Octopus and Jade Lungfish are also sold by Nam Ironpaw, but are caught.
 return {
 	id = "pandaria",
-	folder = "XpieUI-FishingForFun-Pandaria",
+	folder = "XpieUI-FishingForFun/Packs/Pandaria",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 424 Pandaria
 	mapParents = { 424 },

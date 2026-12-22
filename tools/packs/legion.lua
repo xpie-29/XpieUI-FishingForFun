@@ -23,7 +23,7 @@
 --   133741 Seabottom Squid: "Cannot be fished"; loot from the Landlocked Shark (Stunned, Angry Shark).
 return {
 	id = "legion",
-	folder = "XpieUI-FishingForFun-Legion",
+	folder = "XpieUI-FishingForFun/Packs/Legion",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 619 Broken Isles, 905 Argus
 	mapParents = { 619, 905 },

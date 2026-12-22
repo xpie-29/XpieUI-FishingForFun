@@ -25,7 +25,7 @@
 --   199346 Rotten Rimefin Tuna: a Rimefin Tuna that spoiled (after an hour), not caught.
 return {
 	id = "dragonflight",
-	folder = "XpieUI-FishingForFun-Dragonflight",
+	folder = "XpieUI-FishingForFun/Packs/Dragonflight",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 1978 Dragon Isles (The Forbidden Reach, Zaralek Cavern and Emerald Dream are under it too)
 	mapParents = { 1978 },
