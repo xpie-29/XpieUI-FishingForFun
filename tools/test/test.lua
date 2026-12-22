@@ -123,6 +123,20 @@ H.mv.swim = false; H.Step(1)
 check(none(), "not re-bound right after leaving water")
 H.Wait(1)
 check(bound("SPACE"), "re-bound after settling")
+-- Holding the key out of the water (a druid jumping across a river): never re-bound while it's down.
+H.keysDown = { SPACE = true }
+_G.IsKeyDown = function(key) return H.keysDown[key] end
+H.mv.swim = true; H.Wait(1)
+H.mv.swim = false; H.Wait(3)
+check(none(), "out of the water with Space still held: not re-bound")
+H.keysDown = {}
+H.Step(0.2)
+check(none(), "let go: not at once")
+H.Wait(1)
+check(bound("SPACE"), "re-bound once it's been let go long enough")
+H.keysDown = { SPACE = true }; H.Wait(1)
+check(bound("SPACE"), "holding the key on land while it's bound (casting) changes nothing")
+H.keysDown = {}
 
 -- 5. Leaving: 101 yd from the last cast spot ends it, closes the log, prints the summary
 H.pos.x = 130 + 101; H.Wait(1.2)
@@ -2185,6 +2199,29 @@ do
 		"its zones: Eversong, Zul'Aman, Harandar, Voidstorm, The Coiled Isle; none of Classic's")
 	check(FFF.waters[2395].packId == "midnight" and #FFF:GetZoneAreas(2395) == 6 and #FFF:GetZoneAreas(2413) == 0,
 		"Eversong's generated waters; Harandar's found by fishing")
+	-- The Collection opens on the pack of the zone you're in, as the Atlas does.
+	local function SelectedPack()
+		local selected
+		local root = { CreateRadio = function(_, text, isSelected, _, id) if isSelected(id) then selected = id end end }
+		for _, f in ipairs(H.frames) do
+			if f.menu and f.template == "WowStyle1DropdownTemplate" and f:GetParent() == XpieFFF_CollectionPage then f.menu(f, root) end
+		end
+		return selected
+	end
+	H.map = 2395
+	XpieFFF_DB.settings.journal.page = "collection"
+	FFF:ShowJournal()
+	check(SelectedPack() == "midnight", "in Eversong Woods the Collection opens on Midnight: " .. tostring(SelectedPack()))
+	FFF:HideJournal()
+	H.map = 37
+	FFF:ShowJournal()
+	check(SelectedPack() == "classic", "in Elwynn Forest, on Classic")
+	FFF:HideJournal()
+	H.map = 99999
+	FFF:ShowJournal()
+	check(SelectedPack() == "classic", "somewhere no pack lists: the last pack stays")
+	FFF:HideJournal()
+	H.map = 37
 end
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

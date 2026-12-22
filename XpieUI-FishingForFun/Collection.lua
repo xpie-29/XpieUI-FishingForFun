@@ -787,6 +787,12 @@ local function CreatePage(parent)
 	page:SetScript("OnShow", function()
 		FFF:ScanTackle()
 		FFF:ScanRecipes()
+		-- The pack of the zone you're in, as the Atlas picks it (a fish's card, opened after, picks its own).
+		local here = FFF:GetPlayerZone()
+		local herePack = here and FFF:GetZonePack(here)
+		if herePack and herePack ~= state.pack then
+			state.pack, state.group = herePack, "all"
+		end
 		Refresh()
 		C_Timer.After(0, Refresh)
 	end)
