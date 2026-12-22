@@ -13,9 +13,12 @@ against current docs before you build on it. Don't guess.
   Auctionator. Nothing had been built for it.
 - **Now: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7), on branch
   `atlas-tab`. Jeremy: it's the last Fishing For Fun feature before more packs (Phase 5). Order:
-  1. Fishing For Fun data: catch position (schema 6), visited zones and found areas with backfill, `Waters.lua`
-     format, AreaTable candidates, the `/fff atlas mark|export` dev helper (so Jeremy can place pins early).
-  2. Core PR (Orca worktree of XpieUI-Core): `TreeList`, `MapView`, and `ProfessionTab` for two tabs of ours.
+  1. **Done** (`c55738f`, `33abe98`): catch position (schema 6), visited zones and found areas with backfill,
+     `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Jeremy's zone
+     checklist `docs/Atlas-Classic-Review.md` (52 zones). Needs **core PR #21** (`Map` 2, harness fakes; Orca
+     worktree `C:\Users\xanec\orca\workspaces\XpieUI-Core\atlas-pieces`, branch `xpie-29/atlas-pieces`):
+     merge it before testing in game. Run the tests with `XPIEUI_CORE` set to that worktree until then.
+  2. A second core PR: `TreeList`, `MapView`, and `ProfessionTab` for two tabs of ours.
   3. The Atlas page, tests (§6), then screenshot rounds with Jeremy.
 - **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
