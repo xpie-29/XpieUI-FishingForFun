@@ -6,7 +6,6 @@
 ## Dependencies: XpieUI-Core
 ## SavedVariables: XpieFFF_DB
 ## SavedVariablesPerCharacter: XpieFFF_CharDB
-## OptionalDeps: Auctionator
 
 Locales\Locales.lua
 Locales\enUS.lua

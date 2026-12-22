@@ -6,17 +6,12 @@ against current docs before you build on it. Don't guess.
 
 ## Where we are (2026-12-22, read this first in a new session)
 
-- **Branch:** `phase-3b-ranks`, which is **PR #14** (draft). It holds Phase 3b: ranks, titles, the Trophies page,
-  the log's title and "+N XP" popup, the toast movers, and the "Trophies, ranks and titles" switch in Options.
-  Everything is committed and pushed; 501 checks pass (`luajit tools/test/test.lua XpieUI-FishingForFun`).
-- **Waiting on:** Jeremy's in-game screenshot of round 3 of the Legendary trophy row (after `4a9365e`; the name,
-  weight size, gold date color and XP were approved there):
-  - the row 69 tall, for a two-line name, with 10 padding above and below; icon, text and shield centered;
-  - the zone a size up (11, `GameFontHighlightSmall2`; the old "outline" font was really the plain small one),
-    the date its own line a size down (9, `GameFontNormalTiny`, gold), 3 under the zone;
-  - the weight and "lb" 4 lower, into the middle of the shield's dark part.
-- **Then:** if it looks right, ask Jeremy to merge PR #14 (`gh pr ready 14`, then `gh pr merge 14 --merge`), and
-  start the next phase on a new branch (Phase 4 in §8, unless Jeremy says otherwise).
+- **Phase 3b is merged** (PR #14, 2026-12-22): ranks, titles, the Trophies page (Legendary trophy rows approved in
+  game), the log's rank bar and "+N XP", the toast movers, the "Trophies, ranks and titles" switch. 501 checks pass
+  (`luajit tools/test/test.lua XpieUI-FishingForFun`).
+- **Phase 4 (Extras) is removed from scope** (Jeremy, 2026-12-22): no events reminder, no catch value or
+  Auctionator. Nothing had been built for it.
+- **Next:** Phase 5 (more packs, §8) or Phase 6 (publish polish); ask Jeremy which.
 - **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
@@ -62,18 +57,11 @@ no hardcoded personal paths, an options panel, and localization-ready strings (`
 7. **Ranks and titles**: real-world-style angler ranks and Legendary-based titles. Full spec in §10.
    Keep names and thresholds in a single editable data table.
 
-### Could
-8. **Upcoming fishing events** reminder, **in the journal only** (never in the session log).
-   Surface existing retail events with countdowns: Stranglethorn Fishing Extravaganza, Kalu'ak Fishing
-   Derby, Hallowfall Fishing Derby, Midnight's Abyss Anglers, and others you find.
-   **VERIFY** each event's schedule and whether `C_Calendar` exposes it. Prefer calendar data over
-   hardcoded schedules.
-9. **Catch value** through Auctionator (optional; see D1). Gold per hour in the session log, value per fish.
-   Without Auctionator, these elements are hidden and layouts reflow.
-
 ### Out of scope
 Daily bounties, made-up "feeding frenzies", and anything social or multiplayer. That includes chat
 announcements of any kind, even in your own chat window (removed 2026-12-21).
+Also removed by Jeremy (2026-12-22): the **fishing events reminder** in the journal, and **catch value** (value
+per fish, gold per hour, Auctionator prices). No Auctionator dependency of any kind.
 
 ---
 
@@ -189,8 +177,7 @@ same key to reel in. Normal bindings come back when fishing ends.
 **Phase 3 – The game layer**
 - Weight formula, specimen tiers (with native-water Legendary), ranks and titles (placeholder names).
 
-**Phase 4 – Extras**
-- Events reminder in the journal, Auctionator value (per D1).
+**Phase 4 – Extras: removed from scope** (Jeremy, 2026-12-22; see §2 "Out of scope"). The numbering stays.
 
 **Phase 5 – More packs**
 - One expansion at a time. Midnight is a strong second pack (see D2).
@@ -204,12 +191,8 @@ Work on a branch per phase and open a PR for Jeremy to review. Keep commits smal
 
 ## 9. Open decisions for Jeremy
 
-- **D1 – Auctionator: DECIDED.** Optional dependency (`## OptionalDeps: Auctionator`). Auctionator is required
-  only for features that show current fish monetary value (catch value, gold/hour, value columns). The addon must
-  stay **fully functional without it**: money lines and columns are hidden, and layouts **reflow** to close the gap,
-  with no blank spaces, zeros or "N/A". Price lookups go through `Auctionator.API.v1.GetAuctionPriceByItemID`
-  behind a single helper (e.g. `FFF.Price:Get(itemID)` returning nil when unavailable). Every money UI element
-  checks that helper. Build layouts so value rows are optional from the start, not retrofitted.
+- **D1 – Auctionator: WITHDRAWN** (Jeremy, 2026-12-22). Catch value is out of scope, so there is no Auctionator
+  dependency, optional or otherwise.
 - **D2 – Native systems: DECIDED.** Our systems run **beside** Blizzard's, never over them. Never override,
   replace, hide, restyle or compete with a built-in system: Midnight's Anglin' Score and fishing journal, the native
   Fishing Journal, achievements, or titles. Our weights, specimens and ranks are our own layer. Don't reuse names of
