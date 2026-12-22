@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `1e085e9` (core PR #16 merged: `Notify` v4 movable toasts, adopted by Fishing For Fun PR #14 for Settings > Fishing Journal > Toasts)
+Last reviewed core commit: `2844132` (core PR #17 merged: toast movers drawn from the toasts' art, closing Options locks; no Fishing For Fun change needed)
 
 ## How to catch up
 
