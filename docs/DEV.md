@@ -80,10 +80,17 @@ installed XpieUI addons and `/xui debug` turns debug output on for all of them. 
 
 ## Packaging
 
-`.pkgmeta` targets the BigWigs packager. It builds one zip with both addon folders at its root
-(`move-folders`) and leaves out `docs`, `tools`, `references` and `CLAUDE.md`.
+`.pkgmeta` targets the BigWigs packager. It builds one zip with the main addon and the eleven packs at its root
+(`move-folders`) and leaves out `docs`, `tools`, `references`, `CLAUDE.md` and the Atlas dev helpers
+(`AtlasDev.lua`, `AtlasDevNames.lua`; the TOC's `#@do-not-package@` block also drops them from the load list).
 
-It has **not been dry-run**. It was checked against the packager's `release.sh` source (2026-12-20):
+**Dry-run 2026-12-22** (packager master, on a clean clone of main, `release.sh -d -z -t <clone> -r <out>`; Git Bash
+has no `zip`, so `-z`): "Packaging complete", all twelve folders (the main addon and eleven packs) at the root, game version 12.1.7, the TOC's
+dev block stripped, files written with CRLF. With no tag, the version is the commit hash. Release notes are the
+hand-written `CHANGELOG.md` (`manual-changelog`): without it the packager writes one from the whole git history.
+Add a section to it for every release.
+
+It was first checked against the packager's `release.sh` source (2026-12-20):
 - The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
 - Moving `XpieUI-FishingForFun/XpieUI-FishingForFun` up into its own parent is guarded:
   the source isn't deleted before the move.
@@ -199,7 +206,7 @@ gamepad only, range 10 yd), so fishing mode raises it to 3 and 30 yd and restore
 - **Weights and records:** see `docs/WEIGHTS.md`. `XpieFFF_DB.records[itemID]` keeps the species best (weight,
   date, zone, character) and the best per zone. Records, the collection and learned data are account-wide.
   Nothing is announced in chat: new fish and personal bests show in the collection and the tooltips only
-  (Jeremy, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
+  (Xpie, 2026-12-21). Saved data from before (schema 1) loses its old announce settings.
 - **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`: personal best,
   weight range and times caught, on pack fish and on any fish you've caught. No real-world dates or addon title.
 - **Spots** (`XpieFFF_DB.spots`): every catch counts toward its zone + subzone, forever and account-wide. The
@@ -528,7 +535,7 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    - Untick Lock again and close Options: the pictures go (closing Options locks them).
 8. Title rows look like the achievement window's: as tall, the icon top left, the shield top right at the
    window's size with the date under it. Hovering one lights its edge yellow.
-   Legendary trophies (`/fff debug trophies`) follow Jeremy's row v2 (docs/Legendary trophy row v2 – draft.png):
+   Legendary trophies (`/fff debug trophies`) follow Xpie's row v2 (docs/Legendary trophy row v2 – draft.png):
    62 tall, 7 in view; the icon ring left; the name without "Raw" (two lines at most, then "...") and the zone
    and the date centered together, the date on its own line under the zone; the shield on the right, as tall as the
    row allows, with the weight (never more than 4 characters: 2.49, 34.7, 118) and "lb" under it, both inside its
@@ -633,7 +640,7 @@ restart**. Each is built like Midnight: `luajit tools/build-pack.lua <pack>` and
 `luajit tools/atlas-candidates.lua <pack> waters`. Every pack's fish were drafted from the client tables and checked
 against warcraft.wiki.gg item pages; zones marked `-- zones unconfirmed` in `tools/packs/<pack>.lua` want a look.
 
-- The AddOns list shows all twelve packs; the Collection's pack dropdown lists them in release order, under the
+- The AddOns list shows all eleven packs (Classic covers Cataclysm too); the Collection's pack dropdown lists them in release order, under the
   game's own expansion names. Long ones ("Wrath of the Lich King", "Warlords of Draenor") must fit the dropdown.
 - In one zone of each expansion you can reach: the Collection and Atlas open on that expansion, the skill bar shows
   its Fishing skill, a catch lands in its pack and puts a pin on the Atlas.

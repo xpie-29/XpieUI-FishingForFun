@@ -4,7 +4,7 @@ Handoff from the Fishing For Fun project to the family core addon. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (README only, 2026-12-21). Fishing For Fun repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-FishingForFun` (branch `phase-2-classic-journal`; the files named
 below are in `XpieUI-FishingForFun/` and `tools/`). Nothing has moved yet: Fishing For Fun keeps working on
-its own until the core ships what it needs. Jeremy's decisions are at the end.
+its own until the core ships what it needs. Xpie's decisions are at the end.
 
 ## What the core is for
 
@@ -114,7 +114,7 @@ Checked against the 12.1.7 UI source (`Blizzard_Settings_Shared`: `Blizzard_Sett
 - **No tabs inside a page.** A vertical-layout page is one list: section headers
   (`CreateSettingsListSectionHeaderInitializer`), checkboxes, sliders, dropdowns, buttons, top to bottom.
   Tabs would need a canvas page (`RegisterCanvasLayoutCategory`: any frame we build), i.e. custom UI, which
-  Jeremy doesn't want.
+  Xpie doesn't want.
 - So the layout is pages for the big parts and headers within a page:
 
 ```
@@ -130,7 +130,7 @@ Options > AddOns
 Fishing For Fun already builds the inner three pages this way today (as subcategories of its own top-level
 category); moving under XpieUI means its top page becomes a subcategory of the core's.
 
-## Decisions (Jeremy, 2026-12-21)
+## Decisions (Xpie, 2026-12-21)
 
 1. **The core is required.** Every family addon lists `## Dependencies: XpieUI-Core`; CurseForge installs it
    automatically. No fallback copies in the addons.

@@ -1,4 +1,4 @@
--- Specimen tiers: Jeremy's tuning spec, docs/Specimen-Tier-Tuning.md (section numbers below are its).
+-- Specimen tiers: Xpie's tuning spec, docs/Specimen-Tier-Tuning.md (section numbers below are its).
 --
 -- The game decides which fish bites; we roll its tier (1 Common .. 5 Legendary, the game's item quality
 -- ladder), then its weight inside that tier's band of the species' range, so a better tier is always a

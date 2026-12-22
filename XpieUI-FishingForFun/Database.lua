@@ -57,7 +57,7 @@ local ACCOUNT_MIGRATIONS = {
 		end
 	end,
 	-- 4: specimen tiers moved to the tuning system (docs/Specimen-Tier-Tuning.md). Tiers, citations and
-	-- Legendaries from the by-weight playtest are cleared once (Jeremy); weights and personal bests stay.
+	-- Legendaries from the by-weight playtest are cleared once (Xpie); weights and personal bests stay.
 	[4] = function(db)
 		for _, rec in pairs(db.records or {}) do
 			rec.tier, rec.cites, rec.legends, rec.specimens = nil, nil, nil, nil

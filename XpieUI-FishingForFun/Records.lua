@@ -21,7 +21,7 @@
 -- before weights existed still count in collection. Tiers, citations and Legendaries count from
 -- Phase 3 on (a fresh start: older catches have no tier).
 --
--- The game's loot toast (Jeremy): a fish new to the journal, a new personal best (any tier), and any
+-- The game's loot toast (Xpie): a fish new to the journal, a new personal best (any tier), and any
 -- Epic or Legendary specimen, personal best or not. An Epic new best is one toast saying both.
 --
 -- Fires:

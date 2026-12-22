@@ -6,11 +6,11 @@
 --     An area's key is "a<areaID>", or "n<index>" for a water with no subzone of its own (named by us, via L).
 --     x, y, r are optional: an area without them is found by subzone name only, and its pin goes where you
 --     first caught a fish there.
---   A subzone the pack doesn't list becomes an area of its own when you catch a fish in it (Jeremy, 2026-12-22:
+--   A subzone the pack doesn't list becomes an area of its own when you catch a fish in it (Xpie, 2026-12-22:
 --   the pack lists the waters the game names; the rest the player finds by fishing). Its key is "s<subzone>",
 --   the game's subzone text (some, like Undercity's Canals, have no AreaTable entry).
 --   A catch with no subzone at all (a river away from any town, say) counts toward the zone's "Open waters", key "o"
---   (Jeremy, 2026-12-22), with its pin where you first caught a fish there.
+--   (Xpie, 2026-12-22), with its pin where you first caught a fish there.
 --
 --   XpieFFF_DB.atlas = {
 --     visited = { [zoneMapID] = time },               entering the zone (it must be in an installed pack)

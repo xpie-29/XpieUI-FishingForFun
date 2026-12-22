@@ -1,10 +1,10 @@
--- The Trophies page (docs/Trophies-Page-Handoff.md, Jeremy's design): the Collection page's fourth category.
+-- The Trophies page (docs/Trophies-Page-Handoff.md, Xpie's design): the Collection page's fourth category.
 -- Same page as the other categories (expansion dropdown, skill bar, the same two insets); in them:
 --   left   Legendary Trophies: the selected expansion's species with a Legendary, each its best, newest first
 --   right  your Fishing Rank (account-wide; a big reputation-style bar, total XP toward the next rank) and the titles,
 --          earned or not: the expansion's Specialists and the Unsinkable, plus the account-wide capstones
 -- Rows are the game's achievement rows (XpieUI: Core AchievementStyle); everything else is the Collection
--- page's own look (Jeremy, 2026-12-22: no achievement-window frames).
+-- page's own look (Xpie, 2026-12-22: no achievement-window frames).
 --
 -- Data functions are plain Lua (the tests read them); FFF.CreateTrophiesView builds the two insets.
 local _, ns = ...
@@ -22,21 +22,21 @@ local L = ns.L
 local CAPSTONE_ICONS = { leviathan = 132107, talltales = 133892, unsinkable = 4620674 }
 FFF.TROPHIES_ICON = 311945 -- the 7th Place Fishing Trophy's icon (item 67408), for the category button
 local LIST_WIDTH = 274
-local ROW_HEIGHT, ROW_GAP = 84, 4 -- the achievement window's row height (Jeremy: its layout over ours)
+local ROW_HEIGHT, ROW_GAP = 84, 4 -- the achievement window's row height (Xpie: its layout over ours)
 -- Legendary trophy rows (docs/Legendary trophy row v2 – draft.png): the core's compact badge row (its height: TROPHY_HEIGHT below), so 6
 -- show in the sidebar. The shield 48 wide (its 63 x 56 shape) on top of the 56 badge, the date under it.
--- Jeremy (in game): the shield as big as the row allows (its 63 x 56 shape at 56 wide), the weight and "lb" in its
+-- Xpie (in game): the shield as big as the row allows (its 63 x 56 shape at 56 wide), the weight and "lb" in its
 -- dark middle, the date under the zone. The game puts a shield's points in a box centered 0.485 across and 0.44 down
 -- its art (AchievementTemplate's Shield.Points); the weight and "lb" are centered there together.
--- Jeremy (in game, round 3): tall enough for a two-line name, then the zone a size up (11), then the date a size
+-- Xpie (in game, round 3): tall enough for a two-line name, then the zone a size up (11), then the date a size
 -- down (9), the same padding above and below; the icon, the text and the shield all centered on the row; the weight
 -- 4 lower, into the middle of the shield's dark part (measured: it sat 9-10 screen pixels, ~4 units, high).
 local TROPHY_PAD, TROPHY_NAME_GAP, TROPHY_DATE_GAP = 10, 2, 3
 local TROPHY_HEIGHT = TROPHY_PAD + 2 * 12 + TROPHY_NAME_GAP + 11 + TROPHY_DATE_GAP + 9 + TROPHY_PAD -- 69
 local TROPHY_SHIELD_W, TROPHY_SHIELD_H = 56, 50
 local TROPHY_POINTS_X = math.floor((0.485 - 0.5) * TROPHY_SHIELD_W + 0.5)   -- -1
-local TROPHY_POINTS_Y = math.floor((0.5 - 0.44) * TROPHY_SHIELD_H + 0.5) - 4 -- 3, then 4 lower (Jeremy)
-local TROPHY_WEIGHT_H, TROPHY_UNIT_H = 8, 8                                  -- both GameFontNormalTiny2 (Jeremy)
+local TROPHY_POINTS_Y = math.floor((0.5 - 0.44) * TROPHY_SHIELD_H + 0.5) - 4 -- 3, then 4 lower (Xpie)
+local TROPHY_WEIGHT_H, TROPHY_UNIT_H = 8, 8                                  -- both GameFontNormalTiny2 (Xpie)
 
 -- A trophy's weight in its shield: never more than 4 characters (2.49, 9.92, 34.7, 118); the tooltip has it all.
 function FFF.FormatTrophyWeight(lb)
@@ -64,7 +64,7 @@ end
 ---------------------------------------------------------------------------
 
 -- The Fishing Rank: { name, value, max, text, line, top }: total XP toward the next rank, the same numbers as the
--- log's rank bar, its tooltip and /fff (Jeremy: XP is shown one way everywhere).
+-- log's rank bar, its tooltip and /fff (Xpie: XP is shown one way everywhere).
 local GATE_LINES = { cited = L["%d species cited (%d)"], epic = L["%d at Epic (%d)"], legendary = L["%d Legendary (%d)"] }
 function FFF:GetRankPageInfo(progress)
 	progress = progress or self:GetRankProgress()
@@ -173,7 +173,7 @@ function FFF:GetTrophies(packId)
 	return list
 end
 
--- `/fff debug trophies` (Jeremy, to see the list before a real Legendary): a few made-up trophies of the
+-- `/fff debug trophies` (Xpie, to see the list before a real Legendary): a few made-up trophies of the
 -- expansion's fish, at the top of their weight range in one of their waters. Shown only; nothing is saved.
 FFF.PREVIEW_TROPHIES = 4
 function FFF:GetPreviewTrophies(packId)

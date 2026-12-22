@@ -1,6 +1,6 @@
 # XpieUI – Fishing For Fun: Build Handoff
 
-Planning handoff for Claude Code. Written 2026-12-20 from a planning session with Jeremy.
+Planning handoff for Claude Code. Written 2026-12-20 from a planning session with Xpie.
 Read this whole file before writing code. Anything marked **VERIFY** must be checked in-game or
 against current docs before you build on it. Don't guess.
 
@@ -9,24 +9,24 @@ against current docs before you build on it. Don't guess.
 - **Phase 3b is merged** (PR #14, 2026-12-22): ranks, titles, the Trophies page (Legendary trophy rows approved in
   game), the log's rank bar and "+N XP", the toast movers, the "Trophies, ranks and titles" switch. 501 checks pass
   (`luajit tools/test/test.lua XpieUI-FishingForFun`).
-- **Phase 4 (Extras) is removed from scope** (Jeremy, 2026-12-22): no events reminder, no catch value or
+- **Phase 4 (Extras) is removed from scope** (Xpie, 2026-12-22): no events reminder, no catch value or
   Auctionator. Nothing had been built for it.
-- **Next: more packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Jeremy).
-  - **Midnight** (first, Jeremy's pick; then the rest in release order): branch `midnight-pack`. 37 fish from the
+- **Next: more packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Xpie).
+  - **Midnight** (first, Xpie's pick; then the rest in release order): branch `midnight-pack`. 37 fish from the
     client tables (20 launch fish; 17 from The Coiled Isle, 12.1.0), zones from wow-professions.com and
     warcraft.wiki.gg (sources in `tools/packs/midnight.lua`). Waters generated (12). Tests: section 42. In-game
     test: DEV.md "In-game test (Midnight pack)". Map check done: Zul'Aman 2437, outside Silvermoon 2395.
-  - **The other nine** (Jeremy, 2026-12-22, during server maintenance): branch `more-packs`, stacked on
+  - **The other nine** (Xpie, 2026-12-22, during server maintenance): branch `more-packs`, stacked on
     `midnight-pack`. The Burning Crusade to The War Within, each named with the game's `EXPANSION_NAMEn`. Fish
     drafted from the client tables, zones from warcraft.wiki.gg item pages (sources and what was left out, and why,
-    in each `tools/packs/<pack>.lua`). Tests: section 43 (all twelve). In-game test: DEV.md "In-game test (expansion
+    in each `tools/packs/<pack>.lua`). Tests: section 43 (all eleven packs). In-game test: DEV.md "In-game test (expansion
     packs)".
 - **Done: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7). PR #16 merged
   (`e5008f5`, 2026-12-22) after every in-game check passed (DEV.md "In-game test (Atlas page)"), with the map
   coordinates (core PR #30) checked against the world map. A new pack needs its `Waters.lua`:
   `luajit tools/atlas-candidates.lua <pack> waters` (the folder comes from the pack source, as for build-pack). Its history:
   1. **Done** (`c55738f`, `33abe98`): catch position (schema 6), visited zones and found areas with backfill,
-     `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Jeremy's zone
+     `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Xpie's zone
      checklist `docs/Atlas-Classic-Review.md` (52 zones). Core PR #21 (`Map` 2, harness fakes) is **merged** (`2274022`; Orca
      worktree `C:\Users\xanec\orca\workspaces\XpieUI-Core\atlas-pieces`, branch `xpie-29/atlas-pieces`):
      the local core checkout must be pulled to it before testing in game or running the tests.
@@ -38,7 +38,7 @@ against current docs before you build on it. Don't guess.
      pieces with even gaps, the map at 674 x 449. Still to check in game: a zone not visited, a zone with mapped
      fishing areas (found and not found), the pins and atlas art (ring, check, lock, player mark), zoom and drag, the
      fish row's border art. Then merge PR #16. Test steps: DEV.md "In-game test (Atlas page)".
-  4. **Fishing areas, the hybrid** (Jeremy, 2026-12-22, Atlas-Tab-Handoff.md §3.1): `Waters.lua` is generated
+  4. **Fishing areas, the hybrid** (Xpie, 2026-12-22, Atlas-Tab-Handoff.md §3.1): `Waters.lua` is generated
      from the client tables (129 water-named subzones in 41 zones); any other subzone you catch fish in is added
      as your own (Undercity's Canals has no AreaTable entry at all); pins go at the first catch. No zone needs
      hand review to ship.
@@ -47,7 +47,7 @@ against current docs before you build on it. Don't guess.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
 - **Lesson from this phase:** for an in-game layout change, measure the game's own template geometry before
-  changing anything, make one measured change per round, and never enlarge text Jeremy asked to fit.
+  changing anything, make one measured change per round, and never enlarge text Xpie asked to fit.
 
 Update or remove this section when the state changes.
 
@@ -55,13 +55,13 @@ Update or remove this section when the state changes.
 
 ## 1. What we're building
 
-A **retail WoW fishing addon**, for Jeremy's own use first and probably published on CurseForge later.
+A **retail WoW fishing addon**, for Xpie's own use first and probably published on CurseForge later.
 It turns fishing into a personal collection-and-records game, plus one-key fishing.
 
 - Inspired by *The Fishing Log* (WoW: Forever) and the one-key flow in *Forever Fishing* (WoW: Forever).
 - It is **not** a port or clone of either. Both are "All Rights Reserved": use them only as behavior
   references. Never copy their code, art, names or formulas into this repo.
-- Look and feel follow **Jeremy's own vision**. Build clean, skinnable placeholder UI and leave the final
+- Look and feel follow **Xpie's own vision**. Build clean, skinnable placeholder UI and leave the final
   aesthetics to him. Don't commit to a visual style on your own.
 - **Solo only.** No competitions, tournaments, leaderboards, realm sharing or addon messaging.
 
@@ -91,7 +91,7 @@ no hardcoded personal paths, an options panel, and localization-ready strings (`
 ### Out of scope
 Daily bounties, made-up "feeding frenzies", and anything social or multiplayer. That includes chat
 announcements of any kind, even in your own chat window (removed 2026-12-21).
-Also removed by Jeremy (2026-12-22): the **fishing events reminder** in the journal, and **catch value** (value
+Also removed by Xpie (2026-12-22): the **fishing events reminder** in the journal, and **catch value** (value
 per fish, gold per hour, Auctionator prices). No Auctionator dependency of any kind.
 
 ---
@@ -192,14 +192,14 @@ same key to reel in. Normal bindings come back when fishing ends.
 **Phase 0 – Scaffolding**
 - Repo layout above, TOCs, `.pkgmeta`, `.gitignore` (already ignores `references/`).
 - Dev loop: directory junctions from the repo addon folders into `_retail_/Interface/AddOns`
-  (e.g. `mklink /J`). Document it in `docs/DEV.md`. Don't hardcode Jeremy's install path in code.
+  (e.g. `mklink /J`). Document it in `docs/DEV.md`. Don't hardcode Xpie's install path in code.
 - Slash commands: `/fff` (help), `/fff log`, `/fff journal`, `/fff export`.
 
 **Phase 1 – The core loop**
 - Catch detection → session model → SavedVariables.
 - One-key cast and reel.
 - A rough session log window.
-- ✅ Done when Jeremy can fish with one key and see a live log that survives `/reload`.
+- ✅ Done when Xpie can fish with one key and see a live log that survives `/reload`.
 
 **Phase 2 – First data pack and journal**
 - `tools/` script plus Classic (Vanilla + Cata) pack.
@@ -208,7 +208,7 @@ same key to reel in. Normal bindings come back when fishing ends.
 **Phase 3 – The game layer**
 - Weight formula, specimen tiers (with native-water Legendary), ranks and titles (placeholder names).
 
-**Phase 4 – Extras: removed from scope** (Jeremy, 2026-12-22; see §2 "Out of scope"). The numbering stays.
+**Phase 4 – Extras: removed from scope** (Xpie, 2026-12-22; see §2 "Out of scope"). The numbering stays.
 
 **Phase 5 – More packs**
 - One expansion at a time. Midnight is a strong second pack (see D2).
@@ -216,13 +216,13 @@ same key to reel in. Normal bindings come back when fishing ends.
 **Phase 6 – Publish polish**
 - Options panel, localization, edge cases, CurseForge page. Check the name (see D4).
 
-Work on a branch per phase and open a PR for Jeremy to review. Keep commits small.
+Work on a branch per phase and open a PR for Xpie to review. Keep commits small.
 
 ---
 
-## 9. Open decisions for Jeremy
+## 9. Open decisions for Xpie
 
-- **D1 – Auctionator: WITHDRAWN** (Jeremy, 2026-12-22). Catch value is out of scope, so there is no Auctionator
+- **D1 – Auctionator: WITHDRAWN** (Xpie, 2026-12-22). Catch value is out of scope, so there is no Auctionator
   dependency, optional or otherwise.
 - **D2 – Native systems: DECIDED.** Our systems run **beside** Blizzard's, never over them. Never override,
   replace, hide, restyle or compete with a built-in system: Midnight's Anglin' Score and fishing journal, the native
@@ -263,22 +263,22 @@ Track citations per species, plus the best tier per species.
 | Grand Angler | 30 species cited, 12 species at Epic, 3 Legendaries of different species |
 
 - Thresholds are **starting values**: tune them in playtesting. Keep them in one data table.
-- "Master Angler I–III" was renamed **Trophy Angler I–III** (Jeremy, 2026-12-21): too close to the game's
+- "Master Angler I–III" was renamed **Trophy Angler I–III** (Xpie, 2026-12-21): too close to the game's
   "Grand Master Angler" title and "Master Angler of Azeroth" achievement (D2). The other names have no match in
   12.1.7's CharTitles or Achievement tables.
 - Junk items never count.
 - The journal shows progress toward the next rank ("12 / 15 species, 2 / 3 Epic").
 - **Built (phase 3b, `Ranks.lua`):**
-  - **Thresholds: `docs/Rank-XP-Tuning.md`** (Jeremy) replaces the ladder above: XP from every fish plus light
+  - **Thresholds: `docs/Rank-XP-Tuning.md`** (Xpie) replaces the ladder above: XP from every fish plus light
     gates, paced for Grand Angler at about 100 hours at 170-200 catches an hour. One table, `FFF.RANK_TUNING`.
-  - Where they show (Jeremy): a reputation-style rank bar fixed at the bottom of the fishing log, filled with XP
+  - Where they show (Xpie): a reputation-style rank bar fixed at the bottom of the fishing log, filled with XP
     toward the next rank (hover: the next rank, the XP and its gates); "Title: <Fish> Specialist" in that fish's
     tooltip; the Trophies page (`docs/Trophies-Page-Handoff.md`), the Collection page's fourth category, drawn like the game's
     achievement window: rank, titles and Legendary trophies.
-  - Reaching a rank (event `RANK_UP`) or title: the game's achievement popup (Jeremy), through XpieUI: Core
+  - Reaching a rank (event `RANK_UP`) or title: the game's achievement popup (Xpie), through XpieUI: Core
     `Notify.AchievementToast`, with no points and nothing to click through to. Sounds: the profession fanfare; the
     Legendary loot sound for the Legendary capstones. Only from a catch: login catches up quietly.
-  - Specialist titles drop a leading "Raw " in English (Jeremy): "Sagefish Specialist".
+  - Specialist titles drop a leading "Raw " in English (Xpie): "Sagefish Specialist".
 
 ### Titles
 **Depth: "[Fish] Specialist"**: 10 citations of the same species. One title per species.
@@ -296,11 +296,11 @@ titles and achievements (D2) and rename on any collision.
 ### Specimen tiers (decided 2026-12-21)
 - A catch's tier comes **from its weight** (see `docs/WEIGHTS.md`), not a separate roll.
 - **Fresh start**: tiers, citations and ranks count from Phase 3 on; older catches have no tier.
-- The **game's own loot toast** (Jeremy, through XpieUI: Core's `Notify.ItemToast`) for: a fish new to the
+- The **game's own loot toast** (Xpie, through XpieUI: Core's `Notify.ItemToast`) for: a fish new to the
   journal, every new personal best whatever its tier, and every Epic or Legendary specimen even when it isn't a
   personal best (an Epic new best is one toast saying both).
-- A rank or title reached gets **a bigger, more elaborate toast** than those (Jeremy; Phase 3b).
-- Odds: Jeremy's tuning spec, `docs/Specimen-Tier-Tuning.md` (per-hour rates, zone weights, pity).
+- A rank or title reached gets **a bigger, more elaborate toast** than those (Xpie; Phase 3b).
+- Odds: Xpie's tuning spec, `docs/Specimen-Tier-Tuning.md` (per-hour rates, zone weights, pity).
 
 ### Specimen pacing targets (tune in Phase 3)
 Superseded by `docs/Specimen-Tier-Tuning.md`: at least 6 Rares, 3 Epics and 1 Legendary per hour of active fishing.

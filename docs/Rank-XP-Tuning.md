@@ -1,9 +1,9 @@
 # XpieUI: Fishing For Fun — Rank XP Tuning
 
-**Status:** v1 spec, 2026-12-21 · **Owner:** Jeremy · **For:** Claude Code
+**Status:** v1 spec, 2026-12-21 · **Owner:** Xpie · **For:** Claude Code
 **Replaces:** the rank ladder thresholds in `docs/HANDOFF.md` §10. The titles, citations, toasts and account-wide rank all stay as they are.
 
-## Goal (Jeremy)
+## Goal (Xpie)
 
 An angler fishing actively for **100 hours** at **170–200 catches per hour** reaches the **highest rank (Grand Angler) by the end of those 100 hours**. Earlier ranks come along the way, quickly at first and then more slowly.
 

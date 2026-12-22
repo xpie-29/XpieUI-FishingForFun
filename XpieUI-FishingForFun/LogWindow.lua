@@ -42,14 +42,14 @@ local GRAY = "|cff999999"
 local Window = XpieUI:Lib("Window", 1)
 local StatsList = XpieUI:Lib("StatsList", 1)
 local StandingBar = XpieUI:Lib("StandingBar", 1)
--- The rank bar (Jeremy): fixed at the bottom of the log, under the list, no header. The game's reputation
+-- The rank bar (Xpie): fixed at the bottom of the log, under the list, no header. The game's reputation
 -- bar look; it fills with your XP toward the next rank's total, and hovering shows that rank, the XP and its
 -- gates (Ranks.lua).
 local RANK_BAR_LEFT, RANK_BAR_RIGHT, RANK_BAR_BOTTOM = 10, 22, 6 -- right: clear of the resize grip
 local RANK_BAR_SPACE = RANK_BAR_BOTTOM + 17 + 4                     -- the list's inset ends this far up
--- Your title (Jeremy): over the rank bar, with room to breathe, a gold flourish under it (the Mythic+ rank
+-- Your title (Xpie): over the rank bar, with room to breathe, a gold flourish under it (the Mythic+ rank
 -- line's divider). Only there once you have one; the list gives up the room.
--- Jeremy (in game): a smaller font, two lines when it doesn't fit the log's width, and a plain line under it,
+-- Xpie (in game): a smaller font, two lines when it doesn't fit the log's width, and a plain line under it,
 -- the one the game draws under an Options page's title.
 local TITLE_LINE = 15        -- GameFontNormalMed2 is 14
 local TITLE_SPACE = 10 + 1 + 5 + 8 -- rank bar gap, divider, gap to the text, room above it (plus the lines)
@@ -371,7 +371,7 @@ local function UpdateRankBar()
 	frame.rankBar:SetText(FFF:GetRankBarText(progress))
 end
 
--- "+N XP" over the middle of the rank bar after a catch (Jeremy): fades in, stays a moment, fades out. Another
+-- "+N XP" over the middle of the rank bar after a catch (Xpie): fades in, stays a moment, fades out. Another
 -- catch while it shows adds to it and starts it over. Not in chat.
 local XP_FADE_IN, XP_HOLD, XP_FADE_OUT = 0.25, 1.5, 0.75
 local function XPPopupOnUpdate(popup, elapsed)

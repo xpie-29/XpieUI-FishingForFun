@@ -393,7 +393,7 @@ FFF = Load()
 check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 6,
 	"old announce settings cleared")
 check(FFF:GetRecord(6303).best.w == 0.84, "and nothing else touched")
--- Schema 4: the by-weight playtest's tiers are cleared once (Jeremy); weights and bests stay.
+-- Schema 4: the by-weight playtest's tiers are cleared once (Xpie); weights and bests stay.
 do
 	local rec = XpieFFF_DB.records[6303]
 	rec.tier, rec.cites, rec.legends = 4, 2, { [37] = 1 }
@@ -1637,7 +1637,7 @@ do
 		[6303] = { zones = {}, cites = 3, tier = 5, legends = { [37] = 1 }, specimens = { [5] = { w = 1.1, t = 500, map = 37 } } },
 		[6289] = { zones = {}, cites = 7, tier = 4, specimens = { [4] = { w = 0.9, t = 400 } } },
 	}
-	-- A trophy's weight in its shield: at most 4 characters (Jeremy's row v2).
+	-- A trophy's weight in its shield: at most 4 characters (Xpie's row v2).
 	local W = FFF.FormatTrophyWeight
 	check(W(2.494) == "2.49" and W(9.92) == "9.92" and W(9.996) == "10.0" and W(34.71) == "34.7" and W(99.96) == "100"
 		and W(118.2) == "118", "trophy weights: 2.49, 9.92, 10.0, 34.7, 100, 118")
@@ -2246,7 +2246,7 @@ do
 	H.map = 37
 end
 
--- 43. Every pack (Phase 5): all twelve register in release order, each with fish, zones and a name; a zone
+-- 43. Every pack (Phase 5): all eleven register (Classic covers Cataclysm) in release order, each with fish, zones and a name; a zone
 -- belongs to the first pack that lists it, so the Collection and Atlas open on the right expansion.
 do
 	XpieFFF_DB, XpieFFF_CharDB = nil, nil
@@ -2255,7 +2255,7 @@ do
 	H.allPacks = nil
 	local order = table.concat(FFF.packOrder, ",")
 	check(order == "classic,burningcrusade,wrath,pandaria,draenor,legion,bfa,shadowlands,dragonflight,warwithin,midnight",
-		"twelve packs in release order: " .. order)
+		"eleven packs in release order: " .. order)
 	for _, packId in ipairs(FFF.packOrder) do
 		local count, zoned = 0, 0
 		for _, fish in pairs(FFF.fish) do

@@ -1,4 +1,4 @@
--- Candidate fishing areas for a pack's Atlas (docs/Atlas-Tab-Handoff.md §3.1), for Jeremy's review in game.
+-- Candidate fishing areas for a pack's Atlas (docs/Atlas-Tab-Handoff.md §3.1), for Xpie's review in game.
 -- From the repo root:  luajit tools/atlas-candidates.lua classic > docs/Atlas-Classic-Review.md
 -- Reads the pack's built Fish.lua (its zones) and the client tables in references/wago (fetch-wago.ps1):
 --   UiMapAssignment  a zone map's own AreaTable ID (UiMapID, OrderIndex 0, AreaID)
@@ -6,7 +6,7 @@
 --   UiMap            zone names, and the continent each zone sits on (climbing ParentUiMapID to Type 2)
 -- Every subzone is listed; the ones whose names suggest water are marked as candidates.
 --
--- With "waters", it writes the pack's Waters.lua instead (Jeremy, 2026-12-22: the hybrid): each zone's subzones
+-- With "waters", it writes the pack's Waters.lua instead (Xpie, 2026-12-22: the hybrid): each zone's subzones
 -- whose names are plainly water (SHIP_WORDS, stricter than the review's), one per name. The Atlas counts these
 -- toward "found / total"; any other subzone a player catches fish in is added for them as they find it.
 --   luajit tools/atlas-candidates.lua classic waters > XpieUI-FishingForFun-Classic/Waters.lua
