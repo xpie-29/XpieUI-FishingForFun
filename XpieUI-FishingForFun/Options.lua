@@ -38,6 +38,13 @@ local function BuildMain(category, layout)
 	S:Checkbox(FFF, category, "AUTO_LURE", L["Apply lures automatically"], true, get, set,
 		L["With no lure on your fishing pole, the fishing key applies the best lure in your bags for this zone first, then casts on the next press."])
 
+	-- The trophy, rank and title system, all or nothing (Ranks.lua).
+	S:Header(layout, L["Trophies"])
+	S:Checkbox(FFF, category, "TROPHIES", L["Trophies, ranks and titles"], true,
+		function() return FFF:TrophiesEnabled() end,
+		function(value) FFF:SetTrophiesEnabled(value) end,
+		L["Earn a fishing rank, titles and Legendary trophies, shown on the Trophies page of the Fishing Journal and in the fishing log. Off: none of them are shown, and no rank or title toasts appear. Your progress is still kept."])
+
 	S:Header(layout, L["Keys"])
 	S:KeyButton(layout, L["Fishing key"], function() return FFF.db.settings.oneKey or nil end,
 		function(key) FFF:SetFishingKey(key or "clear") end,
@@ -73,7 +80,7 @@ local function BuildLog(category, layout)
 
 	-- The title over the rank bar: the newest earned, one you choose, or none. The list grows as titles are earned.
 	S:Header(layout, L["Title"])
-	S:Dropdown(FFF, category, "LOG_TITLE", L["Title shown"], "newest",
+	local titleInit = S:Dropdown(FFF, category, "LOG_TITLE", L["Title shown"], "newest",
 		function() return FFF.db.settings.log.title or "newest" end,
 		function(value)
 			FFF.db.settings.log.title = value ~= "newest" and value or nil
@@ -86,7 +93,16 @@ local function BuildLog(category, layout)
 			end
 			return choices
 		end,
-		L["The title shown above your rank in the fishing log. Earn titles on the Trophies page of the Fishing Journal."])
+		function()
+			if not FFF:TrophiesEnabled() then
+				return L["Turned off with Trophies, ranks and titles (Fishing For Fun settings)."]
+			end
+			return L["The title shown above your rank in the fishing log. Earn titles on the Trophies page of the Fishing Journal."]
+		end)
+	-- Greyed out while the trophy, rank and title system is off; its tooltip says why.
+	if titleInit and titleInit.AddModifyPredicate then
+		titleInit:AddModifyPredicate(function() return FFF:TrophiesEnabled() end)
+	end
 
 	S:Header(layout, L["Catches"])
 	get, set = LogValue("catchLines")

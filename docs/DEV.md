@@ -526,12 +526,19 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
      game's own toasts (loot, achievements) stay where they were. `/reload`: the spots are kept.
    - Toast positions > Reset: both back with the game's toasts.
    - Untick Lock again and close Options: the pictures go (closing Options locks them).
-8. Trophies rows: hovering one lights its edge yellow, like the achievement window. The shield on the right fills
-   the row top to bottom with a little room; a trophy's date sits just left of its shield.
+8. Trophies rows look like the achievement window's: as tall, the icon top left, the shield top right at the
+   window's size with the date under it (a trophy's weight in the shield). Hovering one lights its edge yellow.
 9. Your title in the fishing log (once you have one; `/fff debug trophies` doesn't give titles):
    - It sits over the rank bar with a gold flourish under it, the list a little shorter to make room. A
      capstone wears your name in white ("Name the Unsinkable", "Name, Leviathan Hunter"); a Specialist title
      stands alone.
    - Options > AddOns > XpieUI > Fishing For Fun > Fishing Log > Title shown: Newest earned (default), None
      (the line goes and the list gets its room back), or any title you've earned.
-10. BugSack: no errors, no "blocked an action".
+10. Options > AddOns > XpieUI > Fishing For Fun > Trophies, ranks and titles: untick it.
+   - Journal > Collection: no Trophies button; Fish, Equipment and Recipes move back to the right.
+   - Fishing log: no title and no rank bar; the list runs to the window's usual bottom edge.
+   - Fishing Log settings > Title shown: greyed out; hovering it says it's turned off with Trophies, ranks and titles.
+   - A fish tooltip shows no Title line. Fish a while: no rank or title popups.
+   - Tick it again: everything is back, with any rank or title earned meanwhile (quietly, no popup).
+11. A title earned while fishing pops up like a rank: "Title earned", the same popup and sound.
+12. BugSack: no errors, no "blocked an action".

@@ -24,7 +24,6 @@ local L = ns.L
 
 local FISHING_ICON = "Interface\\Icons\\Trade_Fishing"
 local RANK_SOUND = SOUNDKIT and SOUNDKIT.UI_PROFESSIONS_NEW_RECIPE_LEARNED_TOAST
-local CAPSTONE_SOUND = SOUNDKIT and SOUNDKIT.UI_LEGENDARY_LOOT_TOAST
 
 -- docs/Rank-XP-Tuning.md section 5: tune here. xp[tier] per catch; ranks in order, xp = total XP needed, plus
 -- gates: cited = species cited, epic = species at Epic or better, legendary = species with a Legendary.
@@ -268,7 +267,7 @@ local TITLE_WITH_NAME = {
 }
 function FFF:GetShownTitle()
 	local choice = self.db.settings.log.title
-	if choice == "none" then
+	if choice == "none" or not self:TrophiesEnabled() then
 		return nil
 	end
 	local earned = self:GetEarnedTitles()
@@ -294,12 +293,26 @@ function FFF:IsSpecialist(itemID)
 	return rec ~= nil and (rec.cites or 0) >= self.TITLE_TUNING.specialistCitations
 end
 
+-- The trophy, rank and title system (Jeremy: all or nothing; Settings > Fishing For Fun > Trophies, ranks and
+-- titles). Off: no Trophies page, no rank bar or title in the log, no rank or title toasts, no title in fish
+-- tooltips. XP and titles still count quietly, so turning it back on loses nothing.
+function FFF:TrophiesEnabled()
+	return self.db == nil or self.db.settings.trophies ~= false
+end
+
+function FFF:SetTrophiesEnabled(on)
+	self.db.settings.trophies = on and true or false
+	self:UpdateAngler(false) -- anything earned while off, stamped quietly
+	self:Fire("TROPHIES_TOGGLED", on)
+end
+
 -- Catches up the saved rank and titles. toast: celebrate what's new (after a catch); otherwise quietly
--- (login, a migration), so nothing old pops up.
+-- (login, a migration, the system off), so nothing old pops up.
 function FFF:UpdateAngler(toast)
 	if not self.dbWritable then
 		return
 	end
+	toast = toast and self:TrophiesEnabled()
 	local saved, angler = Store()
 	local stats = self:GetAnglerStats()
 	local rank = self:GetRank(stats, saved.xp)
@@ -315,7 +328,7 @@ function FFF:UpdateAngler(toast)
 			angler.titles[title.key] = time()
 			if toast then
 				Notify.AchievementToast({ title = L["Title earned"], name = title.name, icon = title.icon,
-					sound = title.capstone and CAPSTONE_SOUND or RANK_SOUND })
+					sound = RANK_SOUND })
 			end
 		end
 	end

@@ -366,14 +366,22 @@ local function UpdateRankBar()
 	frame.rankBar:SetText(FFF:GetRankBarText(progress))
 end
 
--- Shows or hides your title, and gives the list back its room without one.
+-- Shows or hides your title and the rank bar, and gives the list back its room without them. With the
+-- trophy, rank and title system off, the log is the plain window it was (the template's own inset bottom).
 local function UpdateTitle()
-	local text = FFF:GetShownTitle()
+	local on = FFF:TrophiesEnabled()
+	local text = on and FFF:GetShownTitle() or nil
+	frame.rankBar:SetShown(on)
 	frame.playerTitle:SetText(text or "")
 	frame.playerTitle:SetShown(text ~= nil)
 	frame.titleDivider:SetShown(text ~= nil)
-	if frame.Inset then
+	if not frame.Inset then
+		return
+	end
+	if on then
 		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE + (text and TITLE_SPACE or 0))
+	elseif ButtonFrameTemplate_HideButtonBar then
+		ButtonFrameTemplate_HideButtonBar(frame)
 	end
 end
 
@@ -561,3 +569,4 @@ end)
 FFF:On("core.ITEMS_LOADED", Refresh)
 FFF:On("STATUS_CHANGED", Refresh)
 FFF:On("ANGLER_UPDATED", Refresh)
+FFF:On("TROPHIES_TOGGLED", Refresh)

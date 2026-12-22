@@ -17,6 +17,7 @@ local ACCOUNT_DEFAULTS = {
 		-- savedCVars: the player's own CVar values while ours are applied. Unset otherwise.
 		sessionTimeout = 300,   -- seconds without casting or catching before fishing mode ends
 		autoShowLog = true,     -- show the session log when a session starts
+		trophies = true,        -- the trophy, rank and title system, all or nothing (Settings > Fishing For Fun)
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
 		-- journal: page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
 		-- reveal (uncollected items show their icon and name)

@@ -22,7 +22,7 @@ local L = ns.L
 local CAPSTONE_ICONS = { leviathan = 132107, talltales = 133892, unsinkable = 4620674 }
 FFF.TROPHIES_ICON = 311945 -- the 7th Place Fishing Trophy's icon (item 67408), for the category button
 local LIST_WIDTH = 274
-local ROW_HEIGHT, ROW_GAP = 60, 4
+local ROW_HEIGHT, ROW_GAP = 84, 4 -- the achievement window's row height (Jeremy: its layout over ours)
 local RANK_BAR_HEIGHT = 24
 
 local function ItemName(itemID)
@@ -236,12 +236,9 @@ end
 local function InitTrophy(frame, data)
 	local row = RowFrame(frame)
 	if not rawget(row, "trophy") then
-		-- The badge: the points shield (the row's full height) with the weight in it; the date beside it, low,
-		-- since the weight and "lb" fill the shield.
+		-- The badge: the points shield with the weight in it; the date under it, as for any achievement.
 		row.trophy = true
-		row:SetShieldAtlas("ui-achievement-shield-1", 50, 44)
-		row.Date:ClearAllPoints()
-		row.Date:SetPoint("BOTTOMRIGHT", row.Shield, "BOTTOMLEFT", -4, 4)
+		row:SetShieldAtlas("ui-achievement-shield-1", 63, 56)
 		local orange = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[FFF.LEGENDARY]
 		if orange and orange.r then
 			row.ShieldText:SetTextColor(orange.r, orange.g, orange.b)

@@ -702,6 +702,41 @@ do
 	check(not log.playerTitle.shown, "None: no title line")
 	H.settings.XPIEUI_FFF_LOG_TITLE.set("newest")
 	check(XpieFFF_DB.settings.log.title == nil and log.playerTitle.shown, "back to the newest")
+
+	-- Settings > Fishing For Fun > Trophies, ranks and titles: all or nothing.
+	check(H.settings.XPIEUI_FFF_TROPHIES.get() == true and H.settings.XPIEUI_FFF_LOG_TITLE.enabled(), "on by default")
+	H.settings.XPIEUI_FFF_TROPHIES.set(false)
+	check(not log.rankBar.shown and not log.playerTitle.shown, "off: the log has no rank bar and no title")
+	check(not H.settings.XPIEUI_FFF_LOG_TITLE.enabled(), "off: the title setting greyed out")
+	check(not Tooltip(ids[2]):find("Title:", 1, true), "off: no title in fish tooltips")
+	H.toasts = {}
+	FFF:UpdateAngler(true)
+	XpieFFF_DB.angler.titles["specialist:" .. ids[2]] = nil
+	FFF:UpdateAngler(true)
+	check(#H.toasts == 0 and XpieFFF_DB.angler.titles["specialist:" .. ids[2]], "off: titles still earned, quietly")
+	local opensTo = XpieFFF_DB.settings.journal.page
+	XpieFFF_DB.settings.journal.page = "collection"
+	FFF:ShowJournal()
+	local recipes, recipesPoint
+	for _, frame in ipairs(H.frames) do
+		if rawget(frame, "categoryID") == "recipes" then recipes = frame end
+	end
+	recipes.SetPoint = function(_, point) recipesPoint = point end
+	FFF:SetCollectionCategory("trophies")
+	local trophyButton
+	for _, frame in ipairs(H.frames) do
+		if rawget(frame, "categoryID") == "trophies" then trophyButton = frame end
+	end
+	check(trophyButton and not trophyButton.shown and not H.FindFrame("XpieFFF_TrophiesView").shown,
+		"off: no Trophies button; the journal stays on Fish")
+	check(recipesPoint == "TOPRIGHT", "off: Recipes back in the right-hand spot")
+	recipes.SetPoint = nil
+	H.settings.XPIEUI_FFF_TROPHIES.set(true)
+	FFF.RefreshJournal()
+	check(trophyButton.shown and log.rankBar.shown and log.playerTitle.shown and H.settings.XPIEUI_FFF_LOG_TITLE.enabled(),
+		"on again: all back")
+	FFF:HideJournal()
+	XpieFFF_DB.settings.journal.page = opensTo
 	FFF:HideLog()
 
 	-- /fff debug odds: rank, XP, session XP per hour, the next rank's gaps.
@@ -1633,7 +1668,7 @@ do
 		if init.binding then rows[#rows + 1] = init.binding end
 		if init.header then headers[#headers + 1] = init.header end
 	end
-	check(table.concat(headers, ",") == "Fishing,Keys", "main page: Fishing, then Keys: " .. table.concat(headers, ","))
+	check(table.concat(headers, ",") == "Fishing,Trophies,Keys", "main page: Fishing, Trophies, then Keys: " .. table.concat(headers, ","))
 	check(table.concat(rows, ",") == "XPIEFFF_TOGGLE_MODE,XPIEFFF_TOGGLE_LOG,XPIEFFF_TOGGLE_JOURNAL",
 		"binding rows for fishing mode, the log and the journal (unbound until the player sets them)")
 	XpieFFF_DB.settings.oneKey = "SPACE"
