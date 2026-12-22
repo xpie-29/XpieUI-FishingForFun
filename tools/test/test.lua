@@ -684,6 +684,24 @@ do
 		and tip:find("Experience: 9,000 / 18,000", 1, true) and tip:find("Species cited: 15 / 15", 1, true)
 		and tip:find("Species at Epic: 3 / 5", 1, true), "hover: " .. tip)
 	bar.scripts.OnLeave(bar)
+
+	-- Your title over the rank bar (Settings > Fishing Log > Title): the newest earned by default.
+	local log = H.FindFrame("XpieFFF_LogFrame")
+	XpieFFF_DB.angler.titles = { ["specialist:" .. ids[2]] = 100, unsinkable = 200, leviathan = 50 }
+	FFF:RefreshLog()
+	check(log.playerTitle.shown and log.playerTitle.text == "|cffffffffTester|r the Unsinkable", "newest: Name the Unsinkable")
+	local choices = {}
+	for _, c in ipairs(H.settingsChoices.XPIEUI_FFF_LOG_TITLE()) do choices[#choices + 1] = c.value end
+	check(table.concat(choices, ",") == "newest,none,unsinkable,specialist:" .. ids[2] .. ",leviathan",
+		"the setting lists the earned titles, newest first: " .. table.concat(choices, ","))
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("specialist:" .. ids[2])
+	check(log.playerTitle.text == "Fish" .. ids[2] .. " Specialist", "a Specialist title stands alone")
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("leviathan")
+	check(log.playerTitle.text == "|cffffffffTester|r, Leviathan Hunter", "Name, Leviathan Hunter")
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("none")
+	check(not log.playerTitle.shown, "None: no title line")
+	H.settings.XPIEUI_FFF_LOG_TITLE.set("newest")
+	check(XpieFFF_DB.settings.log.title == nil and log.playerTitle.shown, "back to the newest")
 	FFF:HideLog()
 
 	-- /fff debug odds: rank, XP, session XP per hour, the next rank's gaps.

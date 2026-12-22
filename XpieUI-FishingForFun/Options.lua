@@ -71,6 +71,23 @@ local function BuildLog(category, layout)
 		FFF:ApplyLogSettings()
 	end, L["Puts the spot name back to gold."])
 
+	-- The title over the rank bar: the newest earned, one you choose, or none. The list grows as titles are earned.
+	S:Header(layout, L["Title"])
+	S:Dropdown(FFF, category, "LOG_TITLE", L["Title shown"], "newest",
+		function() return FFF.db.settings.log.title or "newest" end,
+		function(value)
+			FFF.db.settings.log.title = value ~= "newest" and value or nil
+			FFF:RefreshLog()
+		end,
+		function()
+			local choices = { { "newest", L["Newest earned"] }, { "none", L["None"] } }
+			for _, title in ipairs(FFF:GetEarnedTitles()) do
+				choices[#choices + 1] = { title.key, title.name }
+			end
+			return choices
+		end,
+		L["The title shown above your rank in the fishing log. Earn titles on the Trophies page of the Fishing Journal."])
+
 	S:Header(layout, L["Catches"])
 	get, set = LogValue("catchLines")
 	S:Slider(FFF, category, "LOG_CATCH_LINES", L["Catches shown"], 5, get, set,

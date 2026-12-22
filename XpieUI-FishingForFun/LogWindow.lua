@@ -47,6 +47,10 @@ local StandingBar = XpieUI:Lib("StandingBar", 1)
 -- gates (Ranks.lua).
 local RANK_BAR_LEFT, RANK_BAR_RIGHT, RANK_BAR_BOTTOM = 10, 22, 6 -- right: clear of the resize grip
 local RANK_BAR_SPACE = RANK_BAR_BOTTOM + 17 + 4                     -- the list's inset ends this far up
+-- Your title (Jeremy): over the rank bar, with room to breathe, a gold flourish under it (the Mythic+ rank
+-- line's divider). Only there once you have one; the list gives up the room.
+local TITLE_SPACE = 44
+local TITLE_DIVIDER = "ChallengeMode-RankLineDivider" -- 193 x 9
 local frame, list, skillBar, ticker
 
 local function LogSettings()
@@ -362,12 +366,24 @@ local function UpdateRankBar()
 	frame.rankBar:SetText(FFF:GetRankBarText(progress))
 end
 
+-- Shows or hides your title, and gives the list back its room without one.
+local function UpdateTitle()
+	local text = FFF:GetShownTitle()
+	frame.playerTitle:SetText(text or "")
+	frame.playerTitle:SetShown(text ~= nil)
+	frame.titleDivider:SetShown(text ~= nil)
+	if frame.Inset then
+		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE + (text and TITLE_SPACE or 0))
+	end
+end
+
 local function Refresh()
 	if not (frame and frame:IsShown()) then
 		return
 	end
 	UpdateSkillBar()
 	UpdateRankBar()
+	UpdateTitle()
 	frame.spotTitle:SetText(FFF:GetLogTitle())
 	list:SetSections(FFF:GetLogSections())
 end
@@ -478,6 +494,17 @@ local function Create()
 	frame.rankBar:SetPoint("BOTTOMLEFT", RANK_BAR_LEFT, RANK_BAR_BOTTOM)
 	frame.rankBar:SetPoint("BOTTOMRIGHT", -RANK_BAR_RIGHT, RANK_BAR_BOTTOM)
 	frame.rankBar:SetTooltip(function(tooltip) FFF:FillRankTooltip(tooltip) end)
+
+	frame.titleDivider = frame:CreateTexture(nil, "ARTWORK")
+	frame.titleDivider:SetAtlas(TITLE_DIVIDER, true)
+	frame.titleDivider:SetPoint("BOTTOM", frame.rankBar, "TOP", 0, 10)
+	frame.playerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	frame.playerTitle:SetPoint("BOTTOM", frame.titleDivider, "TOP", 0, 3)
+	frame.playerTitle:SetPoint("LEFT", RANK_BAR_LEFT, 0)
+	frame.playerTitle:SetPoint("RIGHT", -RANK_BAR_LEFT, 0)
+	frame.playerTitle:SetWordWrap(false)
+	frame.playerTitle:Hide()
+	frame.titleDivider:Hide()
 
 	list = StatsList:Create(frame.Inset or frame, {
 		fonts = fonts, -- header and text (bar is ours)

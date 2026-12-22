@@ -525,4 +525,13 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    - Preview again: each kind now shows at its new spot, and still stacks when several come at once; the
      game's own toasts (loot, achievements) stay where they were. `/reload`: the spots are kept.
    - Toast positions > Reset: both back with the game's toasts.
-7. BugSack: no errors, no "blocked an action".
+   - Untick Lock again and close Options: the pictures go (closing Options locks them).
+8. Trophies rows: hovering one lights its edge yellow, like the achievement window. The shield on the right fills
+   the row top to bottom with a little room; a trophy's date sits just left of its shield.
+9. Your title in the fishing log (once you have one; `/fff debug trophies` doesn't give titles):
+   - It sits over the rank bar with a gold flourish under it, the list a little shorter to make room. A
+     capstone wears your name in white ("Name the Unsinkable", "Name, Leviathan Hunter"); a Specialist title
+     stands alone.
+   - Options > AddOns > XpieUI > Fishing For Fun > Fishing Log > Title shown: Newest earned (default), None
+     (the line goes and the list gets its room back), or any title you've earned.
+10. BugSack: no errors, no "blocked an action".

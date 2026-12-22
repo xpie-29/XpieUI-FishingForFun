@@ -235,6 +235,59 @@ function FFF:GetTitles(stats)
 	return titles
 end
 
+-- The titles the account has earned (stamped in angler.titles, so they stay), newest first: { key, name, date }.
+local CAPSTONE_NAMES = { leviathan = "Leviathan Hunter", talltales = "Teller of Tall Tales", unsinkable = "the Unsinkable" }
+function FFF:GetEarnedTitles()
+	local list = {}
+	for key, date in pairs(self.db.angler and self.db.angler.titles or {}) do
+		local name = CAPSTONE_NAMES[key] and L[CAPSTONE_NAMES[key]]
+		local itemID = tonumber(key:match("^specialist:(%d+)$"))
+		if itemID then
+			name = self:GetSpecialistName(itemID) or ("item:%d"):format(itemID)
+		end
+		if name then
+			list[#list + 1] = { key = key, name = name, date = date }
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.date ~= b.date then
+			return a.date > b.date
+		end
+		return a.name < b.name
+	end)
+	return list
+end
+
+-- The title the fishing log shows (Settings > Fishing Log > Title): the chosen one, or the newest earned;
+-- nil for none. A title worn with a name, as the game words its own: "Name the Unsinkable",
+-- "Name, Leviathan Hunter"; a Specialist title alone. The name in white, the title in the line's gold.
+local TITLE_WITH_NAME = {
+	unsinkable = "%s %s",  -- Name the Unsinkable
+	leviathan = "%s, %s",  -- Name, Leviathan Hunter
+	talltales = "%s, %s",  -- Name, Teller of Tall Tales
+}
+function FFF:GetShownTitle()
+	local choice = self.db.settings.log.title
+	if choice == "none" then
+		return nil
+	end
+	local earned = self:GetEarnedTitles()
+	local title = earned[1]
+	for _, t in ipairs(earned) do
+		if t.key == choice then
+			title = t
+		end
+	end
+	if not title then
+		return nil
+	end
+	local format = TITLE_WITH_NAME[title.key]
+	if format then
+		return format:format("|cffffffff" .. (UnitName("player") or "") .. "|r", title.name), title
+	end
+	return title.name, title
+end
+
 -- True when the account holds this fish's Specialist title.
 function FFF:IsSpecialist(itemID)
 	local rec = self.db.records[itemID]

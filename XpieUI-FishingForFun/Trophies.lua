@@ -10,7 +10,7 @@
 local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
-local AchievementStyle = XpieUI:Lib("AchievementStyle", 1)
+local AchievementStyle = XpieUI:Lib("AchievementStyle", 2)
 local StandingBar = XpieUI:Lib("StandingBar", 1)
 local Format = XpieUI:Lib("Format", 1)
 local Map = XpieUI:Lib("Map", 1)
@@ -212,7 +212,7 @@ local function RowFrame(frame)
 		frame:SetHeight(ROW_HEIGHT)
 		frame.row = AchievementStyle:CreateRow(frame, ROW_HEIGHT)
 		frame.row:SetAllPoints()
-		frame.row:SetScript("OnLeave", GameTooltip_Hide)
+		frame.row.onLeave = GameTooltip_Hide
 	end
 	return frame.row
 end
@@ -230,19 +230,18 @@ local function InitTitle(frame, data)
 		row:SetProgress(data.have, data.need)
 	end
 	row:SetEarned(data.earned)
-	row:SetScript("OnEnter", TitleOnEnter)
+	row.onEnter = TitleOnEnter
 end
 
 local function InitTrophy(frame, data)
 	local row = RowFrame(frame)
 	if not rawget(row, "trophy") then
-		-- The badge: the points shield with the weight in it, the date under it.
+		-- The badge: the points shield (the row's full height) with the weight in it; the date beside it, low,
+		-- since the weight and "lb" fill the shield.
 		row.trophy = true
 		row:SetShieldAtlas("ui-achievement-shield-1", 50, 44)
-		row.Shield:ClearAllPoints()
-		row.Shield:SetPoint("TOPRIGHT", -6, -2)
 		row.Date:ClearAllPoints()
-		row.Date:SetPoint("TOP", row.Shield, "BOTTOM", 0, 1)
+		row.Date:SetPoint("BOTTOMRIGHT", row.Shield, "BOTTOMLEFT", -4, 4)
 		local orange = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[FFF.LEGENDARY]
 		if orange and orange.r then
 			row.ShieldText:SetTextColor(orange.r, orange.g, orange.b)
@@ -258,7 +257,7 @@ local function InitTrophy(frame, data)
 	row.Date:SetText(data.t and Format.Date(data.t) or "")
 	row:SetProgress(nil)
 	row:SetEarned(true)
-	row:SetScript("OnEnter", TrophyOnEnter)
+	row.onEnter = TrophyOnEnter
 end
 
 local function CreateList(parent, init)
