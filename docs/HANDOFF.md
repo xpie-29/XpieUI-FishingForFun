@@ -11,7 +11,11 @@ against current docs before you build on it. Don't guess.
   (`luajit tools/test/test.lua XpieUI-FishingForFun`).
 - **Phase 4 (Extras) is removed from scope** (Xpie, 2026-12-22): no events reminder, no catch value or
   Auctionator. Nothing had been built for it.
-- **Next: more packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Xpie).
+- **Next: release 1.0.0.** Every phase is merged. The packaging dry run passed (PR #21, 2026-12-22: hand-written
+  `CHANGELOG.md`, Atlas dev helpers left out of the zip; DEV.md "Packaging"). Still to do: CurseForge/Wago projects
+  (the core first), project IDs in the TOCs, an upload token, a tag-triggered packaging workflow, then tags. Later,
+  as Xpie fishes: the zones marked "zones unconfirmed" in `tools/packs/`, and The Frozen Sea `/dump` check.
+- **Done: all eleven packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Xpie).
   - **Midnight** (first, Xpie's pick; then the rest in release order): branch `midnight-pack`. 37 fish from the
     client tables (20 launch fish; 17 from The Coiled Isle, 12.1.0), zones from wow-professions.com and
     warcraft.wiki.gg (sources in `tools/packs/midnight.lua`). Waters generated (12). Tests: section 42. In-game
