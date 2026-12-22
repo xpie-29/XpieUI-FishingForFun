@@ -103,14 +103,14 @@ local function PrintOdds()
 			end
 		end
 	end
-	FFF:Print(("debug odds: one catch in n reaches each tier or better (%d simulated catches of item %d)"):format(n, item))
+	FFF:Print(("debug odds: share of catches at each tier or better (%d simulated catches of item %d)"):format(n, item))
 	for tier = 2, FFF.LEGENDARY do
-		local function OneIn(count)
-			return count and count > 0 and ("%.1f"):format(n / count) or "never"
+		local function Share(count)
+			return count and count > 0 and ("%.2f%%"):format(count * 100 / n) or "never"
 		end
-		print(("  %-10s line %.4f of the range, aim 1 in %d: native waters 1 in %s, elsewhere 1 in %s"):format(
-			FFF.GetTierName(tier) or tier, FFF.GetTierLine(tier), FFF.SPECIMEN_ODDS[tier],
-			OneIn(counts.native[tier]), OneIn(counts.elsewhere[tier])))
+		print(("  %-10s line %.4f of the range, aim %.2f%%: native waters %s, elsewhere %s"):format(
+			FFF.GetTierName(tier) or tier, FFF.GetTierLine(tier), FFF.SPECIMEN_CHANCE[tier],
+			Share(counts.native[tier]), Share(counts.elsewhere[tier])))
 	end
 end
 

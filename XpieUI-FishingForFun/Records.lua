@@ -20,7 +20,8 @@
 -- before weights existed still count in collection. Tiers, citations and Legendaries count from
 -- Phase 3 on (a fresh start: older catches have no tier).
 --
--- A new personal best, and any Epic or Legendary specimen, gets the game's loot toast.
+-- The game's loot toast (Jeremy): a fish new to the journal, a new personal best (any tier), and any
+-- Epic or Legendary specimen, personal best or not. An Epic new best is one toast saying both.
 --
 -- Fires:
 --   NEW_FISH (catch)             first ever catch of a fish
@@ -156,9 +157,15 @@ FFF:On("CATCH", function(self, catch)
 		self:Fire("NEW_RECORD", catch, previous)
 	end
 	local weight = catch.weight and self.FormatWeight(catch.weight)
+	local newBest = previous and previous > 0
+	if isNew then
+		Notify.ItemToast(catch.item, L["Added to your journal"])
+	end
 	if catch.tier and catch.tier >= FFF.LEGENDARY - 1 then
-		Notify.ItemToast(catch.item, L["%s specimen: %s"]:format(self.GetTierName(catch.tier), weight))
-	elseif previous and previous > 0 then
+		local tier = self.GetTierName(catch.tier)
+		Notify.ItemToast(catch.item, newBest and L["%s specimen, new best: %s"]:format(tier, weight)
+			or L["%s specimen: %s"]:format(tier, weight))
+	elseif newBest then
 		Notify.ItemToast(catch.item, L["New personal best: %s"]:format(weight))
 	end
 end)

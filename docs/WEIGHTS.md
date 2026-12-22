@@ -42,15 +42,19 @@ A catch's tier comes from its weight, like a real trophy citation (Jeremy, 2026-
 fish for its species, the better the tier. Tiers use the game's item quality ladder, names and colors
 (`ITEM_QUALITY<n>_DESC`, `ITEM_QUALITY_COLORS`): 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 Legendary.
 
-Each tier starts where one catch in `FFF.SPECIMEN_ODDS[tier]` gets to, as a fraction of the range:
-`line = (1 - 1 / odds) ^ 2.5`.
+Each tier starts where `FFF.SPECIMEN_CHANCE[tier]` percent of catches get to, as a fraction of the range:
+`line = (1 - chance / 100) ^ 2.5`. Tune the chances in `Weights.lua`: nothing else needs to change.
 
-| Tier      | One catch in | Starts at (share of the range) |
-|-----------|--------------|--------------------------------|
-| Uncommon  | 3            | 36%                            |
-| Rare      | 10           | 77%                            |
-| Epic      | 40           | 94%                            |
-| Legendary | 300          | 99.2%, native waters only      |
+| Tier      | Chance (this tier or better) | About one catch in | Starts at (share of the range) |
+|-----------|------------------------------|--------------------|--------------------------------|
+| Uncommon  | 33%                          | 3                  | 37%                            |
+| Rare      | 13%                          | 8                  | 71%                            |
+| Epic      | 5.5%                         | 18                 | 87%                            |
+| Legendary | 0.33%, native waters only    | 300                | 99.2%                          |
+
+Tuning history:
+- 2026-12-21, first playtest (Jeremy, 30 minutes in Undercity, Eastern Plaguelands and the Arathi Highlands):
+  "OK, didn't feel great". Rare 10% → 13% and Epic 2.5% → 5.5%; Uncommon and Legendary unchanged.
 
 - **Native waters** are the pack's `native` zones for the fish. Elsewhere, a roll that lands in the
   Legendary band is folded back into the Epic band: Epic keeps its 1 in 40, and the heaviest fish of a

@@ -473,16 +473,18 @@ Needs XpieUI: Core with `Notify` v2 (core PR #11): merge it and pull the core fi
 
 1. Fish anywhere. In the log, each fish's best weight is colored by its tier: gray for Common, green, blue,
    purple, orange. Most catches stay gray or green.
-2. Beat your best for a fish: the game's loot toast slides up at the bottom of the screen with the fish's
-   icon and name, labeled "New personal best: <weight>". It fades on its own; right-click dismisses it,
-   and hovering shows the fish's tooltip.
-3. An Epic (about 1 in 40) or Legendary specimen: the same toast, labeled "Epic specimen: <weight>".
-   Legendary only happens in a fish's native waters (about 1 in 300 there).
+2. The game's loot toast slides up at the bottom of the screen with the fish's icon and name. It fades on
+   its own; right-click dismisses it, and hovering shows the fish's tooltip. You get one:
+   - for a fish caught for the first time: "Added to your journal";
+   - for any new personal best, whatever its tier: "New personal best: <weight>";
+   - for every Epic (about 1 in 18) or Legendary, best or not: "Epic specimen: <weight>", or
+     "Epic specimen, new best: <weight>" when it's both. Legendary only happens in a fish's native
+     waters (about 1 in 300 there).
 4. A fish's tooltip: "Best specimen" in its tier's color, once you've caught one since this change.
 5. The journal: a fish's "Best <weight>" line under its name is in the color of your best tier for it (white
    for Common .. orange for Legendary; plain until you've caught one since this change). Its card:
    "Best specimen: <tier>" and "Citations: <n>" under Personal best (citations are
    Rare or better).
 6. `/fff debug odds`: lines for Uncommon to Legendary, with native-waters and elsewhere odds close to the
-   aims (1 in 3, 10, 40, 300; Legendary "never" elsewhere).
+   aims (33%, 13%, 5.5%, 0.33%; Legendary "never" elsewhere).
 7. BugSack: no errors. Watch for taint messages too ("blocked an action"): the toast uses the game's alert queue.

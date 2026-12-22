@@ -250,11 +250,14 @@ titles and achievements (D2) and rename on any collision.
 ### Specimen tiers (decided 2026-12-21)
 - A catch's tier comes **from its weight** (see `docs/WEIGHTS.md`), not a separate roll.
 - **Fresh start**: tiers, citations and ranks count from Phase 3 on; older catches have no tier.
-- New personal bests and Epic or Legendary specimens get the **game's own toast** (Jeremy): the loot toast,
-  through XpieUI: Core's `Notify.ItemToast`. Ranks and titles will use the game's toasts too (Phase 3b).
+- The **game's own loot toast** (Jeremy, through XpieUI: Core's `Notify.ItemToast`) for: a fish new to the
+  journal, every new personal best whatever its tier, and every Epic or Legendary specimen even when it isn't a
+  personal best (an Epic new best is one toast saying both).
+- A rank or title reached gets **a bigger, more elaborate toast** than those (Jeremy; Phase 3b).
+- Odds after the first playtest: Rare 13%, Epic 5.5% (see `docs/WEIGHTS.md`).
 
 ### Specimen pacing targets (tune in Phase 3)
-Approximate odds per catch of a non-junk fish: Rare about 1 in 10, Epic about 1 in 40.
+Approximate odds per catch of a non-junk fish: Rare about 1 in 8, Epic about 1 in 18 (after the first playtest).
 Legendary is **only possible in native waters**, around 1 in 300+ there.
 Goal: Trophy Angler I in a few weeks of regular fishing; Grand Angler is a long-term pursuit (months).
 Add a dev-only `/fff debug odds` readout to validate pacing.

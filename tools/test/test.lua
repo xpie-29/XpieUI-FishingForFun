@@ -377,8 +377,8 @@ do
 	FFF = Load()
 	H.toasts = {}
 	local line = FFF.GetTierLine
-	check(math.abs(line(3) - 0.9 ^ 2.5) < 1e-9 and line(2) < line(3) and line(3) < line(4) and line(4) < line(5) and line(5) < 1,
-		"tier lines climb the range: one catch in 3 / 10 / 40 / 300")
+	check(math.abs(line(3) - 0.87 ^ 2.5) < 1e-9 and line(2) < line(3) and line(3) < line(4) and line(4) < line(5) and line(5) < 1,
+		"tier lines climb the range: 33% / 13% / 5.5% / 0.33% of catches")
 	check(FFF.GetTier(6291, 0.1) == 1 and FFF.GetTier(6291, 2.5) == 4 and FFF.GetTier(6291, 2.5, true) == 5,
 		"the top of the range: Epic, Legendary in native waters")
 	check(FFF.GetTier(45198, 1) == nil and FFF.RollWeight(45198) == nil, "junk has no tier")
@@ -389,25 +389,30 @@ do
 	c = CatchWith(6291, 0.999)
 	local rec = XpieFFF_DB.records[6291]
 	check(c.tier == 5 and rec.tier == 5 and rec.cites == 1 and rec.legends[48] == 1, "a Legendary in native waters")
-	check(#H.toasts == 1 and H.toasts[1].label == "Legendary specimen: " .. FFF.FormatWeight(c.weight),
-		"the game's loot toast celebrates it: " .. tostring(H.toasts[1] and H.toasts[1].label))
+	check(#H.toasts == 2 and H.toasts[1].label == "Added to your journal"
+		and H.toasts[2].label == "Legendary specimen: " .. FFF.FormatWeight(c.weight),
+		"the game's loot toasts: new to the journal, and the Legendary: " .. tostring(H.toasts[2] and H.toasts[2].label))
 	local legendaryWeight = c.weight
 	H.map = 37
 	c = CatchWith(6291, 0.999)
 	check(c.tier == 4 and c.weight < legendaryWeight and rec.legends[37] == nil, "the same roll elsewhere: Epic, and lighter")
-	check(rec.cites == 2 and rec.tier == 5 and H.toasts[2].label:find("^Epic specimen: "), "Epic: a citation and a toast")
+	check(rec.cites == 2 and rec.tier == 5 and #H.toasts == 3 and H.toasts[3].label:find("^Epic specimen: "),
+		"Epic, not a personal best: a citation and a toast all the same")
 	c = CatchWith(6291, 0.1)
-	check(c.tier == 1 and rec.cites == 2 and #H.toasts == 2, "a Common one: no citation, no toast")
+	check(c.tier == 1 and rec.cites == 2 and #H.toasts == 3, "a Common one: no citation, no toast")
 	c = CatchWith(6291, 0.92)
-	check(c.tier == 3 and rec.cites == 3 and #H.toasts == 2, "a Rare one: a citation, no toast (not a personal best)")
+	check(c.tier == 3 and rec.cites == 3 and #H.toasts == 3, "a Rare one: a citation, no toast (not a personal best)")
 
-	-- A new personal best below Epic: toast. A lighter one: none.
+	-- A new personal best of any tier: toast. A lighter one: none. An Epic new best: one toast saying both.
 	c = CatchWith(6303, 0.3)
-	check(#H.toasts == 2, "the first catch of a fish: no toast")
+	check(#H.toasts == 4 and H.toasts[4].label == "Added to your journal", "the first catch of a fish: added to your journal")
 	c = CatchWith(6303, 0.6)
-	check(#H.toasts == 3 and H.toasts[3].label == "New personal best: " .. FFF.FormatWeight(c.weight), "a new personal best: toast")
+	check(#H.toasts == 5 and H.toasts[5].label == "New personal best: " .. FFF.FormatWeight(c.weight), "a new personal best: toast")
 	CatchWith(6303, 0.2)
-	check(#H.toasts == 3, "lighter: no toast")
+	check(#H.toasts == 5, "lighter: no toast")
+	c = CatchWith(6303, 0.99)
+	check(c.tier == 4 and #H.toasts == 6 and H.toasts[6].label == "Epic specimen, new best: " .. FFF.FormatWeight(c.weight),
+		"an Epic new best: one toast")
 
 	-- Odds outside native waters: Epic keeps its 1 in 40, Legendary never.
 	math.randomseed(11)
@@ -417,7 +422,7 @@ do
 		if tier >= 4 then epic = epic + 1 end
 		if tier == 5 then legendary = legendary + 1 end
 	end
-	check(legendary == 0 and math.abs(epic / n - 1 / 40) < 0.004, "elsewhere: Epic " .. epic / n .. ", never Legendary")
+	check(legendary == 0 and math.abs(epic / n - 0.055) < 0.005, "elsewhere: Epic " .. epic / n .. ", never Legendary")
 
 	-- Shown: tier colors in the log, best specimen in the tooltip and journal.
 	local row = LogRow("Fish6291")
@@ -426,7 +431,7 @@ do
 	check(tip:find("Best specimen", 1, true) and tip:find("|cffff8000Legendary|r", 1, true), "tooltip: best specimen, in its color")
 	local page = PageText(FFF:GetJournalDetail(6291))
 	check(page:find("Best specimen: Legendary", 1, true) and page:find("Citations: 3", 1, true), "journal: best specimen and citations")
-	check(PageText(FFF:GetJournalDetail(6303)):find("Citations: 0", 1, true), "a fish with no citation yet shows 0")
+	check(PageText(FFF:GetJournalDetail(6303)):find("Citations: 1", 1, true), "citations count Rare or better only")
 
 
 	-- /fff debug odds

@@ -9,8 +9,8 @@
 --
 -- Specimen tiers come from the weight, like a real trophy citation: a fish heavy enough for its
 -- species earns a tier on the game's item quality ladder (1 Common, 2 Uncommon, 3 Rare, 4 Epic,
--- 5 Legendary). Each tier starts at the weight fraction that one catch in SPECIMEN_ODDS[tier]
--- reaches. The top band, Legendary, only exists in the species' native waters: elsewhere a roll
+-- 5 Legendary). Each tier starts at the weight fraction that SPECIMEN_CHANCE[tier] percent of
+-- catches reach. The top band, Legendary, only exists in the species' native waters: elsewhere a roll
 -- that lands there is folded back into the Epic band, so Epic keeps its odds and the heaviest
 -- fish of a species always has its best tier.
 local _, ns = ...
@@ -26,9 +26,14 @@ FFF.SIZE_CLASSES = {
 }
 FFF.WEIGHT_SKEW = 2.5
 
--- One catch in n reaches this tier or better (a single fish; Legendary only in native waters).
--- Starting values from the progression spec (docs/HANDOFF.md section 10): tune them in play.
-FFF.SPECIMEN_ODDS = { [2] = 3, [3] = 10, [4] = 40, [5] = 300 }
+-- Chance in percent that a catch reaches this tier or better (a single fish; Legendary only in
+-- native waters). Tune here: nothing else needs to change. History in docs/WEIGHTS.md.
+FFF.SPECIMEN_CHANCE = {
+	[2] = 33,   -- Uncommon, about 1 in 3
+	[3] = 13,   -- Rare, about 1 in 8 (was 10, Jeremy's first playtest, 2026-12-21)
+	[4] = 5.5,  -- Epic, about 1 in 18 (was 2.5)
+	[5] = 0.33, -- Legendary, about 1 in 300, native waters only
+}
 FFF.CITATION_TIER = 3 -- Rare or better is a citation
 FFF.LEGENDARY = 5
 
@@ -63,9 +68,9 @@ local function Round2(x)
 	return math.floor(x * 100 + 0.5) / 100
 end
 
--- Where a tier starts, as a fraction of the weight range: P(fraction >= line) = 1 / odds.
+-- Where a tier starts, as a fraction of the weight range: P(fraction >= line) = chance.
 function FFF.GetTierLine(tier)
-	return (1 - 1 / FFF.SPECIMEN_ODDS[tier]) ^ FFF.WEIGHT_SKEW
+	return (1 - FFF.SPECIMEN_CHANCE[tier] / 100) ^ FFF.WEIGHT_SKEW
 end
 
 -- True when zoneMap (a zone map ID, as catch.zoneMap) is one of the fish's native waters.
