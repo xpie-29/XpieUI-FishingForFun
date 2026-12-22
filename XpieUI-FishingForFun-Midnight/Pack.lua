@@ -9,7 +9,7 @@ local PACK_ID = "midnight"
 
 FFF.RegisterPack({
 	id = PACK_ID,
-	name = L["Midnight"],
+	name = EXPANSION_NAME11 or L["Midnight"], -- the game's own (localized) expansion name
 	order = 12, -- expansion order: Classic is 1, Midnight the twelfth expansion
 	expansions = { 11 }, -- Midnight
 })

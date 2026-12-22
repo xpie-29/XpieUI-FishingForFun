@@ -10,14 +10,23 @@ local H = dofile(core .. "/tools/test/harness.lua")
 local MAIN = { dir = root }
 local PACK = { dir = root .. "/../XpieUI-FishingForFun-Classic" }
 local MIDNIGHT = { dir = root .. "/../XpieUI-FishingForFun-Midnight" }
+-- Every other pack, in release order (H.allPacks): Classic and Midnight above.
+local OTHER_PACKS = {}
+for _, folder in ipairs({ "BurningCrusade", "Wrath", "Pandaria", "Draenor", "Legion", "BattleForAzeroth",
+	"Shadowlands", "Dragonflight", "WarWithin" }) do
+	OTHER_PACKS[#OTHER_PACKS + 1] = { dir = root .. "/../XpieUI-FishingForFun-" .. folder }
+end
 
 -- Fishing For Fun's own helpers on the family harness.
 -- Load(): a login or /reload (saved variables kept); H.noPacks leaves the Classic pack out, H.midnight adds the
--- Midnight pack (most tests count the Classic pack's fish alone).
+-- Midnight pack, H.allPacks every pack (most tests count the Classic pack's fish alone).
 local function Load()
 	H.logShown = false
 	local addons = H.noPacks and { MAIN } or { MAIN, PACK }
-	if H.midnight then addons[#addons + 1] = MIDNIGHT end
+	if H.allPacks then
+		for _, pack in ipairs(OTHER_PACKS) do addons[#addons + 1] = pack end
+	end
+	if H.midnight or H.allPacks then addons[#addons + 1] = MIDNIGHT end
 	local ns = H.Load(addons)
 	H.FFF = ns["XpieUI-FishingForFun"].FFF
 	return H.FFF
@@ -2235,6 +2244,34 @@ do
 	check(SelectedPack() == "classic", "somewhere no pack lists: the last pack stays")
 	FFF:HideJournal()
 	H.map = 37
+end
+
+-- 43. Every pack (Phase 5): all twelve register in release order, each with fish, zones and a name; a zone
+-- belongs to the first pack that lists it, so the Collection and Atlas open on the right expansion.
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	H.allPacks = true
+	FFF = Load()
+	H.allPacks = nil
+	local order = table.concat(FFF.packOrder, ",")
+	check(order == "classic,burningcrusade,wrath,pandaria,draenor,legion,bfa,shadowlands,dragonflight,warwithin,midnight",
+		"twelve packs in release order: " .. order)
+	for _, packId in ipairs(FFF.packOrder) do
+		local count, zoned = 0, 0
+		for _, fish in pairs(FFF.fish) do
+			if fish.packId == packId then
+				count = count + 1
+				if fish.zones and next(fish.zones) then zoned = zoned + 1 end
+			end
+		end
+		local zones = 0
+		for _ in pairs(FFF:GetPackZones(packId)) do zones = zones + 1 end
+		check(count > 0 and zoned > 0 and zones > 0 and type(FFF.packs[packId].name) == "string",
+			("%s: %d fish (%d with zones), %d zones"):format(packId, count, zoned, zones))
+	end
+	check(FFF:GetZonePack(102) == "burningcrusade" and FFF:GetZonePack(114) == "wrath" and FFF:GetZonePack(37) == "classic",
+		"Zangarmarsh is The Burning Crusade's, Borean Tundra Wrath's, Elwynn Forest Classic's")
+	check(FFF.packs.burningcrusade.name == "The Burning Crusade", "named as the game names it (enUS fallback here)")
 end
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

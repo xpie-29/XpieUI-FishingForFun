@@ -6,6 +6,15 @@ package-as: XpieUI-FishingForFun
 move-folders:
   XpieUI-FishingForFun/XpieUI-FishingForFun: XpieUI-FishingForFun
   XpieUI-FishingForFun/XpieUI-FishingForFun-Classic: XpieUI-FishingForFun-Classic
+  XpieUI-FishingForFun/XpieUI-FishingForFun-BurningCrusade: XpieUI-FishingForFun-BurningCrusade
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Wrath: XpieUI-FishingForFun-Wrath
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Pandaria: XpieUI-FishingForFun-Pandaria
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Draenor: XpieUI-FishingForFun-Draenor
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Legion: XpieUI-FishingForFun-Legion
+  XpieUI-FishingForFun/XpieUI-FishingForFun-BattleForAzeroth: XpieUI-FishingForFun-BattleForAzeroth
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Shadowlands: XpieUI-FishingForFun-Shadowlands
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Dragonflight: XpieUI-FishingForFun-Dragonflight
+  XpieUI-FishingForFun/XpieUI-FishingForFun-WarWithin: XpieUI-FishingForFun-WarWithin
   XpieUI-FishingForFun/XpieUI-FishingForFun-Midnight: XpieUI-FishingForFun-Midnight
 
 # Paths are working-copy paths from the repo root. Dotfiles are always excluded.

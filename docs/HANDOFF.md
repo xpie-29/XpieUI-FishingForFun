@@ -15,11 +15,16 @@ against current docs before you build on it. Don't guess.
   - **Midnight** (first, Jeremy's pick; then the rest in release order): branch `midnight-pack`. 37 fish from the
     client tables (20 launch fish; 17 from The Coiled Isle, 12.1.0), zones from wow-professions.com and
     warcraft.wiki.gg (sources in `tools/packs/midnight.lua`). Waters generated (12). Tests: section 42. In-game
-    test: DEV.md "In-game test (Midnight pack)".
+    test: DEV.md "In-game test (Midnight pack)". Map check done: Zul'Aman 2437, outside Silvermoon 2395.
+  - **The other nine** (Jeremy, 2026-12-22, during server maintenance): branch `more-packs`, stacked on
+    `midnight-pack`. The Burning Crusade to The War Within, each named with the game's `EXPANSION_NAMEn`. Fish
+    drafted from the client tables, zones from warcraft.wiki.gg item pages (sources and what was left out, and why,
+    in each `tools/packs/<pack>.lua`). Tests: section 43 (all twelve). In-game test: DEV.md "In-game test (expansion
+    packs)".
 - **Done: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7). PR #16 merged
   (`e5008f5`, 2026-12-22) after every in-game check passed (DEV.md "In-game test (Atlas page)"), with the map
-  coordinates (core PR #30) checked against the world map. A new pack needs its `Waters.lua`: add it to
-  `PACK_DIRS` in `tools/atlas-candidates.lua` and run `luajit tools/atlas-candidates.lua <pack> waters`. Its history:
+  coordinates (core PR #30) checked against the world map. A new pack needs its `Waters.lua`:
+  `luajit tools/atlas-candidates.lua <pack> waters` (the folder comes from the pack source, as for build-pack). Its history:
   1. **Done** (`c55738f`, `33abe98`): catch position (schema 6), visited zones and found areas with backfill,
      `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Jeremy's zone
      checklist `docs/Atlas-Classic-Review.md` (52 zones). Core PR #21 (`Map` 2, harness fakes) is **merged** (`2274022`; Orca
