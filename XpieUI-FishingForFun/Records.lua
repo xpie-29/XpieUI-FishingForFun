@@ -156,6 +156,8 @@ FFF:On("CATCH", function(self, catch)
 	if not self.IsFish(catch.item) then
 		return
 	end
+	local held = self.db.records[catch.item]
+	local previousTier = held and held.tier
 	local previous = Record(catch)
 	if isNew then
 		self:Fire("NEW_FISH", catch)
@@ -174,6 +176,7 @@ FFF:On("CATCH", function(self, catch)
 	elseif newBest then
 		Notify.ItemToast(catch.item, L["New personal best: %s"]:format(weight))
 	end
+	self:AwardCatchXP(catch, isNew, previousTier) -- Ranks.lua: XP, a rank or title reached
 end)
 
 function FFF:GetRecord(itemID)

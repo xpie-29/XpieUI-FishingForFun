@@ -43,7 +43,8 @@ local Window = XpieUI:Lib("Window", 1)
 local StatsList = XpieUI:Lib("StatsList", 1)
 local StandingBar = XpieUI:Lib("StandingBar", 1)
 -- The rank bar (Jeremy): fixed at the bottom of the log, under the list, no header. The game's reputation
--- bar look; hovering shows the rank you're working toward and the experience for it (Ranks.lua).
+-- bar look; it fills with your XP toward the next rank's total, and hovering shows that rank, the XP and its
+-- gates (Ranks.lua).
 local RANK_BAR_LEFT, RANK_BAR_RIGHT, RANK_BAR_BOTTOM = 10, 22, 6 -- right: clear of the resize grip
 local RANK_BAR_SPACE = RANK_BAR_BOTTOM + 17 + 4                     -- the list's inset ends this far up
 local frame, list, skillBar, ticker
@@ -353,7 +354,11 @@ end
 
 local function UpdateRankBar()
 	local progress = FFF:GetRankProgress()
-	frame.rankBar:SetProgress(progress.value, progress.max, progress.next and "green" or "yellow")
+	if progress.next then
+		frame.rankBar:SetProgress(progress.xp, progress.xpNeed, "green")
+	else
+		frame.rankBar:SetProgress(1, 1, "yellow")
+	end
 	frame.rankBar:SetText(FFF:GetRankBarText(progress))
 end
 

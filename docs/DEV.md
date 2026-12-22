@@ -488,17 +488,19 @@ The first load clears the tiers from the by-weight playtest (schema 4); weights 
 
 ## In-game test (ranks and titles, Phase 3b)
 
-Needs XpieUI: Core with `Notify` v3 and `StandingBar` (core PR #13): merge it and pull the core first.
-**Full restart**: new files in both (`UI/StandingBar.lua` in the core, `Ranks.lua` here).
+Needs XpieUI: Core with `Notify` v3 and `StandingBar` (core PR #13, merged). **Full restart** (new files).
+Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
 
-1. The fishing log: a reputation-style bar fixed at the bottom, under the list, no header. Hover it: the bar shows
-   "<rank>: <points> / <needed>", and the tooltip your rank, "Next rank: <name>", Progress and each requirement
-   (Species cited, Species at Epic, Legendary species). Resizing the log keeps it at the bottom, clear of the grip.
-2. The journal (Collection tab): a line under the skill bar with the same text. Hover: the same tooltip. Click:
-   a field-guide card with your rank, the next one and its requirements, and your titles.
-3. Reach a rank (your first citation makes you a Deckhand; 5 species cited, Angler): the game's achievement popup,
-   "Rank reached" and the rank, with the profession fanfare. No points shield; clicking it opens nothing.
-4. A title (your first Legendary: "Leviathan Hunter", with the Legendary sound; 10 citations of one fish: "<Fish>
+1. The fishing log: a reputation-style bar fixed at the bottom, under the list, no header. It fills with your XP
+   toward the next rank. Hover it: the bar shows "<rank>: <XP> / <XP needed> XP", and the tooltip your rank,
+   "Next rank: <name>", Experience and the next rank's gates (Species cited, Species at Epic, Legendary species).
+   Resizing the log keeps it at the bottom, clear of the grip.
+2. Your first fish: "Rank reached: Greenhorn", the game's achievement popup with the profession fanfare. No points
+   shield; clicking it opens nothing. Deckhand comes at 200 XP and one species cited (about 15 minutes).
+3. A title (your first Legendary: "Leviathan Hunter", with the Legendary sound; 10 citations of one fish: "<Fish>
    Specialist", no "Raw"): the same popup, "Title earned". A fish you're a Specialist of shows "Title" in its tooltip.
-5. `/reload`: no popups for anything already earned.
-6. BugSack: no errors, no "blocked an action".
+4. `/fff debug odds`: the last lines show your rank, XP, this session's XP per hour (about 550-600 at 170-200
+   catches an hour) and what the next rank still needs.
+5. `/reload`: no popups for anything already earned; XP and the session's XP are kept.
+6. The Collection page shows no rank (Jeremy: a ranks and titles page comes later).
+7. BugSack: no errors, no "blocked an action".

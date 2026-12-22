@@ -1,47 +1,75 @@
--- Ranks and titles (phase 3b; docs/HANDOFF.md section 10). Account-wide, earned by hunting trophy fish:
--- they count citations (catches of Rare or better), Epic and Legendary specimens from the records
--- (Records.lua, Specimens.lua), so they start with phase 3a's fresh start.
+-- Ranks and titles (phase 3b; docs/HANDOFF.md section 10, thresholds in docs/Rank-XP-Tuning.md). Account-wide.
 --
--- Shown inside this addon only, never in the game's title system: the rank bar at the bottom of the
--- fishing log (LogWindow.lua), the journal header and its titles card (Collection.lua), and a Specialist
--- line in fish tooltips (Tooltip.lua). Reaching a rank or earning a title gets the game's achievement
--- popup (XpieUI: Core Notify.AchievementToast), from a catch only.
+-- Rank: XP from every fish caught (its specimen tier, a first catch of a species, a new best tier) plus light
+-- gates (species cited, species at Epic, Legendary species, from the records: Records.lua, Specimens.lua). A rank
+-- is reached when both are met. Paced so Grand Angler takes about 100 hours at 170-200 catches an hour.
+-- Titles: earned from the records alone.
 --
--- Saved (account): angler = { rank = index, titles = { [key] = time() } }: what's been toasted already.
+-- Shown inside this addon only, never in the game's title system: the rank bar at the bottom of the fishing
+-- log (LogWindow.lua) and a Specialist line in fish tooltips (Tooltip.lua); a ranks and titles page is coming
+-- (Jeremy's design). Reaching a rank or earning a title gets the game's achievement popup (XpieUI: Core
+-- Notify.AchievementToast), from a catch only.
+--
+-- Saved (account): rank = { xp = n, key = "..." }; angler = { titles = { [key] = time() } }: what's been
+-- toasted already. The active session (Session.lua) keeps xp = n for its XP per hour.
+--
+-- Fires: RANK_UP (index, key) after a catch reaches a new rank; ANGLER_UPDATED after any change.
 local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Notify = XpieUI:Lib("Notify", 3) -- messages shown like the game's own
 local ItemCache = XpieUI:Lib("ItemCache", 1)
+local Format = XpieUI:Lib("Format", 1)
 local L = ns.L
 
 local FISHING_ICON = "Interface\\Icons\\Trade_Fishing"
 local RANK_SOUND = SOUNDKIT and SOUNDKIT.UI_PROFESSIONS_NEW_RECIPE_LEARNED_TOAST
 local CAPSTONE_SOUND = SOUNDKIT and SOUNDKIT.UI_LEGENDARY_LOOT_TOAST
 
--- The ladder, in order. need: caught = fish caught, species = species cited, epic = species with an Epic or
--- better, legendary = species with a Legendary. Starting values from HANDOFF section 10: tune them here.
-FFF.RANKS = {
-	{ id = "greenhorn", name = L["Greenhorn"], need = { caught = 1 } },
-	{ id = "deckhand", name = L["Deckhand"], need = { species = 1 } },
-	{ id = "angler", name = L["Angler"], need = { species = 5 } },
-	{ id = "seasoned", name = L["Seasoned Angler"], need = { species = 10, epic = 1 } },
-	{ id = "trophy1", name = L["Trophy Angler I"], need = { species = 15, epic = 3 } },
-	{ id = "trophy2", name = L["Trophy Angler II"], need = { species = 20, epic = 5 } },
-	{ id = "trophy3", name = L["Trophy Angler III"], need = { species = 25, epic = 8, legendary = 1 } },
-	{ id = "grand", name = L["Grand Angler"], need = { species = 30, epic = 12, legendary = 3 } },
+-- docs/Rank-XP-Tuning.md section 5: tune here. xp[tier] per catch; ranks in order, xp = total XP needed, plus
+-- gates: cited = species cited, epic = species at Epic or better, legendary = species with a Legendary.
+FFF.RANK_TUNING = {
+	xp = { [1] = 1, [2] = 4, [3] = 12, [4] = 30, [5] = 100, newSpecies = 20, newBestTierStep = 10 },
+	ranks = {
+		{ key = "greenhorn", xp = 0 },
+		{ key = "deckhand", xp = 200, cited = 1 },
+		{ key = "angler", xp = 750, cited = 5 },
+		{ key = "seasoned", xp = 3000, cited = 10, epic = 1 },
+		{ key = "trophy1", xp = 8000, cited = 12, epic = 3 },
+		{ key = "trophy2", xp = 18000, cited = 15, epic = 5 },
+		{ key = "trophy3", xp = 34000, cited = 18, epic = 8, legendary = 1 },
+		{ key = "grand", xp = 53000, cited = 20, epic = 10, legendary = 3 },
+	},
 }
 FFF.TITLE_TUNING = { specialistCitations = 10, tallTalesWaters = 5 }
 
-local NEED_ORDER = { "caught", "species", "epic", "legendary" }
-local NEED_NAMES = {
-	caught = L["Fish caught"], species = L["Species cited"], epic = L["Species at Epic"],
-	legendary = L["Legendary species"],
+local RANK_NAMES = {
+	greenhorn = L["Greenhorn"], deckhand = L["Deckhand"], angler = L["Angler"], seasoned = L["Seasoned Angler"],
+	trophy1 = L["Trophy Angler I"], trophy2 = L["Trophy Angler II"], trophy3 = L["Trophy Angler III"],
+	grand = L["Grand Angler"],
 }
+local GATE_ORDER = { "cited", "epic", "legendary" }
+local GATE_NAMES = { cited = L["Species cited"], epic = L["Species at Epic"], legendary = L["Legendary species"] }
 
--- What the ranks and titles count, from the account's records.
+-- XP for one fish caught: its tier, +newSpecies for a species never caught before, +newBestTierStep for each
+-- tier step above the species' best so far (a first catch counts its steps up from Common). Pure: the
+-- harness simulation uses it too.
+function FFF.CatchXP(tier, isNew, previousTier)
+	local T = FFF.RANK_TUNING.xp
+	local xp = tier and T[tier] or 0
+	if isNew then
+		xp = xp + T.newSpecies
+	end
+	local from = math.max(previousTier or 1, 1)
+	if tier and tier > from then
+		xp = xp + (tier - from) * T.newBestTierStep
+	end
+	return xp
+end
+
+-- The gates' counts from the account's records, plus Legendary waters (for a title) and fish caught.
 function FFF:GetAnglerStats()
-	local stats = { caught = 0, species = 0, epic = 0, legendary = 0, waters = 0 }
+	local stats = { caught = 0, cited = 0, epic = 0, legendary = 0, waters = 0 }
 	for itemID, entry in pairs(self.db.collection) do
 		if entry.count > 0 and self.IsFish(itemID) then
 			stats.caught = stats.caught + entry.count
@@ -50,7 +78,7 @@ function FFF:GetAnglerStats()
 	local waters = {}
 	for _, rec in pairs(self.db.records) do
 		if (rec.cites or 0) > 0 then
-			stats.species = stats.species + 1
+			stats.cited = stats.cited + 1
 		end
 		if (rec.tier or 0) >= FFF.LEGENDARY - 1 then
 			stats.epic = stats.epic + 1
@@ -68,21 +96,40 @@ function FFF:GetAnglerStats()
 	return stats
 end
 
-local function Meets(rank, stats)
-	for key, n in pairs(rank.need) do
-		if (stats[key] or 0) < n then
+local function Store()
+	local db = FFF.db
+	db.rank = db.rank or {}
+	db.rank.xp = db.rank.xp or 0
+	db.angler = db.angler or {}
+	db.angler.titles = db.angler.titles or {}
+	return db.rank, db.angler
+end
+
+function FFF:GetRankXP()
+	return self.dbWritable and Store().xp or 0
+end
+
+local function Meets(rank, stats, xp)
+	if xp < rank.xp then
+		return false
+	end
+	for _, key in ipairs(GATE_ORDER) do
+		if (stats[key] or 0) < (rank[key] or 0) then
 			return false
 		end
 	end
 	return true
 end
 
--- The highest rank reached (index into RANKS), or 0 before the first catch. Ranks go in order.
-function FFF:GetRank(stats)
-	stats = stats or self:GetAnglerStats()
+-- The highest rank the numbers reach (index into RANK_TUNING.ranks; 0 before the first fish), ranks in order.
+-- Pure given stats (caught, cited, epic, legendary) and xp.
+function FFF.RankFor(stats, xp)
+	if (stats.caught or 0) < 1 then
+		return 0
+	end
 	local rank = 0
-	for i, r in ipairs(self.RANKS) do
-		if not Meets(r, stats) then
+	for i, r in ipairs(FFF.RANK_TUNING.ranks) do
+		if not Meets(r, stats, xp) then
 			break
 		end
 		rank = i
@@ -90,32 +137,48 @@ function FFF:GetRank(stats)
 	return rank
 end
 
--- Rank experience toward the next rank: { rank, next (nil at the top), value, max, parts = { { name, have,
--- need } } }. PLACEHOLDER until Jeremy's rank experience tuning (a separate spec): one point per unit of
--- each requirement of the next rank, capped at what it needs. Everything else reads this function only.
-function FFF:GetRankProgress(stats)
-	stats = stats or self:GetAnglerStats()
-	local rank = self:GetRank(stats)
-	local nextRank = self.RANKS[rank + 1]
-	local progress = { rank = rank, next = nextRank and rank + 1, value = 0, max = 0, parts = {} }
-	if not nextRank then
-		progress.value, progress.max = 1, 1
-		return progress
+-- The rank held: what the numbers say, never below what was already reached.
+function FFF:GetRank(stats, xp)
+	stats, xp = stats or self:GetAnglerStats(), xp or self:GetRankXP()
+	local rank = FFF.RankFor(stats, xp)
+	local key = self.dbWritable and Store().key
+	for i, r in ipairs(self.RANK_TUNING.ranks) do
+		if r.key == key and i > rank then
+			rank = i
+		end
 	end
-	for _, key in ipairs(NEED_ORDER) do
-		local need = nextRank.need[key]
-		if need then
-			local have = math.min(stats[key] or 0, need)
-			progress.parts[#progress.parts + 1] = { name = NEED_NAMES[key], have = stats[key] or 0, need = need }
-			progress.value, progress.max = progress.value + have, progress.max + need
+	return rank
+end
+
+function FFF:GetRankName(rank)
+	local r = self.RANK_TUNING.ranks[rank]
+	return r and RANK_NAMES[r.key]
+end
+
+-- Toward the next rank: { rank, next (nil at the top), xp, xpNeed, gates = { { name, have, need } } }.
+function FFF:GetRankProgress(stats, xp)
+	stats, xp = stats or self:GetAnglerStats(), xp or self:GetRankXP()
+	local rank = self:GetRank(stats, xp)
+	local nextRank = self.RANK_TUNING.ranks[rank + 1]
+	local progress = { rank = rank, next = nextRank and rank + 1, xp = xp, xpNeed = nextRank and nextRank.xp, gates = {} }
+	if nextRank then
+		for _, key in ipairs(GATE_ORDER) do
+			if nextRank[key] then
+				progress.gates[#progress.gates + 1] = { name = GATE_NAMES[key], have = stats[key] or 0, need = nextRank[key] }
+			end
 		end
 	end
 	return progress
 end
 
-function FFF:GetRankName(rank)
-	local r = self.RANKS[rank]
-	return r and r.name
+-- XP in the active (or latest) session, and per hour.
+function FFF:GetSessionXPRate()
+	local s = self:GetLatestSession()
+	if not (s and s.xp) then
+		return 0, 0
+	end
+	local hours = math.max(((s.ended or s.last or time()) - s.start) / 3600, 1 / 60)
+	return s.xp / hours, s.xp
 end
 
 -- "[Fish] Specialist": the game's item name, with a leading "Raw " dropped in English (Jeremy).
@@ -178,33 +241,25 @@ function FFF:IsSpecialist(itemID)
 	return rec ~= nil and (rec.cites or 0) >= self.TITLE_TUNING.specialistCitations
 end
 
-local function Store()
-	local db = FFF.db
-	db.angler = db.angler or {}
-	db.angler.titles = db.angler.titles or {}
-	return db.angler
-end
-
 -- Catches up the saved rank and titles. toast: celebrate what's new (after a catch); otherwise quietly
 -- (login, a migration), so nothing old pops up.
 function FFF:UpdateAngler(toast)
 	if not self.dbWritable then
 		return
 	end
-	local saved = Store()
+	local saved, angler = Store()
 	local stats = self:GetAnglerStats()
-	local rank = self:GetRank(stats)
-	if rank > (saved.rank or 0) then
-		if toast and saved.rank ~= nil then
-			Notify.AchievementToast({ title = L["Rank reached"], name = self:GetRankName(rank), icon = FISHING_ICON, sound = RANK_SOUND })
+	local rank = self:GetRank(stats, saved.xp)
+	local r = self.RANK_TUNING.ranks[rank]
+	if r and r.key ~= saved.key then
+		saved.key = r.key
+		if toast then
+			self:Fire("RANK_UP", rank, r.key)
 		end
-		saved.rank = rank
-	elseif saved.rank == nil then
-		saved.rank = rank
 	end
 	for _, title in ipairs(self:GetTitles(stats)) do
-		if not saved.titles[title.key] then
-			saved.titles[title.key] = time()
+		if not angler.titles[title.key] then
+			angler.titles[title.key] = time()
 			if toast then
 				Notify.AchievementToast({ title = L["Title earned"], name = title.name, icon = title.icon,
 					sound = title.capstone and CAPSTONE_SOUND or RANK_SOUND })
@@ -214,22 +269,38 @@ function FFF:UpdateAngler(toast)
 	self:Fire("ANGLER_UPDATED")
 end
 
--- After Records.lua has saved the catch (handlers run in load order).
-FFF:On("CATCH", function(self)
+-- Records.lua calls this for each fish caught, after saving it to the records.
+function FFF:AwardCatchXP(catch, isNew, previousTier)
+	if not self.dbWritable then
+		return 0
+	end
+	local xp = FFF.CatchXP(catch.tier, isNew, previousTier)
+	local saved = Store()
+	saved.xp = saved.xp + xp
+	local s = self:GetSession()
+	if s then
+		s.xp = (s.xp or 0) + xp
+	end
 	self:UpdateAngler(true)
+	return xp
+end
+
+-- The bigger toast for a rank (HANDOFF section 10).
+FFF:On("RANK_UP", function(self, rank)
+	Notify.AchievementToast({ title = L["Rank reached"], name = self:GetRankName(rank), icon = FISHING_ICON, sound = RANK_SOUND })
 end)
 FFF:On("DB_READY", function(self)
 	self:UpdateAngler(false)
 end)
 
--- The rank bar's text and tooltip (LogWindow.lua puts it at the bottom of the log).
+-- The rank bar (LogWindow.lua, the bottom of the log): its text and tooltip.
 function FFF:GetRankBarText(progress)
 	progress = progress or self:GetRankProgress()
 	local current = self:GetRankName(progress.rank) or L["No rank yet"]
 	if not progress.next then
 		return current
 	end
-	return L["%s: %d / %d"]:format(current, progress.value, progress.max)
+	return L["%s: %s / %s XP"]:format(current, Format.Number(progress.xp), Format.Number(progress.xpNeed))
 end
 
 function FFF:FillRankTooltip(tooltip, progress)
@@ -240,8 +311,9 @@ function FFF:FillRankTooltip(tooltip, progress)
 		return
 	end
 	tooltip:AddLine(L["Next rank: %s"]:format(self:GetRankName(progress.next)), 1, 0.82, 0)
-	tooltip:AddDoubleLine(L["Progress"], ("%d / %d"):format(progress.value, progress.max), 1, 0.82, 0, 1, 1, 1)
-	for _, part in ipairs(progress.parts) do
-		tooltip:AddDoubleLine(part.name, ("%d / %d"):format(math.min(part.have, part.need), part.need), 1, 1, 1, 1, 1, 1)
+	tooltip:AddDoubleLine(L["Experience"], ("%s / %s"):format(Format.Number(progress.xp), Format.Number(progress.xpNeed)),
+		1, 0.82, 0, 1, 1, 1)
+	for _, gate in ipairs(progress.gates) do
+		tooltip:AddDoubleLine(gate.name, ("%d / %d"):format(math.min(gate.have, gate.need), gate.need), 1, 1, 1, 1, 1, 1)
 	end
 end

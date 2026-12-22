@@ -483,7 +483,7 @@ end
 -- Page
 ---------------------------------------------------------------------------
 
-local page, card, groupList, grid, rankBar, expansionDropdown, anglerLine
+local page, card, groupList, grid, rankBar, expansionDropdown
 local categoryButtons = {}
 -- Where the page lives: a tab on the Fishing window (XpieUI: Core's ProfessionTab).
 local journalTab
@@ -529,7 +529,6 @@ local function Refresh()
 	end
 	local packId = CurrentPack()
 	UpdateRankBar()
-	anglerLine.text:SetText(FFF:GetRankBarText())
 	if expansionDropdown.GenerateMenu then
 		expansionDropdown:GenerateMenu()
 	end
@@ -690,21 +689,6 @@ local function CreatePage(parent)
 	rankBar = RankBar:Create(page)
 	rankBar:SetPoint("TOPLEFT", RANK_BAR_X, RANK_BAR_Y)
 
-	-- Your rank, under the skill bar: hover for the next rank, click for your titles (Ranks.lua).
-	anglerLine = CreateFrame("Button", "XpieFFF_AnglerLine", page)
-	anglerLine:SetPoint("TOPLEFT", rankBar, "BOTTOMLEFT", 0, -1)
-	anglerLine:SetPoint("TOPRIGHT", rankBar, "BOTTOMRIGHT", 0, -1)
-	anglerLine:SetHeight(12)
-	anglerLine.text = anglerLine:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	anglerLine.text:SetAllPoints()
-	anglerLine:SetScript("OnEnter", function(line)
-		GameTooltip:SetOwner(line, "ANCHOR_BOTTOM")
-		FFF:FillRankTooltip(GameTooltip)
-		GameTooltip:Show()
-	end)
-	anglerLine:SetScript("OnLeave", GameTooltip_Hide)
-	anglerLine:SetScript("OnClick", function() FFF:ShowAnglerCard() end)
-
 	expansionDropdown = CreateFrame("DropdownButton", nil, page, "WowStyle1DropdownTemplate")
 	expansionDropdown:SetPoint("RIGHT", rankBar, "LEFT", -DROPDOWN_GAP, -DROPDOWN_DROP)
 	expansionDropdown:SetWidth(FFF.ExpansionDropdownWidth(expansionDropdown))
@@ -798,49 +782,6 @@ function ShowCard(itemID, recipe)
 	Refresh()
 end
 FFF.ShowFishCard = ShowCard
-
--- Your angler's card: rank, the next one, and the titles you hold (Ranks.lua).
-function FFF:GetAnglerCard()
-	local progress = self:GetRankProgress()
-	local sections = {}
-	local rankLines = {}
-	if progress.next then
-		rankLines[#rankLines + 1] = L["Next rank: %s"]:format(self:GetRankName(progress.next))
-		for _, part in ipairs(progress.parts) do
-			rankLines[#rankLines + 1] = ("%s: %d / %d"):format(part.name, math.min(part.have, part.need), part.need)
-		end
-	else
-		rankLines[#rankLines + 1] = L["The highest rank."]
-	end
-	sections[#sections + 1] = { lines = rankLines }
-	local titleLines = {}
-	for _, title in ipairs(self:GetTitles()) do
-		titleLines[#titleLines + 1] = title.name
-	end
-	if #titleLines == 0 then
-		titleLines[1] = { text = L["None yet."], muted = true }
-	end
-	sections[#sections + 1] = { heading = L["Titles"], lines = titleLines }
-	return {
-		title = self:GetRankName(progress.rank) or L["No rank yet"],
-		icon = "Interface\\Icons\\Trade_Fishing",
-		caught = true,
-		background = FISHING_PAGE,
-		sections = sections,
-	}
-end
-
-function FFF:ShowAnglerCard()
-	if not card then
-		CreateCard()
-	end
-	state.card = nil
-	card:SetPage(self:GetAnglerCard())
-	card:Place(HostFrame())
-	Refresh()
-end
-
-FFF:On("ANGLER_UPDATED", function() Refresh() end)
 
 ---------------------------------------------------------------------------
 -- Host: a tab on the Fishing window

@@ -234,15 +234,16 @@ Track citations per species, plus the best tier per species.
 - Junk items never count.
 - The journal shows progress toward the next rank ("12 / 15 species, 2 / 3 Epic").
 - **Built (phase 3b, `Ranks.lua`):**
-  - Where they show (Jeremy): a reputation-style rank bar fixed at the bottom of the fishing log (hover: the next rank
-    and the experience for it); your rank under the journal's skill bar (hover: the same; click: a card with the next
-    rank and your titles); "Title: <Fish> Specialist" in that fish's tooltip.
-  - Reaching a rank or title: the game's achievement popup (Jeremy), through XpieUI: Core `Notify.AchievementToast`,
-    with no points and nothing to click through to. Sounds: the profession fanfare; the Legendary loot sound for the
-    Legendary capstones. Only from a catch: login catches up quietly.
+  - **Thresholds: `docs/Rank-XP-Tuning.md`** (Jeremy) replaces the ladder above: XP from every fish plus light
+    gates, paced for Grand Angler at about 100 hours at 170-200 catches an hour. One table, `FFF.RANK_TUNING`.
+  - Where they show (Jeremy): a reputation-style rank bar fixed at the bottom of the fishing log, filled with XP
+    toward the next rank (hover: the next rank, the XP and its gates); "Title: <Fish> Specialist" in that fish's
+    tooltip. Not on the Collection page: a ranks and titles page (with Legendary badges, like the game's
+    achievements) is Jeremy's design, coming next, in the area the fish cards use.
+  - Reaching a rank (event `RANK_UP`) or title: the game's achievement popup (Jeremy), through XpieUI: Core
+    `Notify.AchievementToast`, with no points and nothing to click through to. Sounds: the profession fanfare; the
+    Legendary loot sound for the Legendary capstones. Only from a catch: login catches up quietly.
   - Specialist titles drop a leading "Raw " in English (Jeremy): "Sagefish Specialist".
-  - Rank experience is a placeholder (one point per unit of the next rank's requirements, capped) until Jeremy's
-    rank experience tuning spec; `FFF:GetRankProgress` is the only function to replace.
 
 ### Titles
 **Depth: "[Fish] Specialist"**: 10 citations of the same species. One title per species.
