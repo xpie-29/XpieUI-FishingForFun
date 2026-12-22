@@ -2065,6 +2065,12 @@ do
 	check(FFF:IsAtlasShown() and not FFF:IsJournalShown(), "Opens to: Atlas")
 	FFF:ShowJournal(6289)
 	check(FFF:IsJournalShown() and XpieFFF_FishCard and XpieFFF_FishCard:IsShown(), "a fish opens on the Collection's card")
+	-- A pack fish caught where the pack doesn't list it counts for that zone too, as the Collection's waters do.
+	check(FFF.fish[6291] and not FFF.fish[6291].zones[37], "Brilliant Smallfish isn't listed for Elwynn")
+	H.map, H.subzone, H.lootItem = 37, "Goldshire", 6291
+	H.Cast(); H.Reel()
+	local elwynnFish = FFF:GetAtlasFishRow(37, "classic")
+	check(#elwynnFish == 2 and FFF:GetAtlasTiles(37, "classic")[1][1] == "2 / 2", "caught there: it joins the zone's fish")
 	FFF:HideJournal()
 	XpieFFF_DB.settings.journal.page = nil
 	H.map, H.subzone, H.mapPos, H.lootItem = 37, "Lakeshire", nil, 6303

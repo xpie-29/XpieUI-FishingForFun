@@ -228,11 +228,22 @@ function FFF:GetAtlasAreas(zone)
 	return found
 end
 
--- The fish a pack lists for a zone (itemIDs, by item ID; the page sorts by name).
+-- A zone's fish, as the Collection counts its waters: the fish the pack lists there, plus pack fish you've caught
+-- there (itemIDs, by item ID; the page sorts by name).
+local function CaughtIn(itemID, zone)
+	for map in pairs(FFF.db.learned.zones[itemID] or {}) do
+		if Map.GetZoneMapID(map) == zone then
+			return true
+		end
+	end
+	return false
+end
+
 function FFF:GetZoneFish(zone, packId)
 	local list = {}
 	for itemID, fish in pairs(self.fish) do
-		if (not packId or fish.packId == packId) and not fish.junk and fish.zones and fish.zones[zone] then
+		if (not packId or fish.packId == packId) and not fish.junk
+			and ((fish.zones and fish.zones[zone]) or CaughtIn(itemID, zone)) then
 			list[#list + 1] = itemID
 		end
 	end
