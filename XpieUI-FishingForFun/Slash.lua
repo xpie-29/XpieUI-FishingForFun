@@ -185,6 +185,9 @@ function commands.export()
 end
 
 
+-- Dev-only files (left out of release builds) add their own commands here.
+FFF.slashCommands = commands
+
 local function Run(msg, default)
 	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	if cmd == "" then

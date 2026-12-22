@@ -111,11 +111,11 @@ local function Create()
 	scroll:SetScrollChild(editBox)
 end
 
-function FFF:ShowExport()
+function FFF:ShowExport(text)
 	if not frame then
 		Create()
 	end
-	frame.text = self:BuildExport()
+	frame.text = text or self:BuildExport()
 	editBox:SetText(frame.text)
 	frame:Show()
 	editBox:SetFocus()

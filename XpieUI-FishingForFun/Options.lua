@@ -131,7 +131,7 @@ local function BuildJournal(category, layout)
 	S:Dropdown(FFF, category, "JOURNAL_PAGE", L["Opens to"], "journal",
 		function() return FFF.db.settings.journal.page or "journal" end,
 		function(value) FFF.db.settings.journal.page = value end,
-		{ { "journal", L["Journal"] }, { "collection", L["Collection"] } },
+		{ { "journal", L["Journal"] }, { "collection", L["Collection"] }, { "atlas", L["Atlas"] } },
 		L["The page the Fishing window opens to."])
 
 	S:Header(layout, L["Collection"])

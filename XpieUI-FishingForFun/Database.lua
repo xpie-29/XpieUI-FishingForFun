@@ -19,7 +19,8 @@ local ACCOUNT_DEFAULTS = {
 		autoShowLog = true,     -- show the session log when a session starts
 		trophies = true,        -- the trophy, rank and title system, all or nothing (Settings > Fishing For Fun)
 		autoLure = true,        -- with no lure on the pole, the fishing key applies the best one in your bags
-		-- journal: page ("journal" | "collection": the page the Fishing window opens to, unset = journal);
+		-- journal: page ("journal" | "collection" | "atlas": the page the Fishing window opens to, unset = journal);
+		-- atlasClosed ([continentMapID | "other"] = true: Atlas landmasses closed in its zone list);
 		-- reveal (uncollected items show their icon and name)
 		journal = {},
 		-- Session log window: position and size (unset = default), lock, font sizes (Options.lua).
@@ -34,6 +35,7 @@ local ACCOUNT_DEFAULTS = {
 	recipes = {},  -- [recipeSpellID] = time() first known by any of your characters (journal Recipes)
 	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
 	specimens = {}, -- pity counters and recent catch rates for specimen tiers (Specimens.lua)
+	atlas = { visited = {}, found = {}, places = {} }, -- zones visited, fishing areas found and where (Atlas.lua)
 }
 
 local CHAR_DEFAULTS = {
@@ -69,6 +71,12 @@ local ACCOUNT_MIGRATIONS = {
 		end
 		db.rank = nil
 	end,
+	-- 6: the Atlas starts (docs/Atlas-Tab-Handoff.md). Catches gain a map position (x, y) from here on; older ones
+	-- have none. Visited zones and found areas are filled in from the saved spots at every login (Atlas.lua):
+	-- packs load after this addon, so it can't happen here.
+	[6] = function(db)
+		db.atlas = db.atlas or { visited = {}, found = {} }
+	end,
 }
 local CHAR_MIGRATIONS = {
 	-- 2: spot totals (account-wide) start. Each character adds its own session history once.
@@ -90,7 +98,7 @@ local CHAR_MIGRATIONS = {
 ns.SAVED_DATA = {
 	savedVariables = "XpieFFF_DB",
 	defaults = ACCOUNT_DEFAULTS,
-	schema = 5,
+	schema = 6,
 	migrations = ACCOUNT_MIGRATIONS,
 	charVariables = "XpieFFF_CharDB",
 	charDefaults = CHAR_DEFAULTS,

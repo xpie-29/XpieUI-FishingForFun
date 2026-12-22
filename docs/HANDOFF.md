@@ -11,8 +11,27 @@ against current docs before you build on it. Don't guess.
   (`luajit tools/test/test.lua XpieUI-FishingForFun`).
 - **Phase 4 (Extras) is removed from scope** (Jeremy, 2026-12-22): no events reminder, no catch value or
   Auctionator. Nothing had been built for it.
-- **Next:** Phase 5 (more packs, §8) or Phase 6 (publish polish); ask Jeremy which.
-- **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
+- **Now: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7), on branch
+  `atlas-tab`. Jeremy: it's the last Fishing For Fun feature before more packs (Phase 5). Order:
+  1. **Done** (`c55738f`, `33abe98`): catch position (schema 6), visited zones and found areas with backfill,
+     `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Jeremy's zone
+     checklist `docs/Atlas-Classic-Review.md` (52 zones). Core PR #21 (`Map` 2, harness fakes) is **merged** (`2274022`; Orca
+     worktree `C:\Users\xanec\orca\workspaces\XpieUI-Core\atlas-pieces`, branch `xpie-29/atlas-pieces`):
+     the local core checkout must be pulled to it before testing in game or running the tests.
+  2. **Merged:** core PR #22 (`d007c96`): `TreeList`, `MapView`,
+     two `ProfessionTab` tabs. Fishing For Fun PR #16 is the Atlas tab.
+  3. **Built, in screenshot rounds:** the Atlas page (`AtlasPage.lua`, tests in test.lua section 41). Done and
+     approved in game (2026-12-22): the zone list in the Auction House look, 240 wide (`/fff atlas widths`
+     measured every zone and subzone in the game: at 168, 84 zone names were cut; at 240 all fit), its bars in three
+     pieces with even gaps, the map at 674 x 449. Still to check in game: a zone not visited, a zone with mapped
+     fishing areas (found and not found), the pins and atlas art (ring, check, lock, player mark), zoom and drag, the
+     fish row's border art. Then merge PR #16. Test steps: DEV.md "In-game test (Atlas page)".
+  4. **Fishing areas, the hybrid** (Jeremy, 2026-12-22, Atlas-Tab-Handoff.md §3.1): `Waters.lua` is generated
+     from the client tables (129 water-named subzones in 41 zones); any other subzone you catch fish in is added
+     as your own (Undercity's Canals has no AreaTable entry at all); pins go at the first catch. No zone needs
+     hand review to ship.
+- **Core:** main is at `e026a56` (PRs #21 to #30 merged; #29 reverts #28; #30 adds map coordinates); nothing pending. `docs/CORE-SYNC.md` is
+  current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
 - **Lesson from this phase:** for an in-game layout change, measure the game's own template geometry before

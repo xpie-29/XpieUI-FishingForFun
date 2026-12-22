@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `57480e4` (core PR #20 merged: a row's progress bar framed like the window's; nothing to adopt)
+Last reviewed core commit: `e026a56` (core PR #30 merged: MapView coordinates; nothing to adopt)
 
 ## How to catch up
 
@@ -32,3 +32,26 @@ Last reviewed core commit: `57480e4` (core PR #20 merged: a row's progress bar f
   For Fun PRs #8, #10 and #11.
 - Core PR #11 (`fec5aea`): `Notify` v2, `Notify.ItemToast` (the game's loot toast with our label). Phase 3a
   (PR #13) toasts new personal bests and Epic/Legendary specimens with it; Core.lua's libs list asks for Notify 2.
+- Core PR #21 (`2274022`): `Map` 2 (`GetContinentMapID`, the Atlas's landmass groups) and the harness's
+  `C_Map.GetPlayerMapPosition` and `C_Map.GetAreaInfo` fakes. Fishing For Fun asks for `Map` 2.
+- Core PR #22 (`d007c96`): `TreeList` (with a leaf `mark`), `MapView` (the core's first XML file), two
+  `ProfessionTab` tabs on one profession; harness map canvas fakes, `LoadAddOn`, XML skipped, every `HookScript`
+  hook kept. The Atlas page (`AtlasPage.lua`) asks for TreeList 1 and MapView 1.
+- Core PR #23 (`3aa0670`): MapView's canvas gets the `BorderFrame` Blizzard's canvas needs (the Atlas errored on
+  opening the Fishing window without it); the harness requires it too. No change here.
+- Core PR #24 (`64729ed`): TreeList's `ScrollToID` passed the no-animation flag as the scroll offset (the Atlas
+  errored on opening); the harness now has the game's `ScrollBoxConstants` and checks the offset. No change here.
+- Core PR #25 (`c9b51a1`): TreeList 2, in the Auction House's category list look (Jeremy); `mark` removed. The
+  Atlas asks for TreeList 2 (Core.lua, AtlasPage.lua). The harness now records texture atlases and shown states.
+- Core PR #26 (`c6fff1b`): TreeList draws its level 1 and 2 bars and their select and highlight art in three
+  pieces, so only their middles stretch. No API change (still TreeList 2); it lets the Atlas list be 240 wide.
+  The harness answers GetAtlasInfo from `H.atlasInfo`.
+- Core PR #27 (`eb87ea8`): TreeList bars stop at their row and each row draws the shadow of the bar above (even gaps,
+  as the Auction House's); level 3's highlight shows its whole fade. No API change; nothing to adopt.
+- Core PR #28 (`c2e3e1d`): TreeList bar pieces aren't snapped to the pixel grid (the last uneven gaps). Nothing to
+  adopt.
+- Core PR #29 (`1232f4e`): reverts #28. Measured in game, unsnapped pieces made the gaps worse (14 of 25 with a faint
+  line, against 4 of 28 snapped).
+- Core PR #30 (`e026a56`): MapView gets the world map's own coordinates panel (WorldMapCoordsPanelTemplate) at its
+  bottom left (68, 2), shown per the player's Interface options. Fishing For Fun: nothing to change; the Atlas map
+  has it. Nothing of ours sits in the map's lower left. Not yet seen in game (Jeremy's core was on main when tested).
