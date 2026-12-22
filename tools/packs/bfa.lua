@@ -25,7 +25,7 @@
 -- Nothing in the list was left out.
 return {
 	id = "bfa",
-	folder = "XpieUI-FishingForFun-BattleForAzeroth",
+	folder = "XpieUI-FishingForFun/Packs/BattleForAzeroth",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 875 Zandalar, 876 Kul Tiras, 947 Azeroth (Nazjatar). Not Kalimdor or Pandaria: the two assault fish would put
 	-- Uldum (Classic's) and the Vale (Pandaria's) in this pack's Atlas list. They have no seeded zone.

@@ -17,7 +17,7 @@
 -- Not included on purpose: nothing; all seven items in the list are fishing catches.
 return {
 	id = "shadowlands",
-	folder = "XpieUI-FishingForFun-Shadowlands",
+	folder = "XpieUI-FishingForFun/Packs/Shadowlands",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 1550 The Shadowlands
 	mapParents = { 1550 },

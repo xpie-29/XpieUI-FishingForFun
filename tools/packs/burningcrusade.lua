@@ -21,7 +21,7 @@
 --   Felblood Snapper and Mr. Pinchy: catches, but not fish-type trade goods (not in the expansion list).
 return {
 	id = "burningcrusade",
-	folder = "XpieUI-FishingForFun-BurningCrusade",
+	folder = "XpieUI-FishingForFun/Packs/BurningCrusade",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 101 Outland. Not Eastern Kingdoms: the two Zul'Aman fish would put Deadwind Pass (a Classic zone) in this
 	-- pack's Atlas list. They have no seeded zone (Classic's convention for fish caught off any zone map).

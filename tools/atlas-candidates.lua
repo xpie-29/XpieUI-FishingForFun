@@ -9,7 +9,7 @@
 -- With "waters", it writes the pack's Waters.lua instead (Xpie, 2026-12-22: the hybrid): each zone's subzones
 -- whose names are plainly water (SHIP_WORDS, stricter than the review's), one per name. The Atlas counts these
 -- toward "found / total"; any other subzone a player catches fish in is added for them as they find it.
---   luajit tools/atlas-candidates.lua classic waters > XpieUI-FishingForFun-Classic/Waters.lua
+--   luajit tools/atlas-candidates.lua classic waters > XpieUI-FishingForFun/Packs/Classic/Waters.lua
 local packName = arg[1] or "classic"
 local mode = arg[2] or "review"
 local WAGO = "references/wago/"
@@ -55,9 +55,9 @@ local function IsWatery(name, words)
 end
 
 -- The pack's zones, from its built fish table.
--- The pack's folder, as tools/build-pack.lua finds it: the source's folder, else XpieUI-FishingForFun-<Pack>.
+-- The pack's folder, as tools/build-pack.lua finds it: the source's folder, else XpieUI-FishingForFun/Packs/<Pack>.
 local source = dofile(("tools/packs/%s.lua"):format(packName))
-local dir = source.folder or ("XpieUI-FishingForFun-" .. packName:sub(1, 1):upper() .. packName:sub(2))
+local dir = source.folder or ("XpieUI-FishingForFun/Packs/" .. packName:sub(1, 1):upper() .. packName:sub(2))
 local ns = {}
 assert(loadfile(dir .. "/Fish.lua"))("", ns)
 local zones = {}

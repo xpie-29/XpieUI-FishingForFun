@@ -1,5 +1,5 @@
 -- Behavior tests on the XpieUI family's fake WoW API (XpieUI-Core's tools/test/harness.lua), which
--- loads XpieUI-Core first, then this addon and its Classic pack, like the game.
+-- loads XpieUI-Core first, then this addon (its expansion packs are inside it, in Packs/), like the game.
 -- From the repo root: luajit tools/test/test.lua XpieUI-FishingForFun
 -- The core is found next to this repo (..\XpieUI-Core), or at XPIEUI_CORE (a core worktree, say).
 local root = arg[1] or "XpieUI-FishingForFun"
@@ -8,13 +8,23 @@ local corePath = coreEnv and coreEnv ~= "" and (coreEnv:gsub("\\", "/") .. "/too
 local core = dofile(corePath)(".")
 local H = dofile(core .. "/tools/test/harness.lua")
 local MAIN = { dir = root }
-local PACK = { dir = root .. "/../XpieUI-FishingForFun-Classic" }
-local MIDNIGHT = { dir = root .. "/../XpieUI-FishingForFun-Midnight" }
--- Every other pack, in release order (H.allPacks): Classic and Midnight above.
-local OTHER_PACKS = {}
-for _, folder in ipairs({ "BurningCrusade", "Wrath", "Pandaria", "Draenor", "Legion", "BattleForAzeroth",
-	"Shadowlands", "Dragonflight", "WarWithin" }) do
-	OTHER_PACKS[#OTHER_PACKS + 1] = { dir = root .. "/../XpieUI-FishingForFun-" .. folder }
+-- The packs ship inside the addon, all listed in its TOC. Most tests count the Classic pack's fish alone, so the
+-- tests leave out of the TOC every pack not in packsLoaded (the game loads them all).
+local ALL_PACKS = { "Classic", "BurningCrusade", "Wrath", "Pandaria", "Draenor", "Legion", "BattleForAzeroth",
+	"Shadowlands", "Dragonflight", "WarWithin", "Midnight" }
+local packsLoaded = { Classic = true }
+local ReadToc = H.ReadToc
+function H.ReadToc(path)
+	local list = ReadToc(path)
+	if path:find("XpieUI%-FishingForFun%.toc$") then
+		local kept = {}
+		for _, f in ipairs(list) do
+			local pack = f:match("^Packs/([^/]+)/")
+			if not pack or packsLoaded[pack] then kept[#kept + 1] = f end
+		end
+		list = kept
+	end
+	return list
 end
 
 -- Fishing For Fun's own helpers on the family harness.
@@ -22,12 +32,12 @@ end
 -- Midnight pack, H.allPacks every pack (most tests count the Classic pack's fish alone).
 local function Load()
 	H.logShown = false
-	local addons = H.noPacks and { MAIN } or { MAIN, PACK }
+	packsLoaded = { Classic = not H.noPacks, Midnight = H.midnight or nil }
 	if H.allPacks then
-		for _, pack in ipairs(OTHER_PACKS) do addons[#addons + 1] = pack end
+		for _, pack in ipairs(ALL_PACKS) do packsLoaded[pack] = true end
 	end
-	if H.midnight or H.allPacks then addons[#addons + 1] = MIDNIGHT end
-	local ns = H.Load(addons)
+	local ns = H.Load({ MAIN })
+	packsLoaded = { Classic = true }
 	H.FFF = ns["XpieUI-FishingForFun"].FFF
 	return H.FFF
 end
@@ -1819,7 +1829,7 @@ do
 	FFF = Load()
 end
 
--- TOC metadata: the core addon and its Classic pack ship together, so their versions match.
+-- TOC metadata: one addon, with every pack inside it (one line in the AddOns list).
 local function TocField(path, field)
 	for line in io.lines(path) do
 		local value = line:gsub("\r$", ""):match("^## " .. field .. ":%s*(.-)%s*$")
@@ -1827,12 +1837,26 @@ local function TocField(path, field)
 	end
 end
 local mainToc = root .. "/XpieUI-FishingForFun.toc"
-local packToc = root .. "/../XpieUI-FishingForFun-Classic/XpieUI-FishingForFun-Classic.toc"
 local mainVersion = TocField(mainToc, "Version")
 check(mainVersion and mainVersion:match("^%d+%.%d+%.%d+$"), "main TOC has a x.y.z version")
-check(TocField(packToc, "Version") == mainVersion, "Classic pack version matches the main addon's")
 check(TocField(mainToc, "Dependencies") == "XpieUI-Core", "main addon depends on XpieUI-Core")
-check(TocField(packToc, "Dependencies") == "XpieUI-FishingForFun", "Classic pack depends on the main addon")
+do
+	local files = ReadToc(mainToc)
+	local want, got = {}, {}
+	for _, pack in ipairs(ALL_PACKS) do
+		for _, f in ipairs({ "Fish.lua", "Waters.lua", "Pack.lua" }) do want[#want + 1] = "Packs/" .. pack .. "/" .. f end
+	end
+	for _, f in ipairs(files) do
+		if f:find("^Packs/") then got[#got + 1] = f end
+	end
+	check(table.concat(got, ",") == table.concat(want, ","), "the TOC lists every pack's Fish, Waters and Pack, in release order")
+	check(files[#files] == "Packs/Midnight/Pack.lua", "the packs load last, after every file of the addon")
+	for _, f in ipairs(want) do
+		local fh = io.open(root .. "/" .. f)
+		check(fh ~= nil, "pack file is there: " .. f)
+		if fh then fh:close() end
+	end
+end
 
 -- The "no XpieUI in game" rule: nothing the game shows the player on its own names the addon. Replies to a
 -- slash command the player typed (/xui list's "/xui fff - Fishing For Fun") are system lines too since
@@ -1867,7 +1891,11 @@ do
 				missing[#missing + 1] = file .. ": " .. name .. " " .. version
 			end
 		end
-		if afterCore then
+		-- A pack's Fish.lua and Waters.lua only fill its tables: no addon, no lib, nothing to stop.
+		local packData = file:find("^Packs/[^/]+/Fish%.lua$") or file:find("^Packs/[^/]+/Waters%.lua$")
+		if packData then
+			check(not text:find("FFF", 1, true) and not text:find("XpieUI", 1, true), "pack data only: " .. file)
+		elseif afterCore then
 			local guard = text:find("\nif not FFF then return end", 1, true)
 			local lookup = text:find("XpieUI:Lib(", 1, true)
 			if not guard or (lookup and lookup < guard) then unguarded[#unguarded + 1] = file end
@@ -2181,7 +2209,7 @@ do
 	for _, debug in ipairs({ false, true }) do
 		XpieUI_CoreDB = { debug = debug }
 		H.chat, XpieFFF = {}, nil -- a restart: the old global is gone
-		local ok, err = pcall(H.Load, { MAIN, PACK })
+		local ok, err = pcall(H.Load, { MAIN })
 		check(ok, "an old core loads with no Lua error: " .. tostring(err))
 		check(H.ns["XpieUI-FishingForFun"].FFF == nil and XpieFFF == nil and XpieUI:GetAddon("fff") == nil,
 			"Fishing For Fun stays off")

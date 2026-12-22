@@ -148,7 +148,8 @@ category); moving under XpieUI means its top page becomes a subcategory of the c
    Every family addon's title follows the same pattern, "XpieUI: <Name>": this one is
    **"XpieUI: Fishing For Fun"** (its Classic data pack: "XpieUI: Fishing For Fun - Classic"). Fishing For
    Fun's folders are `XpieUI-FishingForFun` and `XpieUI-FishingForFun-Classic` (renamed from the underscore
-   style 2026-12-21, before publishing): family folders use hyphens, `XpieUI-<Name>`.
+   style 2026-12-21, before publishing): family folders use hyphens, `XpieUI-<Name>`. Since 2026-12-22 the packs
+   are inside the addon: one folder, `XpieUI-FishingForFun`, one line in the AddOns list.
 
 Still to settle when the core starts: how the other repos use the core's tooling (a git submodule, or a
 path to the core repo next to them: all XpieUI repos sit in `C:\Users\xanec\Documents\Projects\`).

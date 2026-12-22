@@ -11,7 +11,7 @@ at the `XPIEUI_CORE` environment variable (for a core worktree): `XPIEUI_CORE=<p
 - `fetch-wago.ps1`: downloads the client tables the builds below read from wago.tools into the gitignored
   `references/wago/`, with the core's fetch script (this file only lists the tables). Add
   `-Build 12.1.7.71586` to pin a build.
-- `build-pack.lua`: `luajit tools/build-pack.lua classic` builds `XpieUI-FishingForFun-Classic/Fish.lua`
+- `build-pack.lua`: `luajit tools/build-pack.lua classic` builds `XpieUI-FishingForFun/Packs/Classic/Fish.lua`
   from `packs/classic.lua`, checking every ID, name and zone against the client tables. It writes
   `references/classic-candidates.txt` with fish-type items the pack doesn't list. See `docs/DEV.md`.
 - `build-core-data.lua`: `luajit tools/build-core-data.lua` builds the addon's `Data/Lures.lua` (lure enchants,

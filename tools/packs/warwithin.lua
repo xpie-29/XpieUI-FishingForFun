@@ -23,7 +23,7 @@
 -- Steamwheedle Runoff in Undermine isn't a fish-type trade good in the list.)
 return {
 	id = "warwithin",
-	folder = "XpieUI-FishingForFun-WarWithin",
+	folder = "XpieUI-FishingForFun/Packs/WarWithin",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 2274 Khaz Algar (Isle of Dorn, The Ringing Deeps, Hallowfall, Azj-Kahet, Siren Isle, K'aresh)
 	-- 2214 The Ringing Deeps (Undermine's zone map, 2346, is under it)

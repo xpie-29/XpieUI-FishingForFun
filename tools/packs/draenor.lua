@@ -25,7 +25,7 @@
 --   109137-109144, the "... Flesh", Fire Ammonite Tentacle and Sea Scorpion Segment: filleting products, not catches.
 return {
 	id = "draenor",
-	folder = "XpieUI-FishingForFun-Draenor",
+	folder = "XpieUI-FishingForFun/Packs/Draenor",
 	-- Zone names resolve only to zone maps under these parents.
 	-- 572 Draenor (Tanaan Jungle and Ashran are zone maps under it)
 	mapParents = { 572 },
