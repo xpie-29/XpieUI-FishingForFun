@@ -4,6 +4,28 @@ Planning handoff for Claude Code. Written 2026-12-20 from a planning session wit
 Read this whole file before writing code. Anything marked **VERIFY** must be checked in-game or
 against current docs before you build on it. Don't guess.
 
+## Where we are (2026-12-22, read this first in a new session)
+
+- **Branch:** `phase-3b-ranks`, which is **PR #14** (draft). It holds Phase 3b: ranks, titles, the Trophies page,
+  the log's title and "+N XP" popup, the toast movers, and the "Trophies, ranks and titles" switch in Options.
+  Everything is committed and pushed; 501 checks pass (`luajit tools/test/test.lua XpieUI-FishingForFun`).
+- **Waiting on:** Jeremy's in-game screenshot of the last Legendary trophy row change (commit `4a9365e`):
+  - the weight in the shield at 8 point, the same size as "lb", so all four characters fit in its dark middle;
+  - the zone in the game's outlined small font (it has no bold) and the date under it in gold;
+  - the Trophies page now shows total XP toward the next rank, the same numbers as the log's bar, its tooltip
+    and `/fff`.
+  The row's layout itself is approved: 62 tall, shield 56 x 50 on the right, name, zone and date centered on the
+  left. Only those three details are being checked.
+- **Then:** if it looks right, ask Jeremy to merge PR #14 (`gh pr ready 14`, then `gh pr merge 14 --merge`), and
+  start the next phase on a new branch (Phase 4 in §8, unless Jeremy says otherwise).
+- **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
+- **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
+  revisions: `docs/Trophies-Page-Handoff.md`.
+- **Lesson from this phase:** for an in-game layout change, measure the game's own template geometry before
+  changing anything, make one measured change per round, and never enlarge text Jeremy asked to fit.
+
+Update or remove this section when the state changes.
+
 ---
 
 ## 1. What we're building
