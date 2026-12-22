@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `3aa0670` (core PR #23 merged: MapView gives the canvas its BorderFrame; nothing to adopt)
+Last reviewed core commit: `64729ed` (core PR #24 merged: TreeList ScrollToID passes an offset; nothing to adopt)
 
 ## How to catch up
 
@@ -39,3 +39,5 @@ Last reviewed core commit: `3aa0670` (core PR #23 merged: MapView gives the canv
   hook kept. The Atlas page (`AtlasPage.lua`) asks for TreeList 1 and MapView 1.
 - Core PR #23 (`3aa0670`): MapView's canvas gets the `BorderFrame` Blizzard's canvas needs (the Atlas errored on
   opening the Fishing window without it); the harness requires it too. No change here.
+- Core PR #24 (`64729ed`): TreeList's `ScrollToID` passed the no-animation flag as the scroll offset (the Atlas
+  errored on opening); the harness now has the game's `ScrollBoxConstants` and checks the offset. No change here.

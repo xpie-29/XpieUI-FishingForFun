@@ -24,6 +24,9 @@ local LIST_WIDTH = 274
 local PAD = 8
 local TITLE_Y = -12
 local TILES_Y, TILE_HEIGHT = -44, 40
+-- The tiles share the map's width. The three number tiles hold short text (their longest label, "fishing areas
+-- found", is about 105 wide); "most caught" gets the rest for a fish's name (Jeremy: "Bristle Whisker Ca..." was cut).
+local TILE_WIDTHS = { 130, 130, 130, 250 }
 local MAP_Y, MAP_WIDTH, MAP_HEIGHT = -94, 640, 427
 local FISH_SIZE, FISH_GAP = 30, 6
 local PIN_SIZE = 26
@@ -336,14 +339,15 @@ local function CreateFishRow(parent)
 end
 
 local function CreateTiles(parent)
-	local list = {}
-	for i = 1, 4 do
+	local list, x = {}, PAD
+	for i, width in ipairs(TILE_WIDTHS) do
 		local tile = CreateFrame("Frame", nil, parent)
-		tile:SetSize(MAP_WIDTH / 4, TILE_HEIGHT)
-		tile:SetPoint("TOPLEFT", PAD + (i - 1) * MAP_WIDTH / 4, TILES_Y)
+		tile:SetSize(width, TILE_HEIGHT)
+		tile:SetPoint("TOPLEFT", x, TILES_Y)
+		x = x + width
 		tile.Value = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 		tile.Value:SetPoint("TOP", 0, -2)
-		tile.Value:SetWidth(MAP_WIDTH / 4 - 8)
+		tile.Value:SetWidth(width - 8)
 		tile.Value:SetWordWrap(false)
 		tile.Label = tile:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		tile.Label:SetPoint("TOP", tile.Value, "BOTTOM", 0, -4)
