@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `d007c96` (core PR #22 merged: `TreeList`, `MapView`, two `ProfessionTab` tabs; adopted on `atlas-tab`)
+Last reviewed core commit: `3aa0670` (core PR #23 merged: MapView gives the canvas its BorderFrame; nothing to adopt)
 
 ## How to catch up
 
@@ -37,3 +37,5 @@ Last reviewed core commit: `d007c96` (core PR #22 merged: `TreeList`, `MapView`,
 - Core PR #22 (`d007c96`): `TreeList` (with a leaf `mark`), `MapView` (the core's first XML file), two
   `ProfessionTab` tabs on one profession; harness map canvas fakes, `LoadAddOn`, XML skipped, every `HookScript`
   hook kept. The Atlas page (`AtlasPage.lua`) asks for TreeList 1 and MapView 1.
+- Core PR #23 (`3aa0670`): MapView's canvas gets the `BorderFrame` Blizzard's canvas needs (the Atlas errored on
+  opening the Fishing window without it); the harness requires it too. No change here.
