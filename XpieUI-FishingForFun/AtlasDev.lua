@@ -8,7 +8,7 @@
 --   /fff atlas export        this zone's pins in Waters.lua form, in the export window
 --   /fff atlas clear         forgets this zone's pins
 --   /fff atlas widths [w]    measures every zone and subzone name in the game in the zone list's fonts, at list
---                            width w (default 168, the Auction House's), in the export window (AtlasDevNames.lua)
+--                            width w (default 240, the list's width), in the export window (AtlasDevNames.lua)
 -- Pins are kept in XpieFFF_DB.devAtlasMarks[zoneMapID], so marking can span sessions.
 local _, ns = ...
 local FFF = ns.FFF
@@ -137,7 +137,7 @@ function sub.export()
 end
 
 ---------------------------------------------------------------------------
--- /fff atlas widths [list width]: does every name fit the zone list? (Jeremy: the Auction House's 168, if it can)
+-- /fff atlas widths [list width]: does every name fit the zone list? (at 168, the Auction House's, they didn't: the list is 240)
 ---------------------------------------------------------------------------
 
 -- TreeList 2's geometry (XpieUI-Core UI/TreeList.lua, from the Auction House's category list): a row is the list
@@ -226,7 +226,7 @@ function sub.widths(arg)
 		continents = Names(data.continents, MapName), zones = Names(data.zones, MapName),
 		water = Names(data.water, AreaName), other = Names(data.other, AreaName),
 	}
-	FFF:ShowExport(FFF.AtlasWidthReport(names, tonumber(arg) or 168, GameMeasure()))
+	FFF:ShowExport(FFF.AtlasWidthReport(names, tonumber(arg) or 240, GameMeasure()))
 end
 
 FFF.slashCommands.atlas = function(arg)

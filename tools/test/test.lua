@@ -1953,7 +1953,7 @@ do
 	check(loadstring("return {" .. text .. "}") ~= nil, "the export is valid Lua")
 	-- /fff atlas widths: every name in the list's fonts against the room at a list width (here 6 per character).
 	local report = FFF.AtlasWidthReport({ continents = { "Eastern Kingdoms" }, zones = { "Northern Stranglethorn", "Durotar" },
-		water = { "Crystal Lake" }, other = { "Goldshire" } }, 168, function(_, text) return #text * 6 end)
+		water = { "Crystal Lake" }, other = { "Goldshire" } }, 168, function(_, text) return #text * 6 end) -- at the Auction House's width
 	check(report:find("rows 137 wide", 1, true) and report:find("Zone, nothing at the right: 2 names, room 113, 1 don't fit. All fit from list width 187.", 1, true)
 		and report:find("132.0 Northern Stranglethorn  (cut)", 1, true) and report:find(" 42.0 Durotar\n", 1, true), "atlas widths:\n" .. report)
 	H.Slash("atlas widths")

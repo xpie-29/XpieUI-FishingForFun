@@ -605,7 +605,7 @@ files in both addons, and the core's first XML file).
 ## Atlas: will every name fit the zone list? (dev builds only)
 
 `/fff atlas widths [w]` measures, in the zone list's own fonts, every name the list could ever show, for a list `w`
-wide (default 168, the Auction House's):
+wide (default 240, the list's width; at the Auction House's 168, 84 zone names and 102 water-named areas were cut):
 - every continent (landmass rows);
 - every zone map (zone rows);
 - every subzone of a zone (area rows), with water-named ones on their own.

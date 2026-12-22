@@ -18,17 +18,22 @@ local ProfessionTab = XpieUI:Lib("ProfessionTab", 1)
 
 local FISHING_SKILL_LINE = 356
 local QUESTION_MARK_ICON = 134400 -- INV_Misc_QuestionMark, as the Collection's uncollected fish
-local LIST_WIDTH = 274
--- The content inset: the Fishing window is 658 tall (Blizzard_ProfessionsFrame.xml) and the page's columns start at
--- -72 (the native crafting page's recipe list), so the inset is 656 x 581. Inside it, top to bottom:
--- the title, the tiles, the map (zone art is 1002 x 668, so 640 wide fits 427 tall), the fish row.
+-- The zone list is 240 wide, narrower than the window's other lists (274) but wider than the Auction House's 168, whose
+-- art it uses: at 240 every zone and fishing area in the game fits with its count and icons (measured in game with
+-- /fff atlas widths: the longest, "The Cape of Stranglethorn" with a mark and count, needs 240).
+local LIST_WIDTH = 240
+-- The content inset: the Fishing window is 658 tall (Blizzard_ProfessionsFrame.xml) and 942 wide, and the page's
+-- columns start at -72 (the native crafting page's recipe list) and end 5 from the bottom and sides, so the inset is
+-- 942 - 5 - 240 - 2 - 5 = 690 wide and 581 tall. Inside it, 8 apart and 8 from its edges, top to bottom: the title,
+-- the tiles (to 78), the map (zone art is 1002 x 668, so 674 wide is 449 tall), the fish row (30).
 local PAD = 8
-local TITLE_Y = -12
-local TILES_Y, TILE_HEIGHT = -44, 40
+local TITLE_Y = -10
+local TILES_Y, TILE_HEIGHT = -38, 40
 -- The tiles share the map's width. The three number tiles hold short text (their longest label, "fishing areas
 -- found", is about 105 wide); "most caught" gets the rest for a fish's name (Jeremy: "Bristle Whisker Ca..." was cut).
-local TILE_WIDTHS = { 130, 130, 130, 250 }
-local MAP_Y, MAP_WIDTH, MAP_HEIGHT = -94, 640, 427
+local TILE_WIDTHS = { 138, 138, 138, 260 }
+local MAP_Y, MAP_WIDTH, MAP_HEIGHT = -86, 674, 449
+
 local FISH_SIZE, FISH_GAP = 30, 6
 local PIN_SIZE = 26
 -- Blizzard atlases (12.1.7 UiTextureAtlasMember; chosen by eye in game).
@@ -478,7 +483,7 @@ local function CreatePage(parent)
 	mapView.frame:Show()
 
 	fishRow = CreateFishRow(content)
-	fishRow:SetPoint("TOPLEFT", mapView.frame, "BOTTOMLEFT", 4, -10)
+	fishRow:SetPoint("TOPLEFT", mapView.frame, "BOTTOMLEFT", 4, -PAD)
 	fishRow:SetPoint("RIGHT", mapView.frame, "RIGHT", 0, 0)
 
 	page:SetScript("OnShow", function()
