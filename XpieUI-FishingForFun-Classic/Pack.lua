@@ -15,3 +15,6 @@ FFF.RegisterPack({
 })
 
 FFF.RegisterFish(PACK_ID, ns.fish)
+if FFF.RegisterWaters then -- Fishing For Fun before the Atlas: no areas
+	FFF.RegisterWaters(PACK_ID, ns.waters)
+end

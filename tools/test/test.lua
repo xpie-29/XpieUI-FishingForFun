@@ -358,7 +358,7 @@ check(FFF:GetRecord(6303).best.w == 0.84, "records persist")
 -- Saved data from before announcements were removed loses those settings
 XpieFFF_DB.schemaVersion, XpieFFF_DB.settings.announce, XpieFFF_DB.settings.announceTo = 1, false, "GUILD"
 FFF = Load()
-check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 5,
+check(XpieFFF_DB.settings.announce == nil and XpieFFF_DB.settings.announceTo == nil and XpieFFF_DB.schemaVersion == 6,
 	"old announce settings cleared")
 check(FFF:GetRecord(6303).best.w == 0.84, "and nothing else touched")
 -- Schema 4: the by-weight playtest's tiers are cleared once (Jeremy); weights and bests stay.
@@ -1338,7 +1338,7 @@ XpieFFF_DB.settings.journal.standalone, XpieFFF_DB.settings.journal.point, XpieF
 XpieFFF_DB.settings.journal.page = "journal"
 FFF = Load()
 local journalSettings = XpieFFF_DB.settings.journal
-check(XpieFFF_DB.schemaVersion == 5 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
+check(XpieFFF_DB.schemaVersion == 6 and journalSettings.standalone == nil and journalSettings.point == nil and journalSettings.x == nil
 	and journalSettings.page == "journal", "own-window setting and place cleared; Opens to kept")
 FFF:ShowJournal()
 check(XpieFFF_JournalFrame == nil and ProfessionsFrame:IsShown(), "the journal key opens the Fishing window")
@@ -1843,6 +1843,114 @@ do
 	end
 	check(#missing == 0, "Core.lua's libs list covers every lib lookup: " .. table.concat(missing, ", "))
 	check(#unguarded == 0, "files after Core.lua stop before their lib lookups when off: " .. table.concat(unguarded, ", "))
+end
+
+-- 40. The Atlas's data (docs/Atlas-Tab-Handoff.md §3): positions on catches, visited zones, found areas
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	H.map, H.subzone, H.mapPos, H.lootItem, H.lootQty = 37, "Goldshire", nil, 6289, 1
+	H.areas[88] = "Stone Cairn Lake"
+	FFF = Load()
+	check(FFF.db.atlas and XpieFFF_DB.schemaVersion == 6, "schema 6: the atlas table")
+	check(FFF:IsZoneVisited(37), "logging in somewhere in a pack visits that zone")
+	H.map = 99999
+	H.Event("ZONE_CHANGED_NEW_AREA")
+	check(not FFF.db.atlas.visited[99999], "a zone no pack lists isn't visited")
+	H.map = 37
+	-- Elwynn's waters, as a pack would list them (the Classic pack has none reviewed yet).
+	FFF.RegisterWaters("classic", { [37] = {
+		{ area = 87, x = 0.54, y = 0.48, r = 0.05 },
+		{ area = 88, x = 0.74, y = 0.40, r = 0.04 },
+		{ name = "Eastvale River", x = 0.83, y = 0.62, r = 0.08 },
+	} })
+	local areas = FFF:GetAtlasAreas(37)
+	check(#areas == 3 and not areas[1].found and areas[1].name == nil, "nothing found yet, and no names shown")
+	check(FFF:GetAtlasAreas(27) == nil and FFF:GetAtlasStats(27, "classic").areasTotal == nil, "a zone with no list: not mapped")
+
+	local caught, found = {}, {}
+	FFF:On("CATCH", function(_, catch) caught[#caught + 1] = catch end)
+	FFF:On("ATLAS_FOUND", function(_, zone, key) found[#found + 1] = zone .. ":" .. key end)
+	-- No position (an instance, say): none recorded, and Goldshire is none of the areas.
+	H.Cast(); H.Reel()
+	check(caught[1].x == nil and caught[1].y == nil and #found == 0, "no map position: none on the catch, nothing found")
+	-- Found by subzone name.
+	H.subzone, H.mapPos = "Crystal Lake", { 0.123456, 0.9 }
+	H.Cast(); H.Reel()
+	check(caught[2].x == 0.1235 and caught[2].y == 0.9, "the position on the zone map, rounded to 4 places")
+	check(found[1] == "37:a87" and FFF:IsAreaFound(37, "a87"), "found by subzone name")
+	check(LastAlert() == "New fishing area found: Crystal Lake", "an Alert names the area: " .. LastAlert())
+	H.Cast(); H.Reel()
+	check(#found == 1, "found once")
+	-- Found by position (a river with no subzone of its own), not by name.
+	H.subzone, H.mapPos = "Goldshire", { 0.80, 0.60 }
+	H.Cast(); H.Reel()
+	check(found[2] == "37:n3" and LastAlert() == "New fishing area found: Eastvale River", "found by position, our name")
+	areas = FFF:GetAtlasAreas(37)
+	check(areas[1].key == "a87" and areas[1].name == "Crystal Lake" and areas[2].key == "n3" and not areas[3].found
+		and areas[3].key == "a88", "found first, in the pack's order, then the rest")
+
+	-- The stats (§5.2): Longjaw Mud Snapper four times here.
+	local stats = FFF:GetAtlasStats(37, "classic")
+	local zoneFish = FFF:GetZoneFish(37, "classic")
+	check(stats.fishCaught == 1 and stats.fishTotal == #zoneFish and zoneFish[1] == 6289,
+		("fish caught: 1 of the zone's 1 (only Longjaw lists Elwynn): %d / %d"):format(stats.fishCaught, stats.fishTotal))
+	check(stats.areasFound == 2 and stats.areasTotal == 3, "areas found: 2 / 3")
+	check(stats.catches == 4 and stats.mostItem == 6289 and stats.mostCount == 4, "catches here 4; most caught Longjaw")
+	check(FFF:GetAtlasStats(48, "classic").mostItem == nil, "no catches: no most caught")
+	-- The fish row's three states (§5.4).
+	check(FFF:GetAtlasFishState(6289, 37) == "here" and FFF:GetAtlasFishState(6291, 48) == "unknown",
+		"caught here: full color; never caught: a question mark")
+	check(FFF:GetAtlasFishState(6289, 48) == "elsewhere", "caught, but not in this zone: greyed")
+
+	-- The Legendary rule (§3.4): any of the pack's fish native to the zone.
+	local plain
+	for zone in pairs(FFF:GetPackZones("classic")) do
+		if not FFF:IsLegendaryZone(zone, "classic") then plain = zone break end
+	end
+	check(FFF:IsLegendaryZone(37, "classic") and plain ~= nil, "Elwynn has Legendaries (Longjaw is native); not every zone does")
+
+	-- Sidebar order (§4): landmasses from the map parents, by name, then zones by name; Deepholm under The Maelstrom.
+	local tree = FFF:GetAtlasTree("classic")
+	local names = {}
+	for _, group in ipairs(tree) do names[#names + 1] = group.name end
+	check(table.concat(names, ","):find("^Eastern Kingdoms,Kalimdor,The Maelstrom") and names[#names] == "Other",
+		"landmasses: " .. table.concat(names, ","))
+	local ek, maelstrom = tree[1], tree[3]
+	check(maelstrom.map == 948 and maelstrom.zones[1].map == 207 and maelstrom.zones[1].name == "Deepholm",
+		"Deepholm is under The Maelstrom")
+	local elwynn
+	for i, zone in ipairs(ek.zones) do
+		if zone.map == 37 then elwynn = zone end
+		if i > 1 then check(ek.zones[i - 1].name <= zone.name, "zones in name order") end
+	end
+	check(elwynn and elwynn.visited and elwynn.current and ek.visited == 1 and ek.total == #ek.zones,
+		"Elwynn: visited and current; Eastern Kingdoms 1 / n visited")
+
+	-- Backfill (§3.3): from the saved spots, at login. A wiped atlas fills in again.
+	XpieFFF_DB.atlas = { visited = {}, found = {} }
+	H.map = 48 -- log in somewhere else
+	FFF = Load()
+	check(FFF:IsZoneVisited(37) and FFF:IsZoneVisited(48), "visited: the spots' zones, and where you are")
+	check(FFF.db.atlas.visited[37] == caught[1].t, "visited at the spot's first catch")
+	FFF.RegisterWaters("classic", { [37] = {
+		{ area = 87, x = 0.54, y = 0.48, r = 0.05 }, { area = 88, x = 0.74, y = 0.40, r = 0.04 },
+		{ name = "Eastvale River", x = 0.83, y = 0.62, r = 0.08 },
+	} })
+	FFF:BackfillAtlas()
+	check(FFF:IsAreaFound(37, "a87") and not FFF:IsAreaFound(37, "n3"), "found again by subzone name (spots keep no position)")
+
+	-- The dev helper (§3.1, dev builds only): pins where you stand, exported in Waters.lua form.
+	H.map, H.subzone, H.mapPos = 37, "Crystal Lake", { 0.5412, 0.4791 }
+	H.Slash("atlas mark")
+	H.subzone, H.mapPos = "Goldshire", { 0.83, 0.62 }
+	H.Slash("atlas mark Eastvale River")
+	H.Slash("atlas radius 0.08")
+	local text = FFF:ExportAtlasMarks(37)
+	check(text:find("[37] = { -- Elwynn Forest", 1, true)
+		and text:find("{ area = 87, x = 0.541, y = 0.479, r = 0.050 }, -- Crystal Lake", 1, true)
+		and text:find('{ name = "Eastvale River", x = 0.830, y = 0.620, r = 0.080 },', 1, true), "atlas export:\n" .. text)
+	check(loadstring("return {" .. text .. "}") ~= nil, "the export is valid Lua")
+	H.map, H.subzone, H.mapPos, H.lootItem = 37, "Lakeshire", nil, 6303
 end
 
 -- A core without one of those libs (here ProfessionTab): one chat line, no Lua error, addon and pack off.

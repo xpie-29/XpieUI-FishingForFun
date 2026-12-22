@@ -19,6 +19,7 @@ Specimens.lua
 Fishing.lua
 Session.lua
 Records.lua
+Atlas.lua
 Ranks.lua
 Status.lua
 OneKey.lua
@@ -30,3 +31,6 @@ Trophies.lua
 Collection.lua
 Export.lua
 Slash.lua
+#@do-not-package@
+AtlasDev.lua
+#@end-do-not-package@

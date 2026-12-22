@@ -7,7 +7,9 @@
 --
 -- catch = { t = time(), item = itemID, qty = n, map = uiMapID|nil, zoneMap = uiMapID|nil,
 --           zone = "Zone", subzone = "Subzone"|nil, object = gameObjectID|nil,
---           weight = lb|nil, tier = 1..5|nil }
+--           weight = lb|nil, tier = 1..5|nil, x = 0-1|nil, y = 0-1|nil }
+-- x, y: where the player stood on the zone map (C_Map.GetPlayerMapPosition; nil where the game gives no position,
+-- such as instances), for the Atlas (Atlas.lua). From schema 6 on.
 -- zoneMap is map climbed to its zone (see GetZoneMapID). The specimen tier and its weight are rolled
 -- for fish only (Specimens.lua); a stack is one catch and keeps its heaviest weight.
 -- object is the loot source (the bobber, or a pool when fishing one) so pools can be
@@ -97,6 +99,19 @@ local function CurrentLocation()
 	return C_Map.GetBestMapForUnit("player"), GetZoneText(), subzone ~= "" and subzone or nil
 end
 
+-- The player's place on a zone map, rounded to 4 places (a few yards); nil, nil where the game gives none.
+local function MapPosition(zoneMap)
+	local position = zoneMap and C_Map.GetPlayerMapPosition(zoneMap, "player")
+	if not position then
+		return nil, nil
+	end
+	local x, y = position:GetXY()
+	if not x or not y or IsSecret(x) or IsSecret(y) then
+		return nil, nil
+	end
+	return math.floor(x * 10000 + 0.5) / 10000, math.floor(y * 10000 + 0.5) / 10000
+end
+
 -- Where the player stands, in catch form: { map, zoneMap, zone, subzone }.
 function FFF:GetPlayerLocation()
 	local map, zone, subzone = CurrentLocation()
@@ -118,6 +133,7 @@ function FFF:LOOT_READY()
 
 	local now = time()
 	local map, zone, subzone = CurrentLocation()
+	local x, y = MapPosition(map and Map.GetZoneMapID(map))
 	for slot = 1, GetNumLootItems() do
 		if GetLootSlotType(slot) == LOOT_SLOT_ITEM then
 			local link = GetLootSlotLink(slot)
@@ -138,6 +154,8 @@ function FFF:LOOT_READY()
 					tier = tier,
 					zone = zone,
 					subzone = subzone,
+					x = x,
+					y = y,
 					object = GameObjectID(sourceGUID),
 				}
 				self:Debug("catch", link, "x" .. catch.qty, "weight", catch.weight, "tier", catch.tier, "map", map, catch.zoneMap, "source", sourceGUID)
