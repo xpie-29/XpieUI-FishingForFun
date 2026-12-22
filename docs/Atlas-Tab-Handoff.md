@@ -30,7 +30,7 @@ Atlas helps the player find fish:
 Each pack lists its zones' fishing areas:
 
 ```lua
--- XpieUI-FishingForFun-Classic/Waters.lua
+-- XpieUI-FishingForFun/Packs/Classic/Waters.lua
 waters = {
   [37] = { -- Elwynn Forest (zone map ID)
     { area = 87,  x = 0.54, y = 0.48, r = 0.05 },               -- Crystal Lake (AreaTable ID: name from the client)

@@ -17,6 +17,8 @@ against current docs before you build on it. Don't guess.
   the zip; DEV.md "Packaging"). Left for release day: the projects (the core first), project IDs in the TOCs, an
   upload token, a tag-triggered packaging workflow, then tags. Meanwhile, as Xpie fishes: the zones marked "zones
   unconfirmed" in `tools/packs/`, and The Frozen Sea `/dump` check.
+- **One addon** (Xpie, 2026-12-22): the eleven packs moved inside it (`XpieUI-FishingForFun/Packs/`), one TOC, one
+  line in the AddOns list, same behavior. In-game test: DEV.md "In-game test (one addon)".
 - **Done: all eleven packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Xpie).
   - **Midnight** (first, Xpie's pick; then the rest in release order): branch `midnight-pack`. 37 fish from the
     client tables (20 launch fish; 17 from The Coiled Isle, 12.1.0), zones from wow-professions.com and
@@ -104,17 +106,16 @@ per fish, gold per hour, Auctionator prices). No Auctionator dependency of any k
 
 ## 3. Architecture: core plus data packs (BtWQuests-style)
 
-One repo, several addon folders:
+One repo, one addon folder; the packs are inside it (Xpie, 2026-12-22: they were separate addons until then):
 
 ```
 XpieUI-FishingForFun/            (repo root)
-├─ XpieUI-FishingForFun/         core addon: logic, UI, SavedVariables, public API
-├─ XpieUI-FishingForFun-Classic/ data pack: Vanilla + Cataclysm (old world as it exists on retail)
-├─ XpieUI-FishingForFun-<Exp>/   later: Outland, Northrend, Pandaria, ... Midnight
+├─ XpieUI-FishingForFun/         the addon: logic, UI, SavedVariables, public API
+│  └─ Packs/<Expansion>/         data packs, Classic (with Cataclysm) to Midnight, loaded from the addon's TOC
 ├─ docs/                         this handoff, data notes, decisions
 ├─ tools/                        scripts that build data tables from wago.tools exports
 ├─ references/                   gitignored: dev-only notes, screenshots, exports
-└─ .pkgmeta                      packager config (multiple folders)
+└─ .pkgmeta                      packager config (one folder)
 ```
 
 - The **core** knows nothing about specific fish. It exposes a registration API, for example
@@ -237,7 +238,7 @@ Work on a branch per phase and open a PR for Xpie to review. Keep commits small.
   as long as it's clearly labeled as Blizzard's.
 - **D3 – Ranks and titles: DECIDED.** See §10. Rank and titles are **account-wide** (one angler career across all characters, Warband-style).
 - **D4 – Public name: DECIDED.** Display name **"XpieUI: Fishing For Fun"** (TOC `## Title`; the family
-  pattern is "XpieUI: <Name>", 2026-12-21; the Classic pack is "XpieUI: Fishing For Fun - Classic"); folder and
+  pattern is "XpieUI: <Name>", 2026-12-21; the packs are inside it since 2026-12-22, so it's the only name in the AddOns list); folder and
   SavedVariables prefix `XpieUI-FishingForFun` / `XpieFFF_`. Note: a WoW: Forever-only addon called
   "Fishing's Fun" exists. The XpieUI prefix and retail flavor keep them distinct. Always show the full name, never just "Fishing For Fun".
 

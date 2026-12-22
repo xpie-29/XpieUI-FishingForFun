@@ -4,8 +4,8 @@
 
 | Folder | Ships | What |
 |---|---|---|
-| `XpieUI-FishingForFun/` | yes | Core addon: logic, UI, SavedVariables, public API |
-| `XpieUI-FishingForFun-Classic/` | yes | Data pack: Vanilla + Cataclysm (old world on retail) |
+| `XpieUI-FishingForFun/` | yes | The addon: logic, UI, SavedVariables, public API |
+| `XpieUI-FishingForFun/Packs/<Expansion>/` | yes | Data packs, one per expansion (Classic covers Cataclysm too), loaded from the addon's TOC |
 | `docs/` | no | Handoff, decisions, data notes |
 | `tools/` | no | Data builders and tests; the shared dev tools (harness, junctions, wago fetch, CSV reader) are XpieUI-Core's |
 | `references/` | no | Gitignored. Dev-only exports, notes, screenshots |
@@ -29,7 +29,6 @@ Manual equivalent from `cmd`:
 
 ```bat
 mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun" "<repo>\XpieUI-FishingForFun"
-mklink /J "<WoW>\_retail_\Interface\AddOns\XpieUI-FishingForFun-Classic" "<repo>\XpieUI-FishingForFun-Classic"
 ```
 
 If PowerShell blocks the script, run it once with
@@ -43,13 +42,18 @@ against installed addons on 2026-12-20. When a patch lands, check in game with
 
 ## Architecture decisions
 
-- **Public API global: `XpieFFF`.** Data packs are separate addons and can't see the core's private
-  addon table, so the core publishes `XpieFFF` (matching the `XpieFFF_` SavedVariables prefix).
-  Packs call `XpieFFF.RegisterPack(info)` and `XpieFFF.RegisterFish(packId, fishTable)`.
-- **Data packs load normally, not LoadOnDemand.** Each pack has `## Dependencies: XpieUI-FishingForFun`
-  and loads at login right after the core. Tooltips, the journal and catch logging all need fish data
-  from the start, and pack data is small, so on-demand loading would add complexity for no real
-  saving. Revisit only if packs get large enough to matter for memory.
+- **One addon, packs inside it** (Xpie, 2026-12-22). The packs were separate addons (one AddOns list line each);
+  they're small (14–22 KB), so they now ship inside the addon, in `Packs/<Expansion>/`, and the AddOns list shows
+  one line. The TOC lists each pack's `Fish.lua`, `Waters.lua`, `Pack.lua` after every file of the addon, in
+  release order. `Fish.lua` and `Waters.lua` fill `ns.fish` and `ns.waters`; `Pack.lua` registers them and clears
+  them for the next pack (one addon, one namespace).
+- **Public API global: `XpieFFF`.** Packs register through it, as they did as separate addons:
+  `XpieFFF.RegisterPack(info)`, `XpieFFF.RegisterFish(packId, fishTable)`, `XpieFFF.RegisterWaters(packId, waters)`.
+  Registering needs no saved variables, so it's fine that the packs run before the addon's ADDON_LOADED.
+- **Packs load at login, not on demand.** Tooltips, the journal and catch logging all need fish data from the
+  start, and pack data is small.
+- **Tests load only the packs they ask for.** `tools/test/test.lua` filters the TOC (Classic alone by default;
+  `H.midnight`, `H.allPacks`) so fish counts stay those of the Classic pack.
 - **Unknown fish:** `XpieFFF.GetFish(itemID)` returns nil for fish no pack knows. Callers log them
   anyway and use `XpieFFF.DEFAULT_SIZE_CLASS`.
 - **Built on XpieUI: Core** (`## Dependencies: XpieUI-Core`, see `docs/XPIEUI-CORE.md`). `Core.lua` makes the
@@ -80,28 +84,25 @@ installed XpieUI addons and `/xui debug` turns debug output on for all of them. 
 
 ## Packaging
 
-`.pkgmeta` targets the BigWigs packager. It builds one zip with the main addon and the eleven packs at its root
-(`move-folders`) and leaves out `docs`, `tools`, `references`, `CLAUDE.md` and the Atlas dev helpers
+`.pkgmeta` targets the BigWigs packager. It builds one zip with one folder, `XpieUI-FishingForFun`, the packs inside
+it (`move-folders` lifts it to the root) and leaves out `docs`, `tools`, `references`, `CLAUDE.md` and the Atlas dev helpers
 (`AtlasDev.lua`, `AtlasDevNames.lua`; the TOC's `#@do-not-package@` block also drops them from the load list).
 
 **Dry-run 2026-12-22** (packager master, on a clean clone of main, `release.sh -d -z -t <clone> -r <out>`; Git Bash
-has no `zip`, so `-z`): "Packaging complete", all twelve folders (the main addon and eleven packs) at the root, game version 12.1.7, the TOC's
+has no `zip`, so `-z`): "Packaging complete", game version 12.1.7, the TOC's
 dev block stripped, files written with CRLF. With no tag, the version is the commit hash. Release notes are the
 hand-written `CHANGELOG.md` (`manual-changelog`): without it the packager writes one from the whole git history.
 Add a section to it for every release.
+Again after the packs moved inside the addon (2026-12-22): one folder at the root, one TOC, all eleven packs in
+`Packs/`.
 
 It was first checked against the packager's `release.sh` source (2026-12-20):
-- The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
+- The packager finds the TOC through the `move-folders` key. No root TOC is needed.
 - Moving `XpieUI-FishingForFun/XpieUI-FishingForFun` up into its own parent is guarded:
   the source isn't deleted before the move.
 
-**Versions are set by hand** (`## Version: 1.0.0` in both TOCs, 2026-12-21), not by the packager's
-`@project-version@`, so the AddOns list shows a version in development too. The main addon and the Classic
-pack release together, so their versions always match: bump both in the same commit (the tests check it).
-The main addon requires the core (`## Dependencies: XpieUI-Core`); the Classic pack requires the main addon.
-
-Both TOCs must keep the same `## Interface` flavor (retail). If they don't, the packager treats the
-build as multi-version and rejects `@version-*@` keywords. Check the first packaged zip by hand.
+**The version is set by hand** (`## Version: 1.0.0`, 2026-12-21), not by the packager's `@project-version@`, so
+the AddOns list shows a version in development too. The addon requires the core (`## Dependencies: XpieUI-Core`).
 
 ## In-game smoke test (Phase 0)
 
@@ -562,7 +563,7 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
 ## Atlas: placing fishing areas (dev builds only)
 
 The Classic pack's `Waters.lua` is generated: `luajit tools/atlas-candidates.lua classic waters >
-XpieUI-FishingForFun-Classic/Waters.lua` (the hybrid, `docs/Atlas-Tab-Handoff.md` §3.1). Players find the rest by
+XpieUI-FishingForFun/Packs/Classic/Waters.lua` (the hybrid, `docs/Atlas-Tab-Handoff.md` §3.1). Players find the rest by
 fishing. The steps below are only for fixing a zone by hand (a place for a pin, a water with no subzone, an area
 that can't be fished). `AtlasDev.lua` is in the TOC between `#@do-not-package@` lines, so release builds leave it out.
 
@@ -576,7 +577,7 @@ that can't be fished). `AtlasDev.lua` is in the TOC between `#@do-not-package@` 
    - `/fff atlas list`, `/fff atlas undo` and `/fff atlas clear` work on the zone you're in. Pins are saved
      across sessions.
 3. `/fff atlas export` puts the zone's list, in `Waters.lua` form, in the export window. Paste it into
-   `XpieUI-FishingForFun-Classic/Waters.lua`. If a subzone name matches several AreaTable IDs, the comment
+   `XpieUI-FishingForFun/Packs/Classic/Waters.lua`. If a subzone name matches several AreaTable IDs, the comment
    lists them: keep the right one.
 4. Tick the zone in the review list. Regenerating `Waters.lua` overwrites hand fixes: put them back after.
 
@@ -650,6 +651,17 @@ against warcraft.wiki.gg item pages; zones marked `-- zones unconfirmed` in `too
   (Malformed Gnasher, Aberrant Voidfin) have no seeded zone; The Frozen Sea (Wrath) has no map of its own, so its
   fish are listed under Borean Tundra and Dragonblight; Korthia, K'aresh, the Forbidden Reach, Zaralek Cavern and the
   Emerald Dream aren't seeded (no source names their fish).
+
+## In-game test (one addon)
+
+The packs moved inside the addon (2026-12-22). The old pack junctions in your AddOns folder now point at folders
+that are gone: delete the eleven `XpieUI-FishingForFun-<Expansion>` junctions there (only the junctions; the files
+are in the repo), then a **full restart**. The main `XpieUI-FishingForFun` junction stays as it is.
+
+- The AddOns list shows one line, "XpieUI: Fishing For Fun", and no packs.
+- The Collection's pack dropdown still lists all eleven, in release order. Journal, Collection, Atlas and tooltips
+  work as before; a catch lands in its expansion's pack.
+- No Lua errors at login or `/reload`.
 
 ## Atlas: will every name fit the zone list? (dev builds only)
 

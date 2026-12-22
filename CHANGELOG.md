@@ -18,6 +18,6 @@ The first release. Requires XpieUI: Core.
   waters.
 - **Ranks and titles:** angler ranks earned by fishing, and titles for Legendary catches, on the Trophies page.
 - **Tooltips:** a fish's tooltip shows your best catch, how many you've caught and your best specimen.
-- **Twelve expansions:** fish data for Classic (with Cataclysm), The Burning Crusade, Wrath of the Lich King, Mists of
+- **Every expansion:** fish data for Classic (with Cataclysm), The Burning Crusade, Wrath of the Lich King, Mists of
   Pandaria, Warlords of Draenor, Legion, Battle for Azeroth, Shadowlands, Dragonflight, The War Within and Midnight.
-  Each expansion is its own small addon you can turn off.
+  It all comes in one addon.
