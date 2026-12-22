@@ -58,6 +58,7 @@ The examples above show the shape. **The IDs and positions are placeholders.**
   - **Any other subzone you catch a fish in becomes an area of your own** (key `s<subzone>`), found with the same Alert. Some subzones have no AreaTable entry at all (Undercity's Canals), so the key is the game's subzone text.
   - **Pins:** at the pack's `x`, `y` when it has them, else where you first caught a fish in the area (`XpieFFF_DB.atlas.places`). Areas found from the saved spots (no position) get their pin at the next catch there.
   - `x`, `y`, `r` and `{ name = ... }` entries still work, for fixing a zone by hand with the dev helper.
+  - **A catch with no subzone** (or only the zone's own name, as on a river away from towns) counts toward the zone's **"Open waters"** (key `o`), one per zone, with its pin at the first catch there (Jeremy, 2026-12-22: Eversong Woods' river at 43, 36 has no subzone).
   - A zone with no areas yet shows "No fishing areas found yet" instead of rows.
 
 ### 3.2 What catches need to record
@@ -122,7 +123,7 @@ The rest of this section says **what** the rows show. The look is the recipe lis
 ## 5. Content area
 
 ### 5.1 Title line
-The zone name (large, gold). After it, "You are here" when it's the player's zone. Nothing else: **no "Legendaries possible" text** (Jeremy). The orange rings on the map say it.
+The zone name (large, gold). "Current zone" at the right end of the same line when it's the player's zone (Jeremy, 2026-12-22; was "You are here" after the name). Nothing else: **no "Legendaries possible" text** (Jeremy). The orange rings on the map say it.
 
 ### 5.2 Stats: 4 evenly spaced tiles, light and not nerdy
 

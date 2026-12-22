@@ -9,12 +9,16 @@ local core = dofile(corePath)(".")
 local H = dofile(core .. "/tools/test/harness.lua")
 local MAIN = { dir = root }
 local PACK = { dir = root .. "/../XpieUI-FishingForFun-Classic" }
+local MIDNIGHT = { dir = root .. "/../XpieUI-FishingForFun-Midnight" }
 
 -- Fishing For Fun's own helpers on the family harness.
--- Load(): a login or /reload (saved variables kept); H.noPacks leaves the Classic pack out.
+-- Load(): a login or /reload (saved variables kept); H.noPacks leaves the Classic pack out, H.midnight adds the
+-- Midnight pack (most tests count the Classic pack's fish alone).
 local function Load()
 	H.logShown = false
-	local ns = H.Load(H.noPacks and { MAIN } or { MAIN, PACK })
+	local addons = H.noPacks and { MAIN } or { MAIN, PACK }
+	if H.midnight then addons[#addons + 1] = MIDNIGHT end
+	local ns = H.Load(addons)
 	H.FFF = ns["XpieUI-FishingForFun"].FFF
 	return H.FFF
 end
@@ -119,6 +123,20 @@ H.mv.swim = false; H.Step(1)
 check(none(), "not re-bound right after leaving water")
 H.Wait(1)
 check(bound("SPACE"), "re-bound after settling")
+-- Holding the key out of the water (a druid jumping across a river): never re-bound while it's down.
+H.keysDown = { SPACE = true }
+_G.IsKeyDown = function(key) return H.keysDown[key] end
+H.mv.swim = true; H.Wait(1)
+H.mv.swim = false; H.Wait(3)
+check(none(), "out of the water with Space still held: not re-bound")
+H.keysDown = {}
+H.Step(0.2)
+check(none(), "let go: not at once")
+H.Wait(1)
+check(bound("SPACE"), "re-bound once it's been let go long enough")
+H.keysDown = { SPACE = true }; H.Wait(1)
+check(bound("SPACE"), "holding the key on land while it's bound (casting) changes nothing")
+H.keysDown = {}
 
 -- 5. Leaving: 101 yd from the last cast spot ends it, closes the log, prints the summary
 H.pos.x = 130 + 101; H.Wait(1.2)
@@ -1920,9 +1938,22 @@ do
 	H.Cast(); H.Reel()
 	cx = FFF:GetAreaPlace(bare, FFF:GetZoneAreas(bare)[1])
 	check(cx == 0.6 and #found == 3, "kept from the first catch; found once")
-	H.subzone = "Redridge" -- the zone's own name: no area
+	-- In game the zone text is the map's name; the harness's is always "Redridge", so name the map that.
+	local bareMap = H.maps[bare]
+	H.maps[bare] = { mapType = 3, parentMapID = 0, name = "Redridge" }
+	local bareName = "Redridge"
+	H.subzone, H.mapPos = bareName, { 0.2, 0.3 } -- only the zone's own name: Open waters
 	H.Cast(); H.Reel()
-	check(#FFF:GetZoneAreas(bare) == 1, "the zone's own name is no area")
+	local open
+	for _, area in ipairs(FFF:GetZoneAreas(bare)) do if area.key == "o" then open = area end end
+	check(#FFF:GetZoneAreas(bare) == 2 and open and FFF.AreaName(open) == "Open waters"
+		and found[4] == bare .. ":o" and LastAlert() == "New fishing area found: Open waters",
+		"the zone's own name: its Open waters, found")
+	H.subzone, H.mapPos = nil, { 0.25, 0.3 } -- no subzone at all (a river away from towns)
+	H.Cast(); H.Reel()
+	check(#found == 4 and FFF:GetAreaPlace(bare, open) == 0.2, "no subzone: the same Open waters, its pin at the first catch")
+	check(FFF:GetAreaCatches(bare, open) == 2, "Open waters' catches: the spots with no subzone of their own")
+	H.maps[bare] = bareMap
 	H.map, H.subzone, H.mapPos = 37, "Goldshire", { 0.80, 0.60 }
 
 	-- The stats (§5.2): Longjaw Mud Snapper four times here.
@@ -1974,7 +2005,7 @@ do
 	} })
 	FFF:BackfillAtlas()
 	check(FFF:IsAreaFound(37, "a87") and not FFF:IsAreaFound(37, "n3"), "found again by subzone name (spots keep no position)")
-	check(FFF:IsAreaFound(bare, "sCanals"), "your own areas found again from the spots")
+	check(FFF:IsAreaFound(bare, "sCanals") and FFF:IsAreaFound(bare, "o"), "your own areas and Open waters found again from the spots")
 
 	-- The dev helper (§3.1, dev builds only): pins where you stand, exported in Waters.lua form.
 	H.map, H.subzone, H.mapPos = 37, "Crystal Lake", { 0.5412, 0.4791 }
@@ -2156,6 +2187,54 @@ do
 	end
 	H.LoadAddon = LoadAddon
 	XpieUI_CoreDB = nil
+end
+
+-- 42. The Midnight pack (docs/HANDOFF.md Phase 5): its fish, zones and waters, after Classic in the pack order
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	H.midnight = true
+	FFF = Load()
+	H.midnight = nil
+	check(FFF.packs.midnight and FFF.packOrder[1] == "classic" and FFF.packOrder[2] == "midnight",
+		"Midnight registers after Classic: " .. table.concat(FFF.packOrder, ","))
+	local count, coiled = 0, 0
+	for _, fish in pairs(FFF.fish) do
+		if fish.packId == "midnight" then
+			count = count + 1
+			if fish.zones and fish.zones[2512] then coiled = coiled + 1 end
+		end
+	end
+	check(count == 37 and coiled == 17, ("37 fish, 17 of them from The Coiled Isle: %d, %d"):format(count, coiled))
+	check(FFF.fish[238366].zones[2395] and FFF.fish[238366].zones[2437] and FFF.fish[238366].native[2395],
+		"Lynxfish: Eversong Woods and Zul'Aman, Legendaries in Eversong")
+	local zones = FFF:GetPackZones("midnight")
+	check(zones[2395] and zones[2437] and zones[2413] and zones[2405] and zones[2512] and not zones[37],
+		"its zones: Eversong, Zul'Aman, Harandar, Voidstorm, The Coiled Isle; none of Classic's")
+	check(FFF.waters[2395].packId == "midnight" and #FFF:GetZoneAreas(2395) == 6 and #FFF:GetZoneAreas(2413) == 0,
+		"Eversong's generated waters; Harandar's found by fishing")
+	-- The Collection opens on the pack of the zone you're in, as the Atlas does.
+	local function SelectedPack()
+		local selected
+		local root = { CreateRadio = function(_, text, isSelected, _, id) if isSelected(id) then selected = id end end }
+		for _, f in ipairs(H.frames) do
+			if f.menu and f.template == "WowStyle1DropdownTemplate" and f:GetParent() == XpieFFF_CollectionPage then f.menu(f, root) end
+		end
+		return selected
+	end
+	H.map = 2395
+	XpieFFF_DB.settings.journal.page = "collection"
+	FFF:ShowJournal()
+	check(SelectedPack() == "midnight", "in Eversong Woods the Collection opens on Midnight: " .. tostring(SelectedPack()))
+	FFF:HideJournal()
+	H.map = 37
+	FFF:ShowJournal()
+	check(SelectedPack() == "classic", "in Elwynn Forest, on Classic")
+	FFF:HideJournal()
+	H.map = 99999
+	FFF:ShowJournal()
+	check(SelectedPack() == "classic", "somewhere no pack lists: the last pack stays")
+	FFF:HideJournal()
+	H.map = 37
 end
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

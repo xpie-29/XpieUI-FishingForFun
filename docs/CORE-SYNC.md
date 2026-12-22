@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `e026a56` (core PR #30 merged: MapView coordinates; nothing to adopt)
+Last reviewed core commit: `ad44629` (core PR #32 merged: selected glow under the border; nothing to adopt)
 
 ## How to catch up
 
@@ -55,3 +55,8 @@ Last reviewed core commit: `e026a56` (core PR #30 merged: MapView coordinates; n
 - Core PR #30 (`e026a56`): MapView gets the world map's own coordinates panel (WorldMapCoordsPanelTemplate) at its
   bottom left (68, 2), shown per the player's Interface options. Fishing For Fun: nothing to change; the Atlas map
   has it. Nothing of ours sits in the map's lower left. Not yet seen in game (Jeremy's core was on main when tested).
+- Core PR #31 (`3f5a75c`): CollectionGrid's collected border goes 1 (at 42) below the icon's center, as Blizzard's
+  collection button does (its window sits above the art's middle), so icons no longer sit low; TreeList's background is
+  Professions-background-summarylist (the Auction House's has its own art at the bottom). Nothing to adopt.
+- Core PR #32 (`ad44629`): CollectionGrid's selected glow draws under the border (ARTWORK 1), so the border frames it
+  (above it, it painted over the border's uneven rim). Nothing to adopt.

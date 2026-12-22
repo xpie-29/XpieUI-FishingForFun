@@ -12,6 +12,10 @@ against current docs before you build on it. Don't guess.
 - **Phase 4 (Extras) is removed from scope** (Jeremy, 2026-12-22): no events reminder, no catch value or
   Auctionator. Nothing had been built for it.
 - **Next: more packs (Phase 5).** The Atlas was the last Fishing For Fun feature before them (Jeremy).
+  - **Midnight** (first, Jeremy's pick; then the rest in release order): branch `midnight-pack`. 37 fish from the
+    client tables (20 launch fish; 17 from The Coiled Isle, 12.1.0), zones from wow-professions.com and
+    warcraft.wiki.gg (sources in `tools/packs/midnight.lua`). Waters generated (12). Tests: section 42. In-game
+    test: DEV.md "In-game test (Midnight pack)".
 - **Done: the Atlas tab** (`docs/Atlas-Tab-Handoff.md`, v1.2 plus decisions and research in its §7). PR #16 merged
   (`e5008f5`, 2026-12-22) after every in-game check passed (DEV.md "In-game test (Atlas page)"), with the map
   coordinates (core PR #30) checked against the world map. A new pack needs its `Waters.lua`: add it to
@@ -33,7 +37,7 @@ against current docs before you build on it. Don't guess.
      from the client tables (129 water-named subzones in 41 zones); any other subzone you catch fish in is added
      as your own (Undercity's Canals has no AreaTable entry at all); pins go at the first catch. No zone needs
      hand review to ship.
-- **Core:** main is at `e026a56` (PRs #21 to #30 merged; #29 reverts #28; #30 adds map coordinates); nothing pending. `docs/CORE-SYNC.md` is
+- **Core:** main is at `ad44629` (PRs #21 to #32 merged; #29 reverts #28; #30 adds map coordinates; #31 grid border and list background; #32 selected glow under the border); nothing pending. `docs/CORE-SYNC.md` is
   current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.

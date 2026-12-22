@@ -83,9 +83,12 @@ local boundKey
 -- With fishing mode on, the key is the fishing key: on land it casts, not jumps.
 -- The exception is where fishing is impossible: swimming or flying. There the key
 -- goes back to its normal action (Space = swim/fly up). Coming out of water or
--- landing, it is taken again only after SETTLE_SECONDS, so it's never re-bound
--- while held down: a held key whose binding changes loses its key-up, which left
--- swim-up stuck on in game (2026-12-20). Polled, because there's no swimming event.
+-- landing, it is taken again only once it has been let go for SETTLE_SECONDS, so it's
+-- never re-bound while held down: a held key whose binding changes loses its key-up,
+-- which left swim-up stuck on in game (2026-12-20), and jumping stuck on for a druid
+-- holding Space across a river in travel form (2026-12-22: a fixed delay isn't enough
+-- when the key is held longer). Polled, because there's no swimming event.
+-- IsKeyDown(key) (12.1.7, InputDocumentation) takes the key without modifiers.
 local POLL_SECONDS = 0.2
 local SETTLE_SECONDS = 0.5
 local LURE_CHECK_POLLS = 5 -- the lure choice is re-checked every second while fishing
@@ -97,9 +100,18 @@ local function CanCastHere()
 	return not IsSwimming() and not IsFlying()
 end
 
+-- Whether the fishing key is held down right now ("SHIFT-SPACE" is down while SPACE is).
+local function KeyHeld()
+	local key = FFF.db and FFF.db.settings.oneKey
+	if not (key and IsKeyDown) then
+		return false
+	end
+	return IsKeyDown(key:match("^.+%-(.+)$") or key) and true or false
+end
+
 local function Poll()
 	local ready = false
-	if CanCastHere() then
+	if CanCastHere() and (FFF.readyToCast or not KeyHeld()) then
 		allowedSince = allowedSince or GetTime()
 		ready = GetTime() - allowedSince >= SETTLE_SECONDS
 	else

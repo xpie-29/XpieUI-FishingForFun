@@ -9,6 +9,8 @@
 --   A subzone the pack doesn't list becomes an area of its own when you catch a fish in it (Jeremy, 2026-12-22:
 --   the pack lists the waters the game names; the rest the player finds by fishing). Its key is "s<subzone>",
 --   the game's subzone text (some, like Undercity's Canals, have no AreaTable entry).
+--   A catch with no subzone at all (a river away from any town, say) counts toward the zone's "Open waters", key "o"
+--   (Jeremy, 2026-12-22), with its pin where you first caught a fish there.
 --
 --   XpieFFF_DB.atlas = {
 --     visited = { [zoneMapID] = time },               entering the zone (it must be in an installed pack)
@@ -57,6 +59,9 @@ end
 
 -- An area's name in the client's language: the game's subzone name, or ours through L.
 function FFF.AreaName(area)
+	if area.open then
+		return L["Open waters"]
+	end
 	if area.subzone then
 		return area.subzone
 	end
@@ -80,6 +85,8 @@ function FFF:GetZoneAreas(zone)
 	for key, t in pairs(found or {}) do
 		if key:sub(1, 1) == "s" then
 			own[#own + 1] = { key = key, subzone = key:sub(2), t = t }
+		elseif key == "o" then
+			own[#own + 1] = { key = key, open = true, t = t }
 		end
 	end
 	if #own == 0 then
@@ -175,8 +182,15 @@ local function Find(zone, key, t)
 	return true
 end
 
+-- Whether a subzone text is only the zone's own name (the catch's zone text, or the map's name: spots keep no zone
+-- text), or there's none.
+local function NoSubzone(zone, zoneText, subzone)
+	return not subzone or subzone == zoneText or subzone == Map.GetMapName(zone)
+end
+
 -- The areas a catch is in: its subzone is the area's name, or its position is within the area's r. In none of
--- them, its subzone is an area of its own (in a pack's zone, and not the zone's own name).
+-- them (in a pack's zone), its subzone is an area of its own; with no subzone, or only the zone's own name, the
+-- zone's Open waters.
 local function CatchAreas(catch)
 	local zone = catch.zoneMap
 	if not (zone and FFF:GetZonePack(zone)) then
@@ -191,8 +205,12 @@ local function CatchAreas(catch)
 			hits[#hits + 1] = area
 		end
 	end
-	if #hits == 0 and catch.subzone and catch.subzone ~= catch.zone then
-		hits[1] = { key = "s" .. catch.subzone, subzone = catch.subzone }
+	if #hits == 0 then
+		if not NoSubzone(zone, catch.zone, catch.subzone) then
+			hits[1] = { key = "s" .. catch.subzone, subzone = catch.subzone }
+		else
+			hits[1] = { key = "o", open = true }
+		end
 	end
 	return hits
 end
@@ -245,8 +263,7 @@ function FFF:BackfillAtlas()
 	for _, spot in pairs(self.db.spots) do
 		if spot.map then
 			Visit(spot.map, spot.first)
-			for _, area in ipairs(spot.subzone and CatchAreas({ zoneMap = spot.map, zone = spot.zone,
-					subzone = spot.subzone }) or {}) do
+			for _, area in ipairs(CatchAreas({ zoneMap = spot.map, zone = spot.zone, subzone = spot.subzone })) do
 				Find(spot.map, area.key, spot.first)
 			end
 		end
@@ -334,14 +351,16 @@ function FFF:GetZoneCatches(zone)
 end
 
 -- Fish caught in one of a zone's areas, account-wide (§5.3's pin tooltip): the saved spots whose subzone is the
--- area's name. Spots keep no position, so an area of our own naming (no subzone) counts 0 here.
+-- area's name (Open waters: the spots with no subzone). Spots keep no position, so an area of our own naming
+-- (a pack's { name = ... }) counts 0 here.
 function FFF:GetAreaCatches(zone, area)
 	local name, total = (area.area or area.subzone) and FFF.AreaName(area), 0
-	if not name then
+	if not (name or area.open) then
 		return 0
 	end
 	for _, spot in pairs(self.db.spots) do
-		if spot.map == zone and spot.subzone == name then
+		local here = area.open and NoSubzone(zone, spot.zone, spot.subzone) or spot.subzone == name
+		if spot.map == zone and here then
 			for itemID, n in pairs(spot.fish) do
 				local fish = self.fish[itemID]
 				if fish and not fish.junk then

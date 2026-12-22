@@ -13,7 +13,7 @@
 local packName = arg[1] or "classic"
 local mode = arg[2] or "review"
 local WAGO = "references/wago/"
-local PACK_DIRS = { classic = "XpieUI-FishingForFun-Classic" }
+local PACK_DIRS = { classic = "XpieUI-FishingForFun-Classic", midnight = "XpieUI-FishingForFun-Midnight" }
 
 local coreEnv = os.getenv("XPIEUI_CORE")
 local core = dofile(coreEnv and coreEnv ~= "" and (coreEnv:gsub("\\", "/") .. "/tools/core-path.lua")
