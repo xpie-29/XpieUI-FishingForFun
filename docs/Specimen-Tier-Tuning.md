@@ -169,3 +169,9 @@ Choices the spec left open, made while building. Each can change.
   | 150 | 150 | 87% | 7.3 | 3.6 | 1.85 |
   | 200 | 60 | 80% | 6.1 | 3.5 | 2.18 |
   | 200 | 150 | 82% | 7.0 | 3.7 | 2.21 |
+
+Jeremy's own 100-hour run (Classic stand-ins, 170–240 catches an hour) is `docs/FFF-100h-Simulation.md`: it matches
+these rates (1.5 Legendary, 4.0 Epic, 7.0 Rare an hour). Two differences from the addon: it lets every fish roll a
+Legendary (here, 2 of Classic's 44 fish have no native waters and can't), and its shares are stand-ins (the addon's
+start even and learn from your catches, since wago.tools has no catch rates). Tuning called done for now
+(Jeremy, 2026-12-21).
