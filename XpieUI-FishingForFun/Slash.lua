@@ -135,6 +135,14 @@ function commands.debug(arg)
 		PrintOdds()
 		return
 	end
+	if arg == "trophies" then
+		FFF.previewTrophies = not FFF.previewTrophies
+		FFF:Print("debug trophies " .. (FFF.previewTrophies and "on: made-up Legendary trophies on the Trophies page (not saved)" or "off"))
+		if FFF.RefreshJournal then
+			FFF.RefreshJournal()
+		end
+		return
+	end
 	FFF.debugMode = not FFF.debugMode
 	FFF:Print("debug " .. (FFF.debugMode and "on" or "off"))
 	print("  fishing spell:", FFF.FISHING_SPELL_ID, C_Spell.GetSpellName(FFF.FISHING_SPELL_ID))

@@ -150,6 +150,28 @@ function FFF:GetTrophies(packId)
 	return list
 end
 
+-- `/fff debug trophies` (Jeremy, to see the list before a real Legendary): a few made-up trophies of the
+-- expansion's fish, at the top of their weight range in one of their waters. Shown only; nothing is saved.
+FFF.PREVIEW_TROPHIES = 4
+function FFF:GetPreviewTrophies(packId)
+	local ids = {}
+	for itemID in pairs(self.fish) do
+		if self.CanBeLegendary(itemID) and InPack(itemID, packId) then
+			ids[#ids + 1] = itemID
+		end
+	end
+	table.sort(ids)
+	local list, now = {}, time()
+	for i = 1, math.min(self.PREVIEW_TROPHIES, #ids) do
+		local itemID = ids[i]
+		local _, max = self.GetWeightRange(itemID)
+		local map = next(self.fish[itemID].native)
+		list[i] = { item = itemID, name = ItemName(itemID), weight = max or 1, t = now - (i - 1) * 86400, count = i,
+			zone = Map.GetMapName(map) or L["Unknown"] }
+	end
+	return list
+end
+
 ---------------------------------------------------------------------------
 -- View
 ---------------------------------------------------------------------------
@@ -360,7 +382,7 @@ function FFF.CreateTrophiesView(page)
 		self.titlesCount:SetText(L["%d / %d earned"]:format(earned, #rows))
 		self.titles.view:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
 
-		local trophies = FFF:GetTrophies(packId)
+		local trophies = FFF.previewTrophies and FFF:GetPreviewTrophies(packId) or FFF:GetTrophies(packId)
 		self.empty:SetShown(#trophies == 0)
 		self.trophies.box:SetShown(#trophies > 0)
 		self.trophies.bar:SetShown(#trophies > 0)

@@ -1584,6 +1584,13 @@ do
 	XpieFFF_DB.records = {}
 	FFF.RefreshJournal()
 	check(view.empty.shown, "no Legendaries yet: the empty state")
+	H.Slash("debug trophies")
+	local preview = FFF:GetPreviewTrophies("classic")
+	check(FFF.previewTrophies and not view.empty.shown and #preview == 4 and preview[1].weight > 0 and preview[1].zone ~= "",
+		"/fff debug trophies: made-up Legendaries shown")
+	check(next(XpieFFF_DB.records) == nil, "the preview saves nothing")
+	H.Slash("debug trophies")
+	check(not FFF.previewTrophies and view.empty.shown, "and off again")
 	FFF:SetCollectionCategory("fish")
 	check(not view.shown and #H.gridCells == 44, "back to fish")
 	XpieFFF_DB.records, XpieFFF_DB.rank, XpieFFF_DB.angler = saved.records, saved.rank, saved.angler

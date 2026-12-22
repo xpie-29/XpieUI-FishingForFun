@@ -514,6 +514,8 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
    - Left: "Legendary Trophies": one row per species with a Legendary, newest first, the weight in orange on the
      shield badge and the date under it; long names end in "...". None yet: "No Legendary trophies yet". Hover: name, weight, zone and subzone, date, "Best of N".
    - Back to Fish: the usual page. A catch while it's open updates it.
+   - `/fff debug trophies`: a few made-up Legendary trophies (that expansion's first fish, top weight) to see the
+     list without catching one. Nothing is saved; run it again to turn it off.
    - Please take screenshots of both states (some progress, and a fresh account) for the PR.
 7. Options > AddOns > XpieUI > Fishing For Fun > Fishing Journal > Toasts:
    - Catch toasts > Preview: three toasts (Added to your journal, New personal best, Epic specimen, new best).
