@@ -608,6 +608,22 @@ files in both addons, and the core's first XML file).
 - Settings > Fishing Journal > Opens to: Atlas opens the window on the Atlas.
 - Change zones with the page open: it follows you.
 
+
+## In-game test (Midnight pack)
+
+The Midnight pack is a new addon folder: run the core's link script once (`..\XpieUI-Core\tools\link-addons.ps1
+-WowPath "..." -Repo .`), then a **full restart**. Built with `luajit tools/build-pack.lua midnight` (fish) and
+`luajit tools/atlas-candidates.lua midnight waters` (areas).
+
+- The AddOns list shows "XpieUI: Fishing For Fun - Midnight". The pack dropdown lists Classic, then Midnight.
+- Journal and Collection on Midnight: 37 fish (20 from the launch zones, 17 from The Coiled Isle).
+- Fish in a Midnight zone: the log and skill bar show Midnight Fishing; the catch counts in the Midnight pack.
+- Atlas on Midnight: landmass Quel'Thalas with Eversong Woods, Harandar, The Coiled Isle, Voidstorm, Zul'Aman.
+  Eversong lists 6 waters, Zul'Aman 4, The Coiled Isle 2; Harandar and Voidstorm fill in as you fish.
+- **Which map you're on:** in Eversong Woods, Zul'Aman and Silvermoon City, `/dump C_Map.GetBestMapForUnit("player")`
+  where you fish. Expected 2395, 2437 and 2393. If it's 2594 (Eversong) or 2585 (Zul'Aman), tell Claude: those
+  inner maps aren't in the pack, so catches there wouldn't count for the zone. Silvermoon City (2393) is a zone of
+  its own with no listed fish: fishing there shouldn't visit Eversong.
 ## Atlas: will every name fit the zone list? (dev builds only)
 
 `/fff atlas widths [w]` measures, in the zone list's own fonts, every name the list could ever show, for a list `w`

@@ -9,12 +9,16 @@ local core = dofile(corePath)(".")
 local H = dofile(core .. "/tools/test/harness.lua")
 local MAIN = { dir = root }
 local PACK = { dir = root .. "/../XpieUI-FishingForFun-Classic" }
+local MIDNIGHT = { dir = root .. "/../XpieUI-FishingForFun-Midnight" }
 
 -- Fishing For Fun's own helpers on the family harness.
--- Load(): a login or /reload (saved variables kept); H.noPacks leaves the Classic pack out.
+-- Load(): a login or /reload (saved variables kept); H.noPacks leaves the Classic pack out, H.midnight adds the
+-- Midnight pack (most tests count the Classic pack's fish alone).
 local function Load()
 	H.logShown = false
-	local ns = H.Load(H.noPacks and { MAIN } or { MAIN, PACK })
+	local addons = H.noPacks and { MAIN } or { MAIN, PACK }
+	if H.midnight then addons[#addons + 1] = MIDNIGHT end
+	local ns = H.Load(addons)
 	H.FFF = ns["XpieUI-FishingForFun"].FFF
 	return H.FFF
 end
@@ -2156,6 +2160,31 @@ do
 	end
 	H.LoadAddon = LoadAddon
 	XpieUI_CoreDB = nil
+end
+
+-- 42. The Midnight pack (docs/HANDOFF.md Phase 5): its fish, zones and waters, after Classic in the pack order
+do
+	XpieFFF_DB, XpieFFF_CharDB = nil, nil
+	H.midnight = true
+	FFF = Load()
+	H.midnight = nil
+	check(FFF.packs.midnight and FFF.packOrder[1] == "classic" and FFF.packOrder[2] == "midnight",
+		"Midnight registers after Classic: " .. table.concat(FFF.packOrder, ","))
+	local count, coiled = 0, 0
+	for _, fish in pairs(FFF.fish) do
+		if fish.packId == "midnight" then
+			count = count + 1
+			if fish.zones and fish.zones[2512] then coiled = coiled + 1 end
+		end
+	end
+	check(count == 37 and coiled == 17, ("37 fish, 17 of them from The Coiled Isle: %d, %d"):format(count, coiled))
+	check(FFF.fish[238366].zones[2395] and FFF.fish[238366].zones[2437] and FFF.fish[238366].native[2395],
+		"Lynxfish: Eversong Woods and Zul'Aman, Legendaries in Eversong")
+	local zones = FFF:GetPackZones("midnight")
+	check(zones[2395] and zones[2437] and zones[2413] and zones[2405] and zones[2512] and not zones[37],
+		"its zones: Eversong, Zul'Aman, Harandar, Voidstorm, The Coiled Isle; none of Classic's")
+	check(FFF.waters[2395].packId == "midnight" and #FFF:GetZoneAreas(2395) == 6 and #FFF:GetZoneAreas(2413) == 0,
+		"Eversong's generated waters; Harandar's found by fishing")
 end
 
 io.write(("ALL %d CHECKS PASS\n"):format(passed))

@@ -6,6 +6,7 @@ package-as: XpieUI-FishingForFun
 move-folders:
   XpieUI-FishingForFun/XpieUI-FishingForFun: XpieUI-FishingForFun
   XpieUI-FishingForFun/XpieUI-FishingForFun-Classic: XpieUI-FishingForFun-Classic
+  XpieUI-FishingForFun/XpieUI-FishingForFun-Midnight: XpieUI-FishingForFun-Midnight
 
 # Paths are working-copy paths from the repo root. Dotfiles are always excluded.
 ignore:
