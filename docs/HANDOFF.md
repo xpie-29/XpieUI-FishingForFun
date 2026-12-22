@@ -6,17 +6,11 @@ against current docs before you build on it. Don't guess.
 
 ## Where we are (2026-12-22, read this first in a new session)
 
-- **Branch:** `phase-3b-ranks`, which is **PR #14** (draft). It holds Phase 3b: ranks, titles, the Trophies page,
-  the log's title and "+N XP" popup, the toast movers, and the "Trophies, ranks and titles" switch in Options.
-  Everything is committed and pushed; 501 checks pass (`luajit tools/test/test.lua XpieUI-FishingForFun`).
-- **Waiting on:** Jeremy's in-game screenshot of round 3 of the Legendary trophy row (after `4a9365e`; the name,
-  weight size, gold date color and XP were approved there):
-  - the row 69 tall, for a two-line name, with 10 padding above and below; icon, text and shield centered;
-  - the zone a size up (11, `GameFontHighlightSmall2`; the old "outline" font was really the plain small one),
-    the date its own line a size down (9, `GameFontNormalTiny`, gold), 3 under the zone;
-  - the weight and "lb" 4 lower, into the middle of the shield's dark part.
-- **Then:** if it looks right, ask Jeremy to merge PR #14 (`gh pr ready 14`, then `gh pr merge 14 --merge`), and
-  start the next phase on a new branch (Phase 4 in §8, unless Jeremy says otherwise).
+- **Phase 3b is merged** (PR #14, 2026-12-22): ranks, titles, the Trophies page (Legendary trophy rows approved in
+  game), the log's rank bar and "+N XP", the toast movers, the "Trophies, ranks and titles" switch. 501 checks pass
+  (`luajit tools/test/test.lua XpieUI-FishingForFun`).
+- **Now:** Phase 4 (§8) on branch `phase-4-extras`: the events reminder in the journal (§2 item 8) and catch value
+  through Auctionator (§2 item 9, D1). Nothing built yet; first step is verifying the events against `C_Calendar`.
 - **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its
   revisions: `docs/Trophies-Page-Handoff.md`.
