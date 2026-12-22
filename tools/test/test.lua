@@ -1983,11 +1983,10 @@ do
 		and not elwynn.collapsed, "the current zone: gold, the player's mark, found / total, open")
 	local a = elwynn.children
 	check(a[1].text == "Crystal Lake" and a[1].icon == "common-icon-checkmark" and a[2].text == "not found yet"
-		and a[2].mark == "–" and a[2].color == "grey" and a[2].search == false and #a == 3,
-		"found areas with a check, then 'not found yet' with a dash, never searchable")
+		and a[2].color == "grey" and a[2].search == false and #a == 3,
+		"found areas with a check, then 'not found yet', never searchable")
 	check(locked.icon == "QuestSharing-Padlock" and locked.right == nil and #locked.children == 0 and locked.collapsed
 		and locked.tooltip == "Visit this zone to unlock its fishing areas.", "a zone not visited: grey, a lock, no count")
-	check(FFF:GetAtlasVisitedText("classic"):find("^1 / %d+ visited$"), "the title line: visited zones")
 	XpieFFF_DB.atlas.visited[1] = 1 -- Durotar, visited, no list yet
 	local unmapped
 	for _, group in ipairs(FFF:GetAtlasNodes("classic", 1, true)) do
@@ -2020,7 +2019,7 @@ do
 	-- Rows and pins point at each other.
 	local pinID = FFF.AtlasAreaID(37, "a87")
 	local lakeRow
-	for _, row in ipairs(H.treeRows) do if row.data.id == pinID then lakeRow = row end end
+	for _, row in ipairs(H.listRows) do if row.data.id == pinID then lakeRow = row end end
 	lakeRow.frame.scripts.OnEnter(lakeRow.frame)
 	local view = map.pins[1].view
 	check(view.pulse == pinID, "hovering an area's row pulses its pin")
@@ -2030,7 +2029,7 @@ do
 	check(H.tooltip[1] == "Crystal Lake" and H.tooltip[2] == "Legendaries possible here"
 		and H.tooltip[3] == "Fish caught here: 1", "the pin's tooltip: " .. table.concat(H.tooltip, " | "))
 	local lit
-	for _, row in ipairs(H.treeRows) do if row.data.id == pinID then lit = row.frame.Lit.shown end end
+	for _, row in ipairs(H.listRows) do if row.data.id == pinID then lit = row.frame.HighlightTexture.shown end end
 	check(lit, "hovering a pin lights its row")
 	map.pins[1]:OnMouseLeave()
 

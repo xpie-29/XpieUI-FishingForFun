@@ -1,7 +1,8 @@
 -- The journal's Atlas page (docs/Atlas-Tab-Handoff.md): which zones and fishing areas you've fished, what each zone
 -- holds, and where a Legendary is possible. A tab of its own on the Fishing window, after Collection.
 --   Top row: the expansion dropdown and the skill bar, as on the Collection page (FFF.CreateJournalTopRow).
---   Left: the zones by landmass, each zone's fishing areas under it (XpieUI: Core's TreeList, the recipe list's look).
+--   Left: the zones by landmass, each zone's fishing areas under it (XpieUI: Core's TreeList 2, the Auction House's
+--   category list look: landmass, zone and area are its three levels).
 --   Right: the zone's name, four tiles, its map with a pin for each area found (XpieUI: Core's MapView, the game's
 --   map canvas) and the fish it holds.
 -- The data is Atlas.lua's. Opening the page, or changing zones while it's open, selects the zone you're in.
@@ -11,7 +12,7 @@ if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local L = ns.L
 local Map = XpieUI:Lib("Map", 2)
 local ItemCache = XpieUI:Lib("ItemCache", 1)
-local TreeList = XpieUI:Lib("TreeList", 1)
+local TreeList = XpieUI:Lib("TreeList", 2)
 local MapView = XpieUI:Lib("MapView", 1)
 local ProfessionTab = XpieUI:Lib("ProfessionTab", 1)
 
@@ -96,7 +97,7 @@ function FFF:GetAtlasNodes(packId, selected, open)
 								area = row.area, text = row.name or "", icon = CHECK })
 						else
 							table.insert(zoneNode.children, { id = FFF.AtlasAreaID(z.map, row.key), zone = z.map,
-								text = L["not found yet"], color = "grey", mark = DASH, search = false })
+								text = L["not found yet"], color = "grey", search = false })
 						end
 					end
 					zoneNode.right = ("%d / %d"):format(found, #areas)
@@ -110,16 +111,6 @@ function FFF:GetAtlasNodes(packId, selected, open)
 		nodes[#nodes + 1] = landmass
 	end
 	return nodes
-end
-
--- "Zones" and "9 / 31 visited" for the sidebar's title line.
-function FFF:GetAtlasVisitedText(packId)
-	local visited, total = 0, 0
-	for zone in pairs(self:GetPackZones(packId)) do
-		total = total + 1
-		visited = visited + (self:IsZoneVisited(zone) and 1 or 0)
-	end
-	return L["%d / %d visited"]:format(visited, total)
 end
 
 -- §5.2's tiles as text: { { value, label } x 4 }. Dashes for a zone not visited; the areas tile a dash when the zone
@@ -366,7 +357,6 @@ local function Refresh()
 		dropdown:GenerateMenu()
 	end
 	local zone = FFF:PickAtlasZone(false)
-	tree:SetTitle(L["Zones"], packId and FFF:GetAtlasVisitedText(packId) or "")
 	tree.selected = zone
 	tree:SetNodes(packId and FFF:GetAtlasNodes(packId, zone, state.open) or {})
 	content:SetShown(zone ~= nil)
@@ -436,7 +426,6 @@ local function CreatePage(parent)
 	tree = TreeList:Create(page, {
 		width = LIST_WIDTH,
 		search = true,
-		title = L["Zones"],
 		onClick = OnTreeClick,
 		onToggle = function(node, collapsed)
 			if node.landmass then
