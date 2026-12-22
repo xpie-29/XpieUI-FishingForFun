@@ -488,7 +488,7 @@ The first load clears the tiers from the by-weight playtest (schema 4); weights 
 
 ## In-game test (ranks and titles, Phase 3b)
 
-Needs XpieUI: Core with `Notify` v3 and `StandingBar` (core PR #13, merged). **Full restart** (new files).
+Needs XpieUI: Core with `Notify` v3, `StandingBar` (core PR #13, merged) and `AchievementStyle` (core PR #15). **Full restart** (new files).
 Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
 
 1. The fishing log: a reputation-style bar fixed at the bottom, under the list, no header. It fills with your XP
@@ -502,5 +502,15 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
 4. `/fff debug odds`: the last lines show your rank, XP, this session's XP per hour (about 550-600 at 170-200
    catches an hour) and what the next rank still needs.
 5. `/reload`: no popups for anything already earned; XP and the session's XP are kept.
-6. The Collection page shows no rank (Jeremy: a ranks and titles page comes later).
+6. The Collection page: a fourth button, Trophies (a trophy icon), after Recipes. It hides the expansion dropdown,
+   skill bar, waters list and grid, and shows two achievement-window panels (wood frame, parchment):
+   - Right: "Fishing Rank", a 40-tall bar with your rank (left) and XP into this rank (right), and the line under it
+     ("Next: ... · 1 species cited (0)"). Then "Titles" with "n / 47 earned" and a scrolling list (mouse wheel):
+     earned rows in full color with their date and shield, the rest greyed with a small progress bar. Hover a row:
+     the title and requirement; a Specialist also shows its citations and best tier.
+   - Left: "Legendary Trophies": one row per species with a Legendary, newest first, the weight in orange on the
+     shield badge and the date under it; long names end in "...". None yet: a grey shield and "No Legendary
+     trophies yet". Hover: name, weight, zone and subzone, date, "Best of N".
+   - Back to Fish: the usual page. A catch while it's open updates it.
+   - Please take screenshots of both states (some progress, and a fresh account) for the PR.
 7. BugSack: no errors, no "blocked an action".

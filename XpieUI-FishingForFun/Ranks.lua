@@ -155,7 +155,7 @@ function FFF:GetRankName(rank)
 	return r and RANK_NAMES[r.key]
 end
 
--- Toward the next rank: { rank, next (nil at the top), xp, xpNeed, gates = { { name, have, need } } }.
+-- Toward the next rank: { rank, next (nil at the top), xp, xpNeed, gates = { { key, name, have, need } } }.
 function FFF:GetRankProgress(stats, xp)
 	stats, xp = stats or self:GetAnglerStats(), xp or self:GetRankXP()
 	local rank = self:GetRank(stats, xp)
@@ -164,7 +164,7 @@ function FFF:GetRankProgress(stats, xp)
 	if nextRank then
 		for _, key in ipairs(GATE_ORDER) do
 			if nextRank[key] then
-				progress.gates[#progress.gates + 1] = { name = GATE_NAMES[key], have = stats[key] or 0, need = nextRank[key] }
+				progress.gates[#progress.gates + 1] = { key = key, name = GATE_NAMES[key], have = stats[key] or 0, need = nextRank[key] }
 			end
 		end
 	end

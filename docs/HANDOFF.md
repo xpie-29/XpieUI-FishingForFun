@@ -238,8 +238,8 @@ Track citations per species, plus the best tier per species.
     gates, paced for Grand Angler at about 100 hours at 170-200 catches an hour. One table, `FFF.RANK_TUNING`.
   - Where they show (Jeremy): a reputation-style rank bar fixed at the bottom of the fishing log, filled with XP
     toward the next rank (hover: the next rank, the XP and its gates); "Title: <Fish> Specialist" in that fish's
-    tooltip. Not on the Collection page: a ranks and titles page (with Legendary badges, like the game's
-    achievements) is Jeremy's design, coming next, in the area the fish cards use.
+    tooltip; the Trophies page (`docs/Trophies-Page-Handoff.md`), the Collection page's fourth category, drawn like the game's
+    achievement window: rank, titles and Legendary trophies.
   - Reaching a rank (event `RANK_UP`) or title: the game's achievement popup (Jeremy), through XpieUI: Core
     `Notify.AchievementToast`, with no points and nothing to click through to. Sounds: the profession fanfare; the
     Legendary loot sound for the Legendary capstones. Only from a catch: login catches up quietly.

@@ -123,7 +123,8 @@ local function Record(catch)
 		rec.specimens = rec.specimens or {}
 		local held = rec.specimens[tier]
 		if not held or catch.weight > held.w then
-			rec.specimens[tier] = { w = catch.weight, t = catch.t, map = zone }
+			-- zone and sub: the names where it was caught (the Trophies page shows them).
+			rec.specimens[tier] = { w = catch.weight, t = catch.t, map = zone, zone = catch.zone, sub = catch.subzone }
 		end
 		if tier >= FFF.CITATION_TIER then
 			rec.cites = (rec.cites or 0) + 1

@@ -1492,6 +1492,67 @@ check(#H.gridCells == recipeGroups[1].total, "Recipes: the pack's fish recipes")
 H.spellsKnown, H.recipesLearned = {}, {}
 FFF:SetCollectionCategory("fish")
 check(#H.gridCells == 44, "back to fish")
+
+-- 38b. The Trophies page (docs/Trophies-Page-Handoff.md): rank within this rank, titles, Legendary trophies
+do
+	local records = XpieFFF_DB.records
+	local saved = { records = records, rank = XpieFFF_DB.rank, angler = XpieFFF_DB.angler }
+	-- Rank label: XP counted from this rank's start (Trophy Angler II: 21,450 - 18,000 of 34,000 - 18,000).
+	local stats = { caught = 100, cited = 16, epic = 6, legendary = 0, waters = 0 }
+	XpieFFF_DB.rank = { xp = 21450, key = "trophy2" }
+	local info = FFF:GetRankPageInfo(FFF:GetRankProgress(stats, 21450))
+	check(info.name == "Trophy Angler II" and info.value == 3450 and info.max == 16000 and info.text == "3,450 / 16,000 XP",
+		"rank bar: XP into this rank: " .. info.text)
+	check(info.line == "Next: Trophy Angler III · 18 species cited (16) · 8 at Epic (6) · 1 Legendary (0)", "next line: " .. info.line)
+	XpieFFF_DB.rank = { xp = 60000, key = "grand" }
+	info = FFF:GetRankPageInfo(FFF:GetRankProgress({ caught = 1, cited = 20, epic = 10, legendary = 3, waters = 3 }, 60000))
+	check(info.top and info.value == info.max and info.text == "60,000 XP" and info.line == "Highest rank reached", "top rank: full bar, total XP")
+
+	-- Trophies: each species' best Legendary, newest first; zone names; "Best of N".
+	XpieFFF_DB.records = {
+		[6291] = { zones = {}, cites = 12, tier = 5, legends = { [48] = 2 },
+			specimens = { [5] = { w = 2.4, t = 300, map = 48, zone = "Loch Modan", sub = "The Loch" } } },
+		[6303] = { zones = {}, cites = 3, tier = 5, legends = { [37] = 1 }, specimens = { [5] = { w = 1.1, t = 500, map = 37 } } },
+		[6289] = { zones = {}, cites = 7, tier = 4, specimens = { [4] = { w = 0.9, t = 400 } } },
+	}
+	local trophies = FFF:GetTrophies()
+	check(#trophies == 2 and trophies[1].item == 6303 and trophies[2].item == 6291, "trophies: Legendaries only, newest first")
+	check(trophies[2].zone == "Loch Modan" and trophies[2].subzone == "The Loch" and trophies[2].count == 2
+		and trophies[1].count == 1 and trophies[1].zone ~= "Unknown", "zone names kept (or from the map); Best of 2")
+
+	-- Titles: earned first (newest first), then by percent complete, then by name.
+	XpieFFF_DB.angler = { titles = { leviathan = 100, ["specialist:6291"] = 200 } }
+	local rows = FFF:GetTitleRows()
+	check(rows[1].key == "specialist:6291" and rows[1].earned and rows[2].key == "leviathan", "earned first, newest first")
+	check(rows[3].key == "specialist:6289" and rows[3].have == 7 and rows[3].need == 10, "then the closest: 7 / 10 citations")
+	local sorted = true
+	for k = 4, #rows - 1 do
+		local a, b = rows[k], rows[k + 1]
+		sorted = sorted and not a.earned and (a.pct > b.pct or (a.pct == b.pct and a.name <= b.name))
+	end
+	check(sorted and #rows == 3 + 44, "the rest by percent, then name: 3 capstones and a Specialist per fish")
+	local unsinkable
+	for _, row in ipairs(rows) do if row.key == "unsinkable" then unsinkable = row end end
+	check(unsinkable and unsinkable.need == 42 and unsinkable.have == 1,
+		"the Unsinkable: 1 / 42 (6303 has no native waters, so it never counts)")
+
+	-- The page: Trophies hides the fish pieces and shows its own panels.
+	local opensTo = XpieFFF_DB.settings.journal.page
+	XpieFFF_DB.settings.journal.page = "collection"
+	FFF:ShowJournal()
+	FFF:SetCollectionCategory("trophies")
+	local view = H.FindFrame("XpieFFF_TrophiesView")
+	check(view and view.shown and not view.empty.shown and view.titlesHeader.Right.text == "2 / 47 earned",
+		"Trophies: its panels shown, the earned count")
+	check(view.rankBar.Label.text == "Grand Angler", "the rank bar")
+	XpieFFF_DB.records = {}
+	FFF.RefreshJournal()
+	check(view.empty.shown, "no Legendaries yet: the empty state")
+	FFF:SetCollectionCategory("fish")
+	check(not view.shown and #H.gridCells == 44, "back to fish")
+	XpieFFF_DB.records, XpieFFF_DB.rank, XpieFFF_DB.angler = saved.records, saved.rank, saved.angler
+	XpieFFF_DB.settings.journal.page = opensTo
+end
 H.bags, H.equipped, H.skills = {}, {}, {}
 
 -- 39. Settings pages: under XpieUI: Core's XpieUI page in Options > AddOns, values reach the log
