@@ -15,9 +15,9 @@ against current docs before you build on it. Don't guess.
   `atlas-tab`. Jeremy: it's the last Fishing For Fun feature before more packs (Phase 5). Order:
   1. **Done** (`c55738f`, `33abe98`): catch position (schema 6), visited zones and found areas with backfill,
      `Waters.lua`, the `/fff atlas` dev helper (DEV.md "Atlas: placing fishing areas"), and Jeremy's zone
-     checklist `docs/Atlas-Classic-Review.md` (52 zones). Needs **core PR #21** (`Map` 2, harness fakes; Orca
+     checklist `docs/Atlas-Classic-Review.md` (52 zones). Core PR #21 (`Map` 2, harness fakes) is **merged** (`2274022`; Orca
      worktree `C:\Users\xanec\orca\workspaces\XpieUI-Core\atlas-pieces`, branch `xpie-29/atlas-pieces`):
-     merge it before testing in game. Run the tests with `XPIEUI_CORE` set to that worktree until then.
+     the local core checkout must be pulled to it before testing in game or running the tests.
   2. A second core PR: `TreeList`, `MapView`, and `ProfessionTab` for two tabs of ours.
   3. The Atlas page, tests (§6), then screenshot rounds with Jeremy.
 - **Core:** main is at `57480e4` (PRs #19 and #20 merged); nothing pending. `docs/CORE-SYNC.md` is current.
