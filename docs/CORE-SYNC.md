@@ -4,7 +4,7 @@ Which XpieUI-Core version Fishing For Fun has caught up with. Core repo:
 `C:\Users\xanec\Documents\Projects\XpieUI-Core` (github.com/xpie-29/XpieUI-Core); what moves there and how the two
 talk: `docs/XPIEUI-CORE.md`.
 
-Last reviewed core commit: `ad44629` (core PR #32 merged: selected glow under the border; nothing to adopt)
+Last reviewed core commit: `12773a9` (core PR #33 merged: no rank bar for an unlearned line; nothing to adopt)
 
 ## How to catch up
 
@@ -60,3 +60,6 @@ Last reviewed core commit: `ad44629` (core PR #32 merged: selected glow under th
   Professions-background-summarylist (the Auction House's has its own art at the bottom). Nothing to adopt.
 - Core PR #32 (`ad44629`): CollectionGrid's selected glow draws under the border (ARTWORK 1), so the border frames it
   (above it, it painted over the border's uneven rim). Nothing to adopt.
+- Core PR #33 (`12773a9`): RankBar's ShowSkillLine treats an unlearned line (0/0) as no data: hidden, returns false
+  (Blizzard's bar drew it all white with its flare off the end). Fixes the Collection and Atlas skill bar on
+  expansions you haven't learned. Nothing to adopt.
