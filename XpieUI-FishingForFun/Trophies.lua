@@ -23,14 +23,19 @@ local CAPSTONE_ICONS = { leviathan = 132107, talltales = 133892, unsinkable = 46
 FFF.TROPHIES_ICON = 311945 -- the 7th Place Fishing Trophy's icon (item 67408), for the category button
 local LIST_WIDTH = 274
 local ROW_HEIGHT, ROW_GAP = 84, 4 -- the achievement window's row height (Jeremy: its layout over ours)
--- Legendary trophy rows (docs/Legendary trophy row v2 – draft.png): the core's compact badge row, 62 tall, so 7
+-- Legendary trophy rows (docs/Legendary trophy row v2 – draft.png): the core's compact badge row (its height: TROPHY_HEIGHT below), so 6
 -- show in the sidebar. The shield 48 wide (its 63 x 56 shape) on top of the 56 badge, the date under it.
 -- Jeremy (in game): the shield as big as the row allows (its 63 x 56 shape at 56 wide), the weight and "lb" in its
 -- dark middle, the date under the zone. The game puts a shield's points in a box centered 0.485 across and 0.44 down
 -- its art (AchievementTemplate's Shield.Points); the weight and "lb" are centered there together.
-local TROPHY_HEIGHT, TROPHY_SHIELD_W, TROPHY_SHIELD_H = 62, 56, 50
+-- Jeremy (in game, round 3): tall enough for a two-line name, then the zone a size up (11), then the date a size
+-- down (9), the same padding above and below; the icon, the text and the shield all centered on the row; the weight
+-- 4 lower, into the middle of the shield's dark part (measured: it sat 9-10 screen pixels, ~4 units, high).
+local TROPHY_PAD, TROPHY_NAME_GAP, TROPHY_DATE_GAP = 10, 2, 3
+local TROPHY_HEIGHT = TROPHY_PAD + 2 * 12 + TROPHY_NAME_GAP + 11 + TROPHY_DATE_GAP + 9 + TROPHY_PAD -- 69
+local TROPHY_SHIELD_W, TROPHY_SHIELD_H = 56, 50
 local TROPHY_POINTS_X = math.floor((0.485 - 0.5) * TROPHY_SHIELD_W + 0.5)   -- -1
-local TROPHY_POINTS_Y = math.floor((0.5 - 0.44) * TROPHY_SHIELD_H + 0.5)    -- 3
+local TROPHY_POINTS_Y = math.floor((0.5 - 0.44) * TROPHY_SHIELD_H + 0.5) - 4 -- 3, then 4 lower (Jeremy)
 local TROPHY_WEIGHT_H, TROPHY_UNIT_H = 8, 8                                  -- both GameFontNormalTiny2 (Jeremy)
 
 -- A trophy's weight in its shield: never more than 4 characters (2.49, 9.92, 34.7, 118); the tooltip has it all.
@@ -273,11 +278,16 @@ local function InitTrophy(frame, data)
 		row.ShieldSubText:SetFontObject("GameFontNormalTiny2")
 		row.ShieldSubText:ClearAllPoints()
 		row.ShieldSubText:SetPoint("TOP", row.ShieldText, "BOTTOM", 0, 1)
-		-- The zone stands out (the game's font has no bold: its outlined small font), the date under it in gold.
+		-- The zone a size up (11), one line; the date under it a size down (9), in gold (NORMAL_FONT_COLOR).
 		row.Date:Hide()
-		row.Description:SetFontObject("GameFontHighlightSmallOutline") -- the date: NORMAL_FONT_COLOR (1, 0.82, 0)
-		row.Description:SetWordWrap(true)
-		row.Description:SetMaxLines(2)
+		row.Description:SetFontObject("GameFontHighlightSmall2")
+		row.Description:SetWordWrap(false)
+		row.Description:SetMaxLines(1)
+		row.TrophyDate = row:CreateFontString(nil, "OVERLAY", "GameFontNormalTiny")
+		row.TrophyDate:SetPoint("TOPLEFT", row.Description, "BOTTOMLEFT", 0, -TROPHY_DATE_GAP)
+		row.TrophyDate:SetPoint("TOPRIGHT", row.Description, "BOTTOMRIGHT", 0, -TROPHY_DATE_GAP)
+		row.TrophyDate:SetJustifyH("LEFT")
+		row.TrophyDate:SetWordWrap(false)
 		local orange = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[FFF.LEGENDARY]
 		if orange and orange.r then
 			row.ShieldText:SetTextColor(orange.r, orange.g, orange.b)
@@ -287,9 +297,19 @@ local function InitTrophy(frame, data)
 	row.data = data
 	row.Icon:SetTexture(C_Item.GetItemIconByID(data.item))
 	row.Name:SetText(TrophyName(data.item))
-	row.Description:SetText(data.t and (data.zone .. "\n" .. "|cffffd100" .. Format.Date(data.t) .. "|r")
-		or data.zone)
-	row:CenterText()
+	row.Description:SetText(data.zone)
+	row.TrophyDate:SetText(data.t and Format.Date(data.t) or "")
+	-- Name, zone and date centered on the row together, between the icon and the shield (the core's compact
+	-- row places the name the same way, 6 right of the icon and 4 left of the badge, for name and zone only).
+	local block = (row.Name:GetStringHeight() or 0) + TROPHY_NAME_GAP + (row.Description:GetStringHeight() or 0)
+	if data.t then
+		block = block + TROPHY_DATE_GAP + (row.TrophyDate:GetStringHeight() or 0)
+	end
+	local top = -math.floor((TROPHY_HEIGHT - block) / 2 + 0.5)
+	row.Name:ClearAllPoints()
+	row.Name:SetPoint("TOP", row, "TOP", 0, top)
+	row.Name:SetPoint("LEFT", row.IconHolder, "RIGHT", 6, 0)
+	row.Name:SetPoint("RIGHT", row.ShieldHolder, "LEFT", -4, 0)
 	row.ShieldText:SetText(FFF.FormatTrophyWeight(data.weight))
 	row.ShieldSubText:SetText(L["lb"])
 	row.Date:SetText("")
