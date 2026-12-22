@@ -601,3 +601,21 @@ files in both addons, and the core's first XML file).
   N". Clicking one opens the Collection on its card.
 - Settings > Fishing Journal > Opens to: Atlas opens the window on the Atlas.
 - Change zones with the page open: it follows you.
+
+## Atlas: will every name fit the zone list? (dev builds only)
+
+`/fff atlas widths [w]` measures, in the zone list's own fonts, every name the list could ever show, for a list `w`
+wide (default 168, the Auction House's):
+- every continent (landmass rows);
+- every zone map (zone rows);
+- every subzone of a zone (area rows), with water-named ones on their own.
+
+All of these come from every expansion. It reports, in the export window, each kind of row:
+- how much room the name has (with a count, a lock or a check mark at the right, as the row has);
+- how many names don't fit, and the 15 widest;
+- the narrowest list width at which they all fit.
+
+The IDs come from `tools/atlas-width-names.lua` (Wago's tables; dev leftovers left out), written to
+`XpieUI-FishingForFun/AtlasDevNames.lua`. Regenerate after `tools/fetch-wago.ps1` with
+`luajit tools/atlas-width-names.lua > XpieUI-FishingForFun/AtlasDevNames.lua`. No site lists every fishing area
+(Wowhead's fishing guides are per expansion and partial), so every subzone stands in for them.

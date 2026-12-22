@@ -1951,6 +1951,13 @@ do
 		and text:find("{ area = 87, x = 0.541, y = 0.479, r = 0.050 }, -- Crystal Lake", 1, true)
 		and text:find('{ name = "Eastvale River", x = 0.830, y = 0.620, r = 0.080 },', 1, true), "atlas export:\n" .. text)
 	check(loadstring("return {" .. text .. "}") ~= nil, "the export is valid Lua")
+	-- /fff atlas widths: every name in the list's fonts against the room at a list width (here 6 per character).
+	local report = FFF.AtlasWidthReport({ continents = { "Eastern Kingdoms" }, zones = { "Northern Stranglethorn", "Durotar" },
+		water = { "Crystal Lake" }, other = { "Goldshire" } }, 168, function(_, text) return #text * 6 end)
+	check(report:find("rows 137 wide", 1, true) and report:find("Zone, nothing at the right: 2 names, room 113, 1 don't fit. All fit from list width 187.", 1, true)
+		and report:find("132.0 Northern Stranglethorn  (cut)", 1, true) and report:find(" 42.0 Durotar\n", 1, true), "atlas widths:\n" .. report)
+	H.Slash("atlas widths")
+	check(true, "/fff atlas widths runs on the harness without an error")
 	H.map, H.subzone, H.mapPos, H.lootItem = 37, "Lakeshire", nil, 6303
 end
 

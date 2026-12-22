@@ -33,5 +33,6 @@ AtlasPage.lua
 Export.lua
 Slash.lua
 #@do-not-package@
+AtlasDevNames.lua
 AtlasDev.lua
 #@end-do-not-package@
