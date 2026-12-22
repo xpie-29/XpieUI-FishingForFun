@@ -17,7 +17,7 @@
 local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
-local Notify = XpieUI:Lib("Notify", 3) -- messages shown like the game's own
+local Notify = XpieUI:Lib("Notify", 4) -- messages shown like the game's own
 local ItemCache = XpieUI:Lib("ItemCache", 1)
 local Format = XpieUI:Lib("Format", 1)
 local L = ns.L
@@ -292,6 +292,45 @@ end)
 FFF:On("DB_READY", function(self)
 	self:UpdateAngler(false)
 end)
+
+-- Toast previews and positions (Settings > Fishing Journal > Toasts). Samples use a real fish and your own
+-- rank, worded as the real toasts are.
+local SAMPLE_FISH = 6291 -- Raw Brilliant Smallfish
+
+function FFF:GetToastSamples()
+	local rank = self:GetRank()
+	return {
+		item = { item = SAMPLE_FISH, label = L["New personal best: %s"]:format(self.FormatWeight(1.25)) },
+		achievement = { title = L["Rank reached"], name = self:GetRankName(math.max(rank, 1)), icon = FISHING_ICON },
+	}
+end
+
+-- The catch toasts: new to the journal, a personal best, an Epic specimen.
+function FFF:PreviewCatchToasts()
+	local weight = self.FormatWeight(1.25)
+	Notify.ItemToast(SAMPLE_FISH, L["Added to your journal"])
+	Notify.ItemToast(SAMPLE_FISH, L["New personal best: %s"]:format(weight))
+	Notify.ItemToast(SAMPLE_FISH, L["%s specimen, new best: %s"]:format(self.GetTierName(FFF.LEGENDARY - 1), weight))
+end
+
+-- The rank-up popup, with your current rank (Greenhorn before any).
+function FFF:PreviewRankToast()
+	local sample = self:GetToastSamples().achievement
+	Notify.AchievementToast({ title = sample.title, name = sample.name, icon = sample.icon, sound = RANK_SOUND })
+end
+
+-- Unlocked: a sample of each toast stands where it shows, to drag; locked keeps the spots.
+function FFF:SetToastsLocked(locked)
+	Notify.SetToastsUnlocked(not locked, self:GetToastSamples())
+end
+
+function FFF:AreToastsLocked()
+	return not Notify.AreToastsUnlocked()
+end
+
+function FFF:ResetToastPositions()
+	Notify.ResetToastPositions()
+end
 
 -- The rank bar (LogWindow.lua, the bottom of the log): its text and tooltip.
 function FFF:GetRankBarText(progress)

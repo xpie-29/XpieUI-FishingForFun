@@ -488,7 +488,7 @@ The first load clears the tiers from the by-weight playtest (schema 4); weights 
 
 ## In-game test (ranks and titles, Phase 3b)
 
-Needs XpieUI: Core with `Notify` v3, `StandingBar` (core PR #13, merged) and `AchievementStyle` (core PR #15). **Full restart** (new files).
+Needs XpieUI: Core with `Notify` v3, `StandingBar` (core PR #13, merged), `AchievementStyle` (core PR #15, merged) and `Notify` v4 (core PR #16, movable toasts). **Full restart** (new files).
 Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
 
 1. The fishing log: a reputation-style bar fixed at the bottom, under the list, no header. It fills with your XP
@@ -513,4 +513,12 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
      trophies yet". Hover: name, weight, zone and subzone, date, "Best of N".
    - Back to Fish: the usual page. A catch while it's open updates it.
    - Please take screenshots of both states (some progress, and a fresh account) for the PR.
+7. Options > AddOns > XpieUI > Fishing For Fun > Fishing Journal > Toasts:
+   - Catch toasts > Preview: three toasts (Added to your journal, New personal best, Epic specimen, new best).
+   - Rank toast > Preview: the achievement popup, "Rank reached" and your rank, with its sound.
+   - Untick Lock toast positions: a sample of each toast appears with a gold outline where it shows (both
+     with the game's toasts at first). Drag each somewhere else, then tick Lock: the samples go.
+   - Preview again: each kind now shows at its new spot, and still stacks when several come at once; the
+     game's own toasts (loot, achievements) stay where they were. `/reload`: the spots are kept.
+   - Toast positions > Reset: both back with the game's toasts.
 7. BugSack: no errors, no "blocked an action".

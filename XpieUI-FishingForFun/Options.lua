@@ -4,7 +4,8 @@
 --     Fishing For Fun   general fishing settings (auto-lure) and keys: the fishing key (ours, bound
 --                       only in fishing mode) and Blizzard's binding rows for Bindings.xml's actions
 --       Fishing Log     the log window: lock, show on start, font sizes, line spacing, reset
---       Fishing Journal journal window, the page it opens to, revealing uncollected items
+--       Fishing Journal journal window, the page it opens to, revealing uncollected items, toast
+--                       previews and positions
 --       Other           placeholder
 -- Vertical-list pages with proxy settings over XpieFFF_DB.settings, added at DB_READY (the core
 -- registers the XpieUI page with the AddOns list at PLAYER_LOGIN, after every addon added its pages).
@@ -110,6 +111,20 @@ local function BuildJournal(category, layout)
 			end
 		end,
 		L["Uncollected fish, equipment and recipes show their icon and name, faded. Off: a question mark."])
+
+	-- Toasts: see them, and move where they show (XpieUI: Core Notify; the spots are shared by every XpieUI
+	-- addon). Unlocked, a sample of each kind stands where it shows and can be dragged.
+	S:Header(layout, L["Toasts"])
+	S:Button(layout, L["Catch toasts"], L["Preview"], function() FFF:PreviewCatchToasts() end,
+		L["Shows the toasts for a fish new to your journal, a personal best and an Epic specimen."])
+	S:Button(layout, L["Rank toast"], L["Preview"], function() FFF:PreviewRankToast() end,
+		L["Shows the toast for reaching a new rank."])
+	S:Checkbox(FFF, category, "TOASTS_LOCKED", L["Lock toast positions"], true,
+		function() return FFF:AreToastsLocked() end,
+		function(value) FFF:SetToastsLocked(value) end,
+		L["Unlock to show a sample of each toast where it appears, and drag it to a new spot. Lock to keep the spots."])
+	S:Button(layout, L["Toast positions"], L["Reset"], function() FFF:ResetToastPositions() end,
+		L["Puts the toasts back with the game's own."])
 end
 
 local function BuildOther(_, layout)

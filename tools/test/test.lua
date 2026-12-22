@@ -1412,6 +1412,24 @@ check(not MissingNamed(), "uncollected tackle: a question mark, no name")
 H.settings.XPIEUI_FFF_JOURNAL_REVEAL.set(true)
 check(MissingNamed(), "Reveal all uncollected items: names show (the page refreshes)")
 H.settings.XPIEUI_FFF_JOURNAL_REVEAL.set(false)
+-- Toasts (Settings > Fishing Journal): previews, and moving where they show.
+H.toasts = {}
+H.settingsButtons["Catch toasts"]()
+check(#H.toasts == 3 and H.toasts[1].label == "Added to your journal" and H.toasts[3].label:find("^Epic specimen, new best") ~= nil,
+	"Preview catch toasts: new fish, personal best, Epic")
+H.settingsButtons["Rank toast"]()
+check(H.toasts[4] and H.toasts[4].template == "AchievementAlertFrameTemplate" and H.toasts[4].title == "Rank reached", "Preview rank toast")
+check(H.settings.XPIEUI_FFF_TOASTS_LOCKED.get() == true, "toast positions locked by default")
+H.settings.XPIEUI_FFF_TOASTS_LOCKED.set(false)
+local samples = 0
+for _, frame in ipairs(H.frames) do
+	if rawget(frame, "kind") and frame.shown then samples = samples + 1 end
+end
+check(H.settings.XPIEUI_FFF_TOASTS_LOCKED.get() == false and samples == 2, "unlocked: a sample of each toast to drag")
+H.settings.XPIEUI_FFF_TOASTS_LOCKED.set(true)
+XpieUI_CoreDB.toasts = { item = { x = 5, y = 300 } }
+H.settingsButtons["Toast positions"]()
+check(XpieUI_CoreDB.toasts.item == nil and H.settings.XPIEUI_FFF_TOASTS_LOCKED.get(), "Reset: back with the game's toasts")
 check(not MissingNamed(), "and hide again")
 -- The page the Fishing window opens to
 local pageChoices = H.settingsOptions.XPIEUI_FFF_JOURNAL_PAGE

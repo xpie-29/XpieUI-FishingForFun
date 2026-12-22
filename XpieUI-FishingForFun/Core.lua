@@ -17,7 +17,7 @@ local options = {
 	-- Every XpieUI: Core lib these files look up, at the version they need (a test keeps this in step).
 	-- Missing one, or a lib too old: the addon stays off (with /xui debug on, debug lines say why).
 	libs = {
-		Addon = 3, Locale = 1, Settings = 2, Notify = 3, Format = 1, ItemCache = 1, Keys = 1, Style = 2,
+		Addon = 3, Locale = 1, Settings = 2, Notify = 4, Format = 1, ItemCache = 1, Keys = 1, Style = 2,
 		Window = 1, StatsList = 1, CollectionGrid = 1, RankBar = 1, ProfessionTab = 1,
 		Map = 1, Professions = 1, GuideCard = 1, StandingBar = 1, AchievementStyle = 1,
 	},

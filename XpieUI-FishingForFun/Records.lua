@@ -31,7 +31,7 @@ local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
 local Map = XpieUI:Lib("Map", 1)
-local Notify = XpieUI:Lib("Notify", 3) -- messages shown like the game's own
+local Notify = XpieUI:Lib("Notify", 4) -- messages shown like the game's own
 local L = ns.L
 
 local function Increment(t, key)
