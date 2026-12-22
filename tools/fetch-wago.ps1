@@ -19,7 +19,8 @@ $core = if ($env:XPIEUI_CORE) { $env:XPIEUI_CORE } else { Join-Path $repo '..\Xp
 . (Join-Path $core 'tools\core-path.ps1')
 $core = Get-XpieUICore -RepoRoot $repo
 
-# Item, ItemSparse, UiMap: build-pack.lua. The rest: build-core-data.lua. (Zones are XpieUI: Core's data now.)
+# Item, ItemSparse, UiMap: build-pack.lua. AreaTable, UiMapAssignment: atlas-candidates.lua. The rest:
+# build-core-data.lua. (Zones are XpieUI: Core's data now.)
 $tables = 'Item', 'ItemSparse', 'UiMap', 'SkillLine', 'SpellItemEnchantment', 'SpellEffect',
-    'ItemEffect', 'ItemXItemEffect', 'SkillLineAbility', 'SpellReagents'
+    'ItemEffect', 'ItemXItemEffect', 'SkillLineAbility', 'SpellReagents', 'AreaTable', 'UiMapAssignment'
 & (Join-Path $core 'tools\fetch-wago.ps1') -Repo $repo -Tables $tables -Build $Build

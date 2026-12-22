@@ -551,3 +551,31 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
     Each catch that earns XP: "+N XP" in green fades in over the middle of the log's rank bar and fades out
     after about two seconds; a second catch while it shows adds to it. Nothing in chat.
 12. BugSack: no errors, no "blocked an action".
+
+## Atlas: placing fishing areas (dev builds only)
+
+The Atlas tab's fishing areas (`docs/Atlas-Tab-Handoff.md` §3.1) are placed by hand, zone by zone.
+`AtlasDev.lua` is in the TOC between `#@do-not-package@` lines, so release builds leave it out.
+
+1. The review list: `docs/Atlas-Classic-Review.md` (built by `luajit tools/atlas-candidates.lua classic`
+   from `references/wago`; refresh those tables with `tools/fetch-wago.ps1`). ✱ marks subzones whose names
+   suggest water.
+2. In game, stand at a water you fish:
+   - `/fff atlas mark` adds a pin there, named by the subzone you're in (its AreaTable ID is looked up by name).
+   - `/fff atlas mark Eastvale River` is for a water with no subzone of its own (our name, through `L`).
+   - `/fff atlas radius 0.04` sets the last pin's catch radius (default 0.05, in map widths).
+   - `/fff atlas list`, `/fff atlas undo` and `/fff atlas clear` work on the zone you're in. Pins are saved
+     across sessions.
+3. `/fff atlas export` puts the zone's list, in `Waters.lua` form, in the export window. Paste it into
+   `XpieUI-FishingForFun-Classic/Waters.lua`. If a subzone name matches several AreaTable IDs, the comment
+   lists them: keep the right one.
+4. Tick the zone in the review list. Only reviewed zones ship.
+
+## In-game test (Atlas data)
+
+- Full restart once (new files: `Atlas.lua`, `AtlasDev.lua`, the Classic pack's `Waters.lua`).
+- Fish anywhere outside an instance, then `/dump XpieFFF_CharDB.sessions[#XpieFFF_CharDB.sessions].catches[1]`:
+  the catch has `x` and `y` (0-1). In an instance they should be nil. Note either result here.
+- `/dump XpieFFF_DB.atlas.visited`: the zones you've fished before (from your saved spots) and the zone you're in.
+- Mark a water with `/fff atlas mark`, export it, paste it into `Waters.lua`, `/reload`, and fish there: "New
+  fishing area found: <name>" in the middle of the screen, once.
