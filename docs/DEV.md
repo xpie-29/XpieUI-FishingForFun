@@ -80,10 +80,16 @@ installed XpieUI addons and `/xui debug` turns debug output on for all of them. 
 
 ## Packaging
 
-`.pkgmeta` targets the BigWigs packager. It builds one zip with both addon folders at its root
-(`move-folders`) and leaves out `docs`, `tools`, `references` and `CLAUDE.md`.
+`.pkgmeta` targets the BigWigs packager. It builds one zip with the main addon and the twelve packs at its root
+(`move-folders`) and leaves out `docs`, `tools`, `references`, `CLAUDE.md` and the Atlas dev helpers
+(`AtlasDev.lua`, `AtlasDevNames.lua`; the TOC's `#@do-not-package@` block also drops them from the load list).
 
-It has **not been dry-run**. It was checked against the packager's `release.sh` source (2026-12-20):
+**Dry-run 2026-12-22** (packager master, on a clean clone of main, `release.sh -d -z -t <clone> -r <out>`; Git Bash
+has no `zip`, so `-z`): "Packaging complete", all twelve folders moved to the root, game version 12.1.7, the TOC's
+dev block stripped, files written with CRLF. With no tag, the version is the commit hash. The packager also writes
+`CHANGELOG.md` into the main addon from the whole git history.
+
+It was first checked against the packager's `release.sh` source (2026-12-20):
 - The packager finds both TOCs through the `move-folders` keys. No root TOC is needed.
 - Moving `XpieUI-FishingForFun/XpieUI-FishingForFun` up into its own parent is guarded:
   the source isn't deleted before the move.

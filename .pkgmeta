@@ -23,3 +23,6 @@ ignore:
   - tools
   - references
   - CLAUDE.md
+  # Dev-only Atlas helpers: the TOC's #@do-not-package@ block already keeps them from loading.
+  - XpieUI-FishingForFun/AtlasDev.lua
+  - XpieUI-FishingForFun/AtlasDevNames.lua
