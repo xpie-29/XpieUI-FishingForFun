@@ -254,11 +254,11 @@ titles and achievements (D2) and rename on any collision.
   journal, every new personal best whatever its tier, and every Epic or Legendary specimen even when it isn't a
   personal best (an Epic new best is one toast saying both).
 - A rank or title reached gets **a bigger, more elaborate toast** than those (Jeremy; Phase 3b).
-- Odds after the first playtest: Rare 13%, Epic 5.5% (see `docs/WEIGHTS.md`).
+- Odds: Jeremy's tuning spec, `docs/Specimen-Tier-Tuning.md` (per-hour rates, zone weights, pity).
 
 ### Specimen pacing targets (tune in Phase 3)
-Approximate odds per catch of a non-junk fish: Rare about 1 in 8, Epic about 1 in 18 (after the first playtest).
-Legendary is **only possible in native waters**, around 1 in 300+ there.
+Superseded by `docs/Specimen-Tier-Tuning.md`: at least 6 Rares, 3 Epics and 1 Legendary per hour of active fishing.
+Legendary is **only possible in native waters**.
 Goal: Trophy Angler I in a few weeks of regular fishing; Grand Angler is a long-term pursuit (months).
 Add a dev-only `/fff debug odds` readout to validate pacing.
 

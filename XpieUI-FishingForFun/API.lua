@@ -60,6 +60,9 @@ function FFF.RegisterFish(packId, fishTable)
 			end
 		end
 	end
+	if FFF.ResetLegendaryFishCount then
+		FFF.ResetLegendaryFishCount() -- counted again on next use (Specimens.lua)
+	end
 end
 
 function FFF.GetFish(itemID)

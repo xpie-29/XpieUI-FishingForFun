@@ -468,23 +468,20 @@ and ink colors. Needs a **full client restart** (a new core file).
 
 ## In-game test (specimen tiers, Phase 3a)
 
-Needs XpieUI: Core with `Notify` v2 (core PR #11): merge it and pull the core first.
-`/reload` is enough: no new files in either addon.
+Needs XpieUI: Core with `Notify` v2 (core PR #11, merged). **Full restart**: `Specimens.lua` is a new file.
+The first load clears the tiers from the by-weight playtest (schema 4); weights and personal bests stay.
 
-1. Fish anywhere. In the log, each fish's best weight is colored by its tier: gray for Common, green, blue,
-   purple, orange. Most catches stay gray or green.
-2. The game's loot toast slides up at the bottom of the screen with the fish's icon and name. It fades on
-   its own; right-click dismisses it, and hovering shows the fish's tooltip. You get one:
-   - for a fish caught for the first time: "Added to your journal";
-   - for any new personal best, whatever its tier: "New personal best: <weight>";
-   - for every Epic (about 1 in 18) or Legendary, best or not: "Epic specimen: <weight>", or
-     "Epic specimen, new best: <weight>" when it's both. Legendary only happens in a fish's native
-     waters (about 1 in 300 there).
-4. A fish's tooltip: "Best specimen" in its tier's color, once you've caught one since this change.
-5. The journal: a fish's "Best <weight>" line under its name is in the color of your best tier for it (white
-   for Common .. orange for Legendary; plain until you've caught one since this change). Its card:
-   "Best specimen: <tier>" and "Citations: <n>" under Personal best (citations are
-   Rare or better).
-6. `/fff debug odds`: lines for Uncommon to Legendary, with native-waters and elsewhere odds close to the
-   aims (33%, 13%, 5.5%, 0.33%; Legendary "never" elsewhere).
-7. BugSack: no errors. Watch for taint messages too ("blocked an action"): the toast uses the game's alert queue.
+1. `/fff debug odds` before fishing: "legendary fish: 42 (classic 42), so 1.00 Legendaries per hour", the catch
+   rate "60 (default...)", per-catch chances (Uncommon 25%, Rare 10%, Epic 5%, Legendary about 1.7% at 60), pity
+   counters at 0, and the fish shares where you stand ("native" marks fish that can be Legendary there).
+2. Fish for 20 minutes or more in a zone where a fish is native (the Classic pack's zones mostly are). Aim: about
+   6 Rares, 3 Epics and 1 Legendary per hour; pity means no Rare-less 20 minutes and no Epic-less 40.
+3. The log colors each fish's best weight by its tier; a better tier is always heavier.
+4. Toasts (the game's loot toast): "Added to your journal" for a first catch; "New personal best: <weight>" for any
+   new best; "Epic specimen: <weight>" / "Legendary specimen: <weight>" for every Epic or Legendary, or
+   "..., new best: <weight>" when it's both.
+5. Tooltip "Best specimen" and the journal's colored "Best" line show your best tier; the card shows "Best
+   specimen" and "Citations" (Rare or better).
+6. `/fff debug odds` again after 10+ minutes: the catch rate says "measured" with your own number (fish per hour
+   of active fishing), and the per-catch chances have shrunk if you fish fast.
+7. BugSack: no errors, no "blocked an action".

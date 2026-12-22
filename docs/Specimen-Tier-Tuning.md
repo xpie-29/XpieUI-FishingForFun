@@ -132,3 +132,40 @@ Nobody knows this number yet. It has to be computed, never hard-coded.
 - **Clear specimen data once**: a one-time migration clears the tiers, citations and Legendaries from the
   by-weight playtest system. Weights, personal bests and the journal stay.
 - **Built on PR #13**, replacing the by-weight roll before it reaches main.
+
+## Implementation notes (Claude Code)
+
+Choices the spec left open, made while building. Each can change.
+
+- **Catch rate (`CPH`)** counts catches of fish only (no junk or treasure: they never roll a tier), per hour of
+  active fishing: a session's first cast to its last cast or catch, so idle time before a session times out
+  doesn't count. It's the last 10 sessions (account-wide) plus the one running now, and the default 60 until
+  there are 10 minutes of data.
+- **Pity** counts catches, with the minutes converted by `CPH` (20 minutes at 60 catches an hour = 20 catches).
+  The counter includes the catch being rolled, so with every roll failing, a Rare lands on catch 20 exactly.
+- **The guarantee and the caught fish.** The game picks the fish, so at the guarantee point pity gives the tier to
+  whatever fish was caught. For Legendary, that is only if the fish is native here and you don't own its
+  Legendary yet (or you own every native fish's Legendary here). Otherwise it waits for a fish that qualifies,
+  and the weights make that likely soon. Before the guarantee, during the ramp, the §2 weights and the 0.5 cap
+  apply as written.
+- **Each tier hits its own rate.** The roll goes top down and the first win stops it, so a tier only gets the
+  catches the tiers above it left. Each tier's chance is divided by that share (base chances, without pity, at
+  least 0.5), so Rare stays at 6 an hour even when Legendaries are frequent. Without it, 200 fish at 60 catches
+  an hour gave 5.9 Rares an hour, under the goal.
+- **Shares**: each fish the packs list for a zone (its `zones` and `native` waters) starts with 3 virtual
+  catches (`sharePrior`); the account's real catches there are added.
+
+## Results (tests, 2026-12-21)
+
+- `LEGENDARY_FISH_COUNT`: Classic 42 of its 44 fish (Raw Slitherskin Mackerel and Raw Bristle Whisker Catfish have
+  no native waters), total 42. That gives `max(1, 42 / 100)` = **1 Legendary an hour**.
+- 100 simulated hours (zones of 10 fish with uneven shares, always fishing the zone missing the most):
+
+  | Legendary fish | Catches/h | Legendaries collected | Rare/h | Epic/h | Legendary/h |
+  |---|---|---|---|---|---|
+  | 100 | 60 | 93% | 6.5 | 3.9 | 1.34 |
+  | 100 | 150 | 98% | 7.2 | 3.7 | 1.49 |
+  | 150 | 60 | 88% | 6.7 | 3.6 | 1.93 |
+  | 150 | 150 | 87% | 7.3 | 3.6 | 1.85 |
+  | 200 | 60 | 80% | 6.1 | 3.5 | 2.18 |
+  | 200 | 150 | 82% | 7.0 | 3.7 | 2.21 |

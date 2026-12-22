@@ -7,12 +7,8 @@
 -- catches land in the bottom 18% of the range, one in ten above 77% of it, and about one
 -- in 60 in the top 4%. (P(weight fraction > f) = 1 - f ^ (1 / SKEW).)
 --
--- Specimen tiers come from the weight, like a real trophy citation: a fish heavy enough for its
--- species earns a tier on the game's item quality ladder (1 Common, 2 Uncommon, 3 Rare, 4 Epic,
--- 5 Legendary). Each tier starts at the weight fraction that SPECIMEN_CHANCE[tier] percent of
--- catches reach. The top band, Legendary, only exists in the species' native waters: elsewhere a roll
--- that lands there is folded back into the Epic band, so Epic keeps its odds and the heaviest
--- fish of a species always has its best tier.
+-- Specimen tiers roll first (Specimens.lua); the weight then rolls inside that tier's band of the
+-- range, with the same skew, so a better tier is always a heavier fish.
 local _, ns = ...
 local FFF = ns.FFF
 if not FFF then return end -- XpieUI: Core too old (Core.lua)
@@ -25,17 +21,6 @@ FFF.SIZE_CLASSES = {
 	huge   = { min = 15,  max = 120 },
 }
 FFF.WEIGHT_SKEW = 2.5
-
--- Chance in percent that a catch reaches this tier or better (a single fish; Legendary only in
--- native waters). Tune here: nothing else needs to change. History in docs/WEIGHTS.md.
-FFF.SPECIMEN_CHANCE = {
-	[2] = 33,   -- Uncommon, about 1 in 3
-	[3] = 13,   -- Rare, about 1 in 8 (was 10, Jeremy's first playtest, 2026-12-21)
-	[4] = 5.5,  -- Epic, about 1 in 18 (was 2.5)
-	[5] = 0.33, -- Legendary, about 1 in 300, native waters only
-}
-FFF.CITATION_TIER = 3 -- Rare or better is a citation
-FFF.LEGENDARY = 5
 
 -- Fishing loot that isn't in any pack counts as a fish when the client calls it a cooking
 -- trade good (Trade Goods / Cooking: Item class 7, subclass 8), the class raw fish use.
@@ -68,53 +53,26 @@ local function Round2(x)
 	return math.floor(x * 100 + 0.5) / 100
 end
 
--- Where a tier starts, as a fraction of the weight range: P(fraction >= line) = chance.
-function FFF.GetTierLine(tier)
-	return (1 - FFF.SPECIMEN_CHANCE[tier] / 100) ^ FFF.WEIGHT_SKEW
-end
-
 -- True when zoneMap (a zone map ID, as catch.zoneMap) is one of the fish's native waters.
 function FFF.IsNative(itemID, zoneMap)
 	local fish = FFF.fish[itemID]
 	return (zoneMap and fish and fish.native and fish.native[zoneMap]) and true or false
 end
 
--- A fish's tier from its weight (1..5), or nil for non-fish. Legendary needs native waters.
-function FFF.GetTier(itemID, weight, native)
-	local min, max = FFF.GetWeightRange(itemID)
-	if not (min and weight) then
-		return nil
-	end
-	local fraction = max > min and (weight - min) / (max - min) or 0
-	local top = native and FFF.LEGENDARY or FFF.LEGENDARY - 1
-	for tier = top, 2, -1 do
-		if fraction >= FFF.GetTierLine(tier) then
-			return tier
-		end
-	end
-	return 1
-end
-
--- Rolls one weight and its tier; a stack of qty fish keeps the heaviest. nil for non-fish.
--- native: caught in the fish's native waters (see IsNative). random is injectable for tests.
-function FFF.RollWeight(itemID, qty, random, native)
+-- Rolls one weight; a stack of qty fish keeps the heaviest. nil for non-fish. lo and hi (fractions of the
+-- range, default 0 and 1) are a tier's band (Specimens.lua). random is injectable for tests.
+function FFF.RollWeight(itemID, qty, random, lo, hi)
 	local min, max = FFF.GetWeightRange(itemID)
 	if not min then
 		return nil
 	end
 	random = random or math.random
-	local legendary, epic = FFF.GetTierLine(FFF.LEGENDARY), FFF.GetTierLine(FFF.LEGENDARY - 1)
+	lo, hi = lo or 0, hi or 1
 	local best = 0
 	for _ = 1, math.max(1, qty or 1) do
-		local fraction = random() ^ FFF.WEIGHT_SKEW
-		if not native and fraction > legendary then
-			-- No Legendary outside native waters: fold the top band back into the Epic band.
-			fraction = epic + (fraction - legendary) / (1 - legendary) * (legendary - epic)
-		end
-		best = math.max(best, fraction)
+		best = math.max(best, lo + (hi - lo) * random() ^ FFF.WEIGHT_SKEW)
 	end
-	local weight = Round2(min + (max - min) * best)
-	return weight, FFF.GetTier(itemID, weight, native)
+	return Round2(min + (max - min) * best)
 end
 
 -- The game's own name and color for a tier: "Epic", "|cffa335ee".

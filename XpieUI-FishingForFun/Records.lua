@@ -13,6 +13,7 @@
 --       best  = { w = lb, t = time, map = zoneMapID|nil, char = "Name-Realm" },
 --       zones = { [zoneMapID] = { w = lb, t = time } },
 --       tier  = best specimen tier (1..5) | nil,
+--       specimens = { [tier] = { w = lb, t = time, map = zoneMapID|nil } } | nil   (heaviest at each tier)
 --       cites = citations: catches of Rare or better | nil,
 --       legends = { [zoneMapID] = Legendary catches there } | nil,
 --   }
@@ -119,6 +120,11 @@ local function Record(catch)
 	local tier = catch.tier
 	if tier then
 		rec.tier = math.max(rec.tier or 0, tier)
+		rec.specimens = rec.specimens or {}
+		local held = rec.specimens[tier]
+		if not held or catch.weight > held.w then
+			rec.specimens[tier] = { w = catch.weight, t = catch.t, map = zone }
+		end
 		if tier >= FFF.CITATION_TIER then
 			rec.cites = (rec.cites or 0) + 1
 		end

@@ -8,8 +8,8 @@
 -- catch = { t = time(), item = itemID, qty = n, map = uiMapID|nil, zoneMap = uiMapID|nil,
 --           zone = "Zone", subzone = "Subzone"|nil, object = gameObjectID|nil,
 --           weight = lb|nil, tier = 1..5|nil }
--- zoneMap is map climbed to its zone (see GetZoneMapID). weight and its specimen tier are rolled
--- for fish only (Weights.lua); a stack keeps its heaviest. Legendary needs the fish's native waters.
+-- zoneMap is map climbed to its zone (see GetZoneMapID). The specimen tier and its weight are rolled
+-- for fish only (Specimens.lua); a stack is one catch and keeps its heaviest weight.
 -- object is the loot source (the bobber, or a pool when fishing one) so pools can be
 -- learned from real data. Item names are never stored: they come from the client.
 local _, ns = ...
@@ -127,7 +127,7 @@ function FFF:LOOT_READY()
 				local sourceGUID = GetLootSourceInfo(slot)
 				quantity = quantity or 1
 				local zoneMap = map and Map.GetZoneMapID(map)
-				local weight, tier = self.RollWeight(itemID, quantity, nil, self.IsNative(itemID, zoneMap))
+				local weight, tier = self:RollSpecimen(itemID, quantity, zoneMap)
 				local catch = {
 					t = now,
 					item = itemID,

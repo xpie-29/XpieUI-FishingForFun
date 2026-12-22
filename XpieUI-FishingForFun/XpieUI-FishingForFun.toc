@@ -16,6 +16,7 @@ API.lua
 Data\Lures.lua
 Data\Recipes.lua
 Weights.lua
+Specimens.lua
 Fishing.lua
 Session.lua
 Records.lua
