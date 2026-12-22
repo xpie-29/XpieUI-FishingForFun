@@ -93,7 +93,7 @@ function FFF:GetAtlasNodes(packId, selected, open)
 				zoneNode.color = z.current and "gold" or "white"
 				zoneNode.icon = z.current and HERE or nil
 				local areas = self:GetAtlasAreas(z.map)
-				if areas then
+				if #areas > 0 then
 					local found = 0
 					for _, row in ipairs(areas) do
 						if row.found then
@@ -108,7 +108,7 @@ function FFF:GetAtlasNodes(packId, selected, open)
 					zoneNode.right = ("%d / %d"):format(found, #areas)
 				else
 					table.insert(zoneNode.children, { id = z.map .. ":none", zone = z.map,
-						text = L["Fishing areas not mapped yet"], color = "grey", search = false })
+						text = L["No fishing areas found yet"], color = "grey", search = false })
 				end
 			end
 			table.insert(landmass.children, zoneNode)
@@ -119,7 +119,7 @@ function FFF:GetAtlasNodes(packId, selected, open)
 end
 
 -- §5.2's tiles as text: { { value, label } x 4 }. Dashes for a zone not visited; the areas tile a dash when the zone
--- isn't mapped; the most caught tile a dash before any catch.
+-- has no areas yet; the most caught tile a dash before any catch.
 function FFF:GetAtlasTiles(zone, packId)
 	local s = self:GetAtlasStats(zone, packId)
 	local visited = self:IsZoneVisited(zone)
@@ -129,22 +129,24 @@ function FFF:GetAtlasTiles(zone, packId)
 	end
 	return {
 		{ visited and ("%d / %d"):format(s.fishCaught, s.fishTotal) or DASH, L["fish caught"] },
-		{ (visited and s.areasTotal) and ("%d / %d"):format(s.areasFound, s.areasTotal) or DASH, L["fishing areas found"] },
+		{ (visited and s.areasTotal > 0) and ("%d / %d"):format(s.areasFound, s.areasTotal) or DASH, L["fishing areas found"] },
 		{ visited and tostring(s.catches) or DASH, L["catches here"] },
 		{ most, (visited and s.mostItem) and L["most caught · %d"]:format(s.mostCount) or L["most caught"] },
 	}
 end
 
--- §5.3: a pin for each found area with a place on the map; orange rings where a Legendary is possible.
+-- §5.3: a pin for each found area with a place on the map (the pack's, or where you first caught a fish there);
+-- orange rings where a Legendary is possible.
 function FFF:GetAtlasPins(zone, packId)
 	local pins = {}
 	if not self:IsZoneVisited(zone) then
 		return pins
 	end
 	local ring = self:IsLegendaryZone(zone, packId) and RING_LEGENDARY or RING
-	for _, row in ipairs(self:GetAtlasAreas(zone) or {}) do
-		if row.found and row.area.x and row.area.y then
-			pins[#pins + 1] = { id = FFF.AtlasAreaID(zone, row.key), x = row.area.x, y = row.area.y, ring = ring,
+	for _, row in ipairs(self:GetAtlasAreas(zone)) do
+		local x, y = self:GetAreaPlace(zone, row.area)
+		if row.found and x and y then
+			pins[#pins + 1] = { id = FFF.AtlasAreaID(zone, row.key), x = x, y = y, ring = ring,
 				icon = CHECK, size = PIN_SIZE, area = row.area, name = row.name, legendary = ring == RING_LEGENDARY }
 		end
 	end

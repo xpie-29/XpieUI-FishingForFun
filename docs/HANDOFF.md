@@ -26,6 +26,10 @@ against current docs before you build on it. Don't guess.
      pieces with even gaps, the map at 674 x 449. Still to check in game: a zone not visited, a zone with mapped
      fishing areas (found and not found), the pins and atlas art (ring, check, lock, player mark), zoom and drag, the
      fish row's border art. Then merge PR #16. Test steps: DEV.md "In-game test (Atlas page)".
+  4. **Fishing areas, the hybrid** (Jeremy, 2026-12-22, Atlas-Tab-Handoff.md §3.1): `Waters.lua` is generated
+     from the client tables (129 water-named subzones in 41 zones); any other subzone you catch fish in is added
+     as your own (Undercity's Canals has no AreaTable entry at all); pins go at the first catch. No zone needs
+     hand review to ship.
 - **Core:** main is at `1232f4e` (PRs #21 to #29 merged; #29 reverts #28); nothing pending. `docs/CORE-SYNC.md` is
   current.
 - **Test steps:** "In-game test (ranks and titles, Phase 3b)" in `docs/DEV.md`. Trophies page design and its

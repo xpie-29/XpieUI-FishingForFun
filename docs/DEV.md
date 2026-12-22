@@ -554,8 +554,10 @@ Ranks start fresh (saved data schema 5): everyone starts at 0 XP.
 
 ## Atlas: placing fishing areas (dev builds only)
 
-The Atlas tab's fishing areas (`docs/Atlas-Tab-Handoff.md` §3.1) are placed by hand, zone by zone.
-`AtlasDev.lua` is in the TOC between `#@do-not-package@` lines, so release builds leave it out.
+The Classic pack's `Waters.lua` is generated: `luajit tools/atlas-candidates.lua classic waters >
+XpieUI-FishingForFun-Classic/Waters.lua` (the hybrid, `docs/Atlas-Tab-Handoff.md` §3.1). Players find the rest by
+fishing. The steps below are only for fixing a zone by hand (a place for a pin, a water with no subzone, an area
+that can't be fished). `AtlasDev.lua` is in the TOC between `#@do-not-package@` lines, so release builds leave it out.
 
 1. The review list: `docs/Atlas-Classic-Review.md` (built by `luajit tools/atlas-candidates.lua classic`
    from `references/wago`; refresh those tables with `tools/fetch-wago.ps1`). ✱ marks subzones whose names
@@ -569,7 +571,7 @@ The Atlas tab's fishing areas (`docs/Atlas-Tab-Handoff.md` §3.1) are placed by 
 3. `/fff atlas export` puts the zone's list, in `Waters.lua` form, in the export window. Paste it into
    `XpieUI-FishingForFun-Classic/Waters.lua`. If a subzone name matches several AreaTable IDs, the comment
    lists them: keep the right one.
-4. Tick the zone in the review list. Only reviewed zones ship.
+4. Tick the zone in the review list. Regenerating `Waters.lua` overwrites hand fixes: put them back after.
 
 ## In-game test (Atlas data)
 
@@ -595,7 +597,11 @@ files in both addons, and the core's first XML file).
   row: its pin grows with a gold glow, and pans into view if you're zoomed away from it.
 - A zone you haven't visited: grey with a lock in the list, with the tooltip. The map is darkened with "Visit <zone>
   to unlock its fishing areas", and the tiles show dashes. The fish row still shows.
-- A zone with no list yet: "Fishing areas not mapped yet" under it; the areas tile is a dash.
+- A zone with no areas yet (none in the pack, none of your own): "No fishing areas found yet" under it; the areas tile
+  is a dash.
+- Fish in a subzone the pack doesn't list (Undercity's Canals): "New fishing area found: Canals" in the middle of the
+  screen, the row with a check, and a pin where you caught it. Subzones you fished before this build are found at
+  login, from your saved spots; their pin appears at your next catch there.
 - Fish here: a question mark for fish never caught, grey for fish caught elsewhere, full color for fish caught
   here. An orange border where a Legendary is possible. The tooltip is the Collection's, plus "Caught in this zone:
   N". Clicking one opens the Collection on its card.

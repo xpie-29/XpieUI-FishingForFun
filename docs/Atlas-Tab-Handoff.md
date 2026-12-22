@@ -53,7 +53,12 @@ The examples above show the shape. **The IDs and positions are placeholders.**
 - About 70 zones at about 4 areas each, roughly 280 entries.
 - Add `references/wago/AreaTable.csv` with `tools/fetch-wago.ps1`. Take candidate subzones of each zone whose names suggest water (Lake, River, Falls, Bay, Cove, Shore, Coast, Pond, Pool, Lagoon, Strand, Sound, Inlet, Beach, Harbor, Dock, Pier, Reach) and mark them for review.
 - **Dev helper:** `/fff atlas mark [name]` adds an entry at the player's position to a dev table, and `/fff atlas export` prints the zone's list in pack format. With these, Jeremy can check and place pins in game. Leave the helper out of release builds.
-- Jeremy reviews each zone. The pack ships only reviewed zones. A zone with no list yet shows "Fishing areas not mapped yet" instead of rows.
+- ~~Jeremy reviews each zone. The pack ships only reviewed zones.~~ **Changed (Jeremy, 2026-12-22): the hybrid.** Nothing a player wouldn't do in game, and no hand-walking every zone before it ships:
+  - The pack's `Waters.lua` is generated (`luajit tools/atlas-candidates.lua classic waters`): each zone's subzones whose names are plainly water, stricter than the review list, with land like "Mirror Lake Orchard" left out. These have no `x`, `y`, `r`: they're found by subzone name. They count toward "found / total" and show as "not found yet" rows.
+  - **Any other subzone you catch a fish in becomes an area of your own** (key `s<subzone>`), found with the same Alert. Some subzones have no AreaTable entry at all (Undercity's Canals), so the key is the game's subzone text.
+  - **Pins:** at the pack's `x`, `y` when it has them, else where you first caught a fish in the area (`XpieFFF_DB.atlas.places`). Areas found from the saved spots (no position) get their pin at the next catch there.
+  - `x`, `y`, `r` and `{ name = ... }` entries still work, for fixing a zone by hand with the dev helper.
+  - A zone with no areas yet shows "No fishing areas found yet" instead of rows.
 
 ### 3.2 What catches need to record
 
@@ -164,7 +169,7 @@ A label, **"Fish here"**, then one icon for every species the pack lists for thi
 
 ### 5.5 Other states
 - **A zone not visited:** the map is desaturated and darkened, with a centered line: "Visit [zone] to unlock its fishing areas". The stats show dashes. The fish row still shows, using the §5.4 states (a fish caught elsewhere is greyed, one never caught is a question mark), so the player can see what the zone holds before going.
-- **A zone with no area list yet:** the map shows with no pins, the areas tile shows "–", and the sidebar shows "Fishing areas not mapped yet".
+- **A zone with no areas yet** (none in the pack, none of your own): the map shows with no pins, the areas tile shows "–", and the sidebar shows "No fishing areas found yet".
 
 ## 6. Done when
 

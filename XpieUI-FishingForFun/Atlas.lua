@@ -4,10 +4,17 @@
 --   XpieFFF.RegisterWaters("classic", { [zoneMapID] = { { area = AreaTableID | name = "Our name",
 --                                                          x = 0-1, y = 0-1, r = 0-1 }, ... } })
 --     An area's key is "a<areaID>", or "n<index>" for a water with no subzone of its own (named by us, via L).
+--     x, y, r are optional: an area without them is found by subzone name only, and its pin goes where you
+--     first caught a fish there.
+--   A subzone the pack doesn't list becomes an area of its own when you catch a fish in it (Jeremy, 2026-12-22:
+--   the pack lists the waters the game names; the rest the player finds by fishing). Its key is "s<subzone>",
+--   the game's subzone text (some, like Undercity's Canals, have no AreaTable entry).
 --
 --   XpieFFF_DB.atlas = {
 --     visited = { [zoneMapID] = time },               entering the zone (it must be in an installed pack)
 --     found   = { [zoneMapID] = { [areaKey] = time } }, a fishing catch there: by subzone name or within r
+--     places  = { [zoneMapID] = { [areaKey] = { x, y } } }, where you first caught a fish in it (a pin for areas
+--                                                      the pack gives no place)
 --   }
 -- Backfill: at every login, zones and subzones in the saved spots (Records.lua) count as visited and found,
 -- with the spot's first catch as the time. Packs load after this addon's saved data, so it can't be a
@@ -50,6 +57,9 @@ end
 
 -- An area's name in the client's language: the game's subzone name, or ours through L.
 function FFF.AreaName(area)
+	if area.subzone then
+		return area.subzone
+	end
 	if area.area then
 		local name = C_Map.GetAreaInfo(area.area)
 		return name ~= "" and name or nil
@@ -57,10 +67,38 @@ function FFF.AreaName(area)
 	return area.name and L[area.name] or nil
 end
 
--- The areas of a zone, or nil when its list isn't mapped yet.
+local function Atlas()
+	return FFF.db.atlas
+end
+
+-- The areas of a zone: the pack's, then subzones of your own finding (in the order found). Empty when neither.
 function FFF:GetZoneAreas(zone)
 	local waters = self.waters[zone]
-	return waters and waters.areas or nil
+	local listed = waters and waters.areas or {}
+	local found = Atlas().found[zone]
+	local own = {}
+	for key, t in pairs(found or {}) do
+		if key:sub(1, 1) == "s" then
+			own[#own + 1] = { key = key, subzone = key:sub(2), t = t }
+		end
+	end
+	if #own == 0 then
+		return listed
+	end
+	table.sort(own, function(a, b)
+		if a.t ~= b.t then
+			return a.t < b.t
+		end
+		return a.key < b.key
+	end)
+	local areas = {}
+	for _, area in ipairs(listed) do
+		areas[#areas + 1] = area
+	end
+	for _, area in ipairs(own) do
+		areas[#areas + 1] = area
+	end
+	return areas
 end
 
 -- A pack's zones: every zone its fish list, plus zones it has areas for. { [zoneMapID] = true }
@@ -104,10 +142,6 @@ function FFF:IsLegendaryZone(zone, packId)
 	return false
 end
 
-local function Atlas()
-	return FFF.db.atlas
-end
-
 function FFF:IsZoneVisited(zone)
 	return Atlas().visited[zone] ~= nil
 end
@@ -141,11 +175,15 @@ local function Find(zone, key, t)
 	return true
 end
 
--- The areas a catch is in: its subzone is the area's name, or its position is within the area's r.
+-- The areas a catch is in: its subzone is the area's name, or its position is within the area's r. In none of
+-- them, its subzone is an area of its own (in a pack's zone, and not the zone's own name).
 local function CatchAreas(catch)
-	local areas = catch.zoneMap and FFF:GetZoneAreas(catch.zoneMap)
+	local zone = catch.zoneMap
+	if not (zone and FFF:GetZonePack(zone)) then
+		return {}
+	end
 	local hits = {}
-	for _, area in ipairs(areas or {}) do
+	for _, area in ipairs(FFF:GetZoneAreas(zone)) do
 		local byName = catch.subzone and catch.subzone == FFF.AreaName(area)
 		local byPlace = catch.x and area.x and area.r
 			and (catch.x - area.x) ^ 2 + (catch.y - area.y) ^ 2 <= area.r ^ 2
@@ -153,9 +191,35 @@ local function CatchAreas(catch)
 			hits[#hits + 1] = area
 		end
 	end
+	if #hits == 0 and catch.subzone and catch.subzone ~= catch.zone then
+		hits[1] = { key = "s" .. catch.subzone, subzone = catch.subzone }
+	end
 	return hits
 end
 FFF.CatchAreas = CatchAreas
+
+-- Where you first caught a fish in an area (kept once).
+local function Place(zone, key, x, y)
+	local atlas = Atlas()
+	atlas.places = atlas.places or {}
+	atlas.places[zone] = atlas.places[zone] or {}
+	if not atlas.places[zone][key] then
+		atlas.places[zone][key] = { x, y }
+	end
+end
+
+-- An area's place on the zone map: the pack's, else where you first caught a fish there. x, y or nil.
+function FFF:GetAreaPlace(zone, area)
+	if area.x and area.y then
+		return area.x, area.y
+	end
+	local places = Atlas().places
+	local place = places and places[zone] and places[zone][area.key]
+	if place then
+		return place[1], place[2]
+	end
+	return nil
+end
 
 -- Fishing in a zone visits it too (you can't fish somewhere without entering it).
 FFF:On("CATCH", function(self, catch)
@@ -163,6 +227,9 @@ FFF:On("CATCH", function(self, catch)
 		self:Fire("ATLAS_VISITED", catch.zoneMap)
 	end
 	for _, area in ipairs(CatchAreas(catch)) do
+		if catch.x and catch.y then
+			Place(catch.zoneMap, area.key, catch.x, catch.y)
+		end
 		if Find(catch.zoneMap, area.key, catch.t) then
 			local name = FFF.AreaName(area)
 			if name then
@@ -178,7 +245,8 @@ function FFF:BackfillAtlas()
 	for _, spot in pairs(self.db.spots) do
 		if spot.map then
 			Visit(spot.map, spot.first)
-			for _, area in ipairs(spot.subzone and CatchAreas({ zoneMap = spot.map, subzone = spot.subzone }) or {}) do
+			for _, area in ipairs(spot.subzone and CatchAreas({ zoneMap = spot.map, zone = spot.zone,
+					subzone = spot.subzone }) or {}) do
 				Find(spot.map, area.key, spot.first)
 			end
 		end
@@ -207,13 +275,10 @@ FFF:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 -- What the page shows (§4, §5.2)
 ---------------------------------------------------------------------------
 
--- A zone's areas in sidebar order: found first (in the pack's order), then the rest.
--- { { key, name (nil when not found), found, area }, ... }, or nil when not mapped yet.
+-- A zone's areas in sidebar order: found first (the pack's, then your own), then the rest.
+-- { { key, name (nil when not found), found, area }, ... }; empty when the zone has none yet.
 function FFF:GetAtlasAreas(zone)
 	local areas = self:GetZoneAreas(zone)
-	if not areas then
-		return nil
-	end
 	local found, missing = {}, {}
 	for _, area in ipairs(areas) do
 		if self:IsAreaFound(zone, area.key) then
@@ -271,7 +336,7 @@ end
 -- Fish caught in one of a zone's areas, account-wide (§5.3's pin tooltip): the saved spots whose subzone is the
 -- area's name. Spots keep no position, so an area of our own naming (no subzone) counts 0 here.
 function FFF:GetAreaCatches(zone, area)
-	local name, total = area.area and FFF.AreaName(area), 0
+	local name, total = (area.area or area.subzone) and FFF.AreaName(area), 0
 	if not name then
 		return 0
 	end
@@ -299,7 +364,7 @@ function FFF:GetAtlasFishState(itemID, zone, counts)
 	return (counts[itemID] or 0) > 0 and "here" or "elsewhere"
 end
 
--- §5.2's four tiles: { fishCaught, fishTotal, areasFound, areasTotal (nil: not mapped), catches,
+-- §5.2's four tiles: { fishCaught, fishTotal, areasFound, areasTotal, catches,
 -- mostItem (nil before any catch), mostCount }.
 function FFF:GetAtlasStats(zone, packId)
 	local counts, total = self:GetZoneCatches(zone)
@@ -316,12 +381,10 @@ function FFF:GetAtlasStats(zone, packId)
 		end
 	end
 	local areas = self:GetZoneAreas(zone)
-	if areas then
-		stats.areasTotal = #areas
-		for _, area in ipairs(areas) do
-			if self:IsAreaFound(zone, area.key) then
-				stats.areasFound = stats.areasFound + 1
-			end
+	stats.areasTotal = #areas
+	for _, area in ipairs(areas) do
+		if self:IsAreaFound(zone, area.key) then
+			stats.areasFound = stats.areasFound + 1
 		end
 	end
 	return stats

@@ -58,6 +58,11 @@ local function none() return next(H.bindings) == nil end
 
 -- Fresh login: nothing taken
 local FFF = Load()
+-- A test's own waters for a zone, in place of the pack's (the first pack to list a zone owns it).
+local function TestWaters(waters)
+	for zone in pairs(waters) do FFF.waters[zone] = nil end
+	FFF.RegisterWaters("classic", waters)
+end
 check(XpieFFF_DB.settings.leaveDistance == 100, "default leave distance 100")
 check(XpieFFF_DB.settings.oneKey == "SPACE", "the fishing key starts as Space")
 H.Slash("key clear")
@@ -1858,22 +1863,35 @@ do
 	H.Event("ZONE_CHANGED_NEW_AREA")
 	check(not FFF.db.atlas.visited[99999], "a zone no pack lists isn't visited")
 	H.map = 37
-	-- Elwynn's waters, as a pack would list them (the Classic pack has none reviewed yet).
-	FFF.RegisterWaters("classic", { [37] = {
+	-- The Classic pack's generated list (tools/atlas-candidates.lua classic waters): water-named subzones only.
+	local elwynnNames = {}
+	for _, area in ipairs(FFF.waters[37].areas) do elwynnNames[#elwynnNames + 1] = area.area end
+	check(table.concat(elwynnNames, ",") == "18,92,23,86,61", "Elwynn's generated waters, no orchard: " .. table.concat(elwynnNames, ","))
+	-- Elwynn's waters, as a hand-fixed pack would list them: subzones with places, and a water of our own naming.
+	TestWaters({ [37] = {
 		{ area = 87, x = 0.54, y = 0.48, r = 0.05 },
 		{ area = 88, x = 0.74, y = 0.40, r = 0.04 },
 		{ name = "Eastvale River", x = 0.83, y = 0.62, r = 0.08 },
 	} })
 	local areas = FFF:GetAtlasAreas(37)
 	check(#areas == 3 and not areas[1].found and areas[1].name == nil, "nothing found yet, and no names shown")
-	check(FFF:GetAtlasAreas(27) == nil and FFF:GetAtlasStats(27, "classic").areasTotal == nil, "a zone with no list: not mapped")
+	local bare
+	for zone in pairs(FFF:GetPackZones("classic")) do
+		if not FFF.waters[zone] then bare = zone break end
+	end
+	check(bare and #FFF:GetAtlasAreas(bare) == 0 and FFF:GetAtlasStats(bare, "classic").areasTotal == 0,
+		"a zone the pack lists no waters for: no areas yet")
 
 	local caught, found = {}, {}
 	FFF:On("CATCH", function(_, catch) caught[#caught + 1] = catch end)
 	FFF:On("ATLAS_FOUND", function(_, zone, key) found[#found + 1] = zone .. ":" .. key end)
-	-- No position (an instance, say): none recorded, and Goldshire is none of the areas.
+	-- No position (an instance, say): none on the catch. Goldshire is none of the pack's areas: it becomes one of
+	-- your own, by its subzone name.
 	H.Cast(); H.Reel()
-	check(caught[1].x == nil and caught[1].y == nil and #found == 0, "no map position: none on the catch, nothing found")
+	check(caught[1].x == nil and caught[1].y == nil, "no map position: none on the catch")
+	check(found[1] == "37:sGoldshire" and LastAlert() == "New fishing area found: Goldshire",
+		"a subzone the pack doesn't list: found as your own")
+	table.remove(found, 1)
 	-- Found by subzone name.
 	H.subzone, H.mapPos = "Crystal Lake", { 0.123456, 0.9 }
 	H.Cast(); H.Reel()
@@ -1886,16 +1904,33 @@ do
 	H.subzone, H.mapPos = "Goldshire", { 0.80, 0.60 }
 	H.Cast(); H.Reel()
 	check(found[2] == "37:n3" and LastAlert() == "New fishing area found: Eastvale River", "found by position, our name")
+	check(#found == 2 and #FFF:GetZoneAreas(37) == 4, "found once each: Crystal Lake, then the river; Goldshire still one area")
 	areas = FFF:GetAtlasAreas(37)
-	check(areas[1].key == "a87" and areas[1].name == "Crystal Lake" and areas[2].key == "n3" and not areas[3].found
-		and areas[3].key == "a88", "found first, in the pack's order, then the rest")
+	check(areas[1].key == "a87" and areas[1].name == "Crystal Lake" and areas[2].key == "n3"
+		and areas[3].key == "sGoldshire" and areas[3].name == "Goldshire" and not areas[4].found and areas[4].key == "a88",
+		"found first, the pack's in its order then your own, then the rest")
+	-- Your own areas: in a pack zone the pack lists nothing for, with a place from the catch.
+	H.map, H.subzone, H.mapPos = bare, "Canals", { 0.6, 0.65 }
+	H.Cast(); H.Reel()
+	check(found[3] == bare .. ":sCanals" and FFF:GetAtlasStats(bare, "classic").areasTotal == 1
+		and FFF:GetAtlasStats(bare, "classic").areasFound == 1, "Canals: found, 1 / 1")
+	local cx, cy = FFF:GetAreaPlace(bare, FFF:GetZoneAreas(bare)[1])
+	check(cx == 0.6 and cy == 0.65, "its place: where you first caught a fish there")
+	H.mapPos = { 0.7, 0.7 }
+	H.Cast(); H.Reel()
+	cx = FFF:GetAreaPlace(bare, FFF:GetZoneAreas(bare)[1])
+	check(cx == 0.6 and #found == 3, "kept from the first catch; found once")
+	H.subzone = "Redridge" -- the zone's own name: no area
+	H.Cast(); H.Reel()
+	check(#FFF:GetZoneAreas(bare) == 1, "the zone's own name is no area")
+	H.map, H.subzone, H.mapPos = 37, "Goldshire", { 0.80, 0.60 }
 
 	-- The stats (§5.2): Longjaw Mud Snapper four times here.
 	local stats = FFF:GetAtlasStats(37, "classic")
 	local zoneFish = FFF:GetZoneFish(37, "classic")
 	check(stats.fishCaught == 1 and stats.fishTotal == #zoneFish and zoneFish[1] == 6289,
 		("fish caught: 1 of the zone's 1 (only Longjaw lists Elwynn): %d / %d"):format(stats.fishCaught, stats.fishTotal))
-	check(stats.areasFound == 2 and stats.areasTotal == 3, "areas found: 2 / 3")
+	check(stats.areasFound == 3 and stats.areasTotal == 4, "areas found: 3 / 4 (Goldshire your own)")
 	check(stats.catches == 4 and stats.mostItem == 6289 and stats.mostCount == 4, "catches here 4; most caught Longjaw")
 	check(FFF:GetAtlasStats(48, "classic").mostItem == nil, "no catches: no most caught")
 	-- The fish row's three states (§5.4).
@@ -1933,12 +1968,13 @@ do
 	FFF = Load()
 	check(FFF:IsZoneVisited(37) and FFF:IsZoneVisited(48), "visited: the spots' zones, and where you are")
 	check(FFF.db.atlas.visited[37] == caught[1].t, "visited at the spot's first catch")
-	FFF.RegisterWaters("classic", { [37] = {
+	TestWaters({ [37] = {
 		{ area = 87, x = 0.54, y = 0.48, r = 0.05 }, { area = 88, x = 0.74, y = 0.40, r = 0.04 },
 		{ name = "Eastvale River", x = 0.83, y = 0.62, r = 0.08 },
 	} })
 	FFF:BackfillAtlas()
 	check(FFF:IsAreaFound(37, "a87") and not FFF:IsAreaFound(37, "n3"), "found again by subzone name (spots keep no position)")
+	check(FFF:IsAreaFound(bare, "sCanals"), "your own areas found again from the spots")
 
 	-- The dev helper (§3.1, dev builds only): pins where you stand, exported in Waters.lua form.
 	H.map, H.subzone, H.mapPos = 37, "Crystal Lake", { 0.5412, 0.4791 }
@@ -1967,7 +2003,7 @@ do
 	XpieFFF_DB, XpieFFF_CharDB = nil, nil
 	H.map, H.subzone, H.mapPos, H.lootItem, H.lootQty = 37, "Crystal Lake", { 0.54, 0.48 }, 6289, 1
 	FFF = Load()
-	FFF.RegisterWaters("classic", { [37] = {
+	TestWaters({ [37] = {
 		{ area = 87, x = 0.54, y = 0.48, r = 0.05 },
 		{ area = 88, x = 0.74, y = 0.40, r = 0.04 },
 		{ name = "Eastvale River", x = 0.83, y = 0.62, r = 0.08 },
@@ -1994,12 +2030,16 @@ do
 		"found areas with a check, then 'not found yet', never searchable")
 	check(locked.icon == "QuestSharing-Padlock" and locked.right == nil and #locked.children == 0 and locked.collapsed
 		and locked.tooltip == "Visit this zone to unlock its fishing areas.", "a zone not visited: grey, a lock, no count")
-	XpieFFF_DB.atlas.visited[1] = 1 -- Durotar, visited, no list yet
-	local unmapped
-	for _, group in ipairs(FFF:GetAtlasNodes("classic", 1, true)) do
-		for _, zone in ipairs(group.children) do if zone.zone == 1 then unmapped = zone end end
+	local bare
+	for zone in pairs(FFF:GetPackZones("classic")) do
+		if not FFF.waters[zone] then bare = zone break end
 	end
-	check(unmapped.children[1].text == "Fishing areas not mapped yet" and unmapped.right == nil, "a zone with no list")
+	XpieFFF_DB.atlas.visited[bare] = 1 -- visited, no waters listed, none found
+	local unmapped
+	for _, group in ipairs(FFF:GetAtlasNodes("classic", bare, true)) do
+		for _, zone in ipairs(group.children) do if zone.zone == bare then unmapped = zone end end
+	end
+	check(unmapped.children[1].text == "No fishing areas found yet" and unmapped.right == nil, "a zone with no areas yet")
 
 	-- Tiles (§5.2).
 	local tiles = FFF:GetAtlasTiles(37, "classic")
@@ -2007,7 +2047,7 @@ do
 		and tiles[4][2] == "most caught · 1", "tiles: fish, areas, catches, most caught")
 	tiles = FFF:GetAtlasTiles(48, "classic")
 	check(tiles[1][1] == "–" and tiles[2][1] == "–" and tiles[3][1] == "–" and tiles[4][1] == "–", "not visited: dashes")
-	check(FFF:GetAtlasTiles(1, "classic")[2][1] == "–", "not mapped: the areas tile is a dash")
+	check(FFF:GetAtlasTiles(bare, "classic")[2][1] == "–", "no areas yet: the areas tile is a dash")
 
 	-- The map (§5.3): a pin per found area; Elwynn's rings are orange (Longjaw is native there).
 	local map = H.mapCanvas
@@ -2019,8 +2059,14 @@ do
 		if not FFF:IsLegendaryZone(zone, "classic") then plainZone = zone break end
 	end
 	XpieFFF_DB.atlas.visited[plainZone], XpieFFF_DB.atlas.found[plainZone] = 1, { a1 = 1 }
-	FFF.RegisterWaters("classic", { [plainZone] = { { area = 1, x = 0.5, y = 0.5, r = 0.1 } } })
+	TestWaters({ [plainZone] = { { area = 1, x = 0.5, y = 0.5, r = 0.1 } } })
 	check(FFF:GetAtlasPins(plainZone, "classic")[1].ring == "UI-QuestPoi-QuestNumber", "elsewhere the standard ring")
+	-- An area with no place of the pack's: its pin where you first caught a fish there; none before.
+	XpieFFF_DB.atlas.found[plainZone].sCanals = 2
+	check(#FFF:GetAtlasPins(plainZone, "classic") == 1, "your own area with no place yet: no pin")
+	XpieFFF_DB.atlas.places = { [plainZone] = { sCanals = { 0.3, 0.4 } } }
+	local own = FFF:GetAtlasPins(plainZone, "classic")[2]
+	check(own and own.x == 0.3 and own.y == 0.4 and own.name == "Canals", "its pin at the first catch")
 	check(#FFF:GetAtlasPins(48, "classic") == 0, "a zone not visited: no pins")
 
 	-- Rows and pins point at each other.

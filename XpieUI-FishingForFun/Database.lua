@@ -35,7 +35,7 @@ local ACCOUNT_DEFAULTS = {
 	recipes = {},  -- [recipeSpellID] = time() first known by any of your characters (journal Recipes)
 	spots = {},    -- permanent catch totals per zone + subzone (Records.lua)
 	specimens = {}, -- pity counters and recent catch rates for specimen tiers (Specimens.lua)
-	atlas = { visited = {}, found = {} }, -- zones visited and fishing areas found (Atlas.lua)
+	atlas = { visited = {}, found = {}, places = {} }, -- zones visited, fishing areas found and where (Atlas.lua)
 }
 
 local CHAR_DEFAULTS = {
