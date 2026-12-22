@@ -20,6 +20,7 @@ Specimens.lua
 Fishing.lua
 Session.lua
 Records.lua
+Ranks.lua
 Status.lua
 OneKey.lua
 LogWindow.lua

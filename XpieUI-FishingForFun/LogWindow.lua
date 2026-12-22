@@ -41,6 +41,11 @@ local GRAY = "|cff999999"
 
 local Window = XpieUI:Lib("Window", 1)
 local StatsList = XpieUI:Lib("StatsList", 1)
+local StandingBar = XpieUI:Lib("StandingBar", 1)
+-- The rank bar (Jeremy): fixed at the bottom of the log, under the list, no header. The game's reputation
+-- bar look; hovering shows the rank you're working toward and the experience for it (Ranks.lua).
+local RANK_BAR_LEFT, RANK_BAR_RIGHT, RANK_BAR_BOTTOM = 10, 22, 6 -- right: clear of the resize grip
+local RANK_BAR_SPACE = RANK_BAR_BOTTOM + 17 + 4                     -- the list's inset ends this far up
 local frame, list, skillBar, ticker
 
 local function LogSettings()
@@ -346,11 +351,18 @@ end
 -- Window
 ---------------------------------------------------------------------------
 
+local function UpdateRankBar()
+	local progress = FFF:GetRankProgress()
+	frame.rankBar:SetProgress(progress.value, progress.max, progress.next and "green" or "yellow")
+	frame.rankBar:SetText(FFF:GetRankBarText(progress))
+end
+
 local function Refresh()
 	if not (frame and frame:IsShown()) then
 		return
 	end
 	UpdateSkillBar()
+	UpdateRankBar()
 	frame.spotTitle:SetText(FFF:GetLogTitle())
 	list:SetSections(FFF:GetLogSections())
 end
@@ -382,6 +394,7 @@ local function LayOut()
 	-- The list starts below the bar; at default sizes that's where ButtonFrameTemplate puts its inset.
 	if frame.Inset then
 		frame.Inset:SetPoint("TOPLEFT", 4, -(m.titleTop + m.title + 4))
+		frame.Inset:SetPoint("BOTTOMRIGHT", -6, RANK_BAR_SPACE)
 	end
 	frame:ApplyLock()
 	Refresh()
@@ -456,6 +469,11 @@ local function Create()
 	frame.spotTitle:SetJustifyH("CENTER")
 	frame.spotTitle:SetWordWrap(false)
 
+	frame.rankBar = StandingBar:Create(frame)
+	frame.rankBar:SetPoint("BOTTOMLEFT", RANK_BAR_LEFT, RANK_BAR_BOTTOM)
+	frame.rankBar:SetPoint("BOTTOMRIGHT", -RANK_BAR_RIGHT, RANK_BAR_BOTTOM)
+	frame.rankBar:SetTooltip(function(tooltip) FFF:FillRankTooltip(tooltip) end)
+
 	list = StatsList:Create(frame.Inset or frame, {
 		fonts = fonts, -- header and text (bar is ours)
 		spacing = LineSpacing,
@@ -510,3 +528,4 @@ end)
 
 FFF:On("core.ITEMS_LOADED", Refresh)
 FFF:On("STATUS_CHANGED", Refresh)
+FFF:On("ANGLER_UPDATED", Refresh)

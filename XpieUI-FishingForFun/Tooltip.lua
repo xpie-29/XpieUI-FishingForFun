@@ -31,6 +31,9 @@ function FFF:GetTooltipLines(itemID)
 	if record and record.tier then
 		lines[#lines + 1] = { L["Best specimen"], self.ColorByTier(record.tier, self.GetTierName(record.tier)) }
 	end
+	if self:IsSpecialist(itemID) then
+		lines[#lines + 1] = { L["Title"], self:GetSpecialistName(itemID) or "" }
+	end
 	local min, max = self.GetWeightRange(itemID)
 	if min then
 		lines[#lines + 1] = { L["Weight range"], L["%s to %s"]:format(self.FormatWeight(min), self.FormatWeight(max)) }

@@ -485,3 +485,20 @@ The first load clears the tiers from the by-weight playtest (schema 4); weights 
 6. `/fff debug odds` again after 10+ minutes: the catch rate says "measured" with your own number (fish per hour
    of active fishing), and the per-catch chances have shrunk if you fish fast.
 7. BugSack: no errors, no "blocked an action".
+
+## In-game test (ranks and titles, Phase 3b)
+
+Needs XpieUI: Core with `Notify` v3 and `StandingBar` (core PR #13): merge it and pull the core first.
+**Full restart**: new files in both (`UI/StandingBar.lua` in the core, `Ranks.lua` here).
+
+1. The fishing log: a reputation-style bar fixed at the bottom, under the list, no header. Hover it: the bar shows
+   "<rank>: <points> / <needed>", and the tooltip your rank, "Next rank: <name>", Progress and each requirement
+   (Species cited, Species at Epic, Legendary species). Resizing the log keeps it at the bottom, clear of the grip.
+2. The journal (Collection tab): a line under the skill bar with the same text. Hover: the same tooltip. Click:
+   a field-guide card with your rank, the next one and its requirements, and your titles.
+3. Reach a rank (your first citation makes you a Deckhand; 5 species cited, Angler): the game's achievement popup,
+   "Rank reached" and the rank, with the profession fanfare. No points shield; clicking it opens nothing.
+4. A title (your first Legendary: "Leviathan Hunter", with the Legendary sound; 10 citations of one fish: "<Fish>
+   Specialist", no "Raw"): the same popup, "Title earned". A fish you're a Specialist of shows "Title" in its tooltip.
+5. `/reload`: no popups for anything already earned.
+6. BugSack: no errors, no "blocked an action".
